@@ -134,16 +134,18 @@ MItem.prepareData_PostMod = function() {
 		}
 
 		//gemcost: 5E5D
-		var mult1 = 1;
-		if (o.itemcost1) {
-			mult1 += o.itemcost1/100;
-		}
-		var mult2 = 1;
-		if (o.itemcost2) {
-			mult2 += o.itemcost2/100;
-		}
-		
-		o.gemcost = Math.round(forgeCost[o.mainlevel]*mult1) + o.mainpath + (Math.round(forgeCost[o.secondarylevel]*mult2) || "") + (o.secondarypath || "");
+		// The game scales a level's cost by the item's percentage modifier using integer arithmetic
+		// and truncates: 15 gems at -67% is 4 (15*33/100 == 4), not 5.
+		var lvlCost = function(level, mod) {
+			var base = forgeCost[level];
+			if (!base) return '';
+			if (mod === undefined || mod === '' || mod === null) return base;
+			var m = parseInt(mod, 10);
+			if (isNaN(m)) return base;
+			return Math.floor(base * (100 + m) / 100);
+		};
+
+		o.gemcost = lvlCost(o.mainlevel, o.itemcost1) + o.mainpath + (lvlCost(o.secondarylevel, o.itemcost2) || "") + (o.secondarypath || "");
 
 		//booster +DDD
 		o.boosters = "";
@@ -706,8 +708,12 @@ var displayorder2 = DMI.Utils.cutDisplayOrder(aliases, formats,
 		return nationalString;
 
 	},
-	'itemcost1', 'itemcost1',
-	'itemcost2', 'itemcost2',
+	'itemcost1', 'forge cost, path 1', function(v,o){ return (v>0?'+':'')+v+'% of the level cost'; },
+	'itemcost2', 'forge cost, path 2', function(v,o){ return (v>0?'+':'')+v+'% of the level cost'; },
+	'fireelementals', 'fire elemental empowerment', Format.Signed,
+	'airelementals', 'air elemental empowerment', Format.Signed,
+	'waterelementals', 'water elemental empowerment', Format.Signed,
+	'earthelementals', 'earth elemental empowerment', Format.Signed,
 	'extraarms', 'extra arms',
 	'mapmovebonus', 'map move bonus',
 	'slowaging', 'slow aging', Format.Percent,
@@ -994,8 +1000,17 @@ MItem.renderOverlay = function(o) {
 	//cost
 	if (o.constlevel == '12')
 		h+='	<p class="firstline">Item cannot be forged.</p>';
-	else
-		h+='	<p class="firstline">Requires '+Format.Gems(o.gemcost) +' to forge ('+Format.Paths(o.mpath)+')</p>';
+	else {
+		h+='	<p class="firstline">Requires '+Format.Gems(o.gemcost) +' to forge ('+Format.Paths(o.mpath)+')';
+		// the level cost above has already been scaled by these modifiers (see the gemcost calculation)
+		if (o.itemcost1 || o.itemcost2) {
+			var costmods = [];
+			if (o.itemcost1) costmods.push('path 1 '+Format.Signed(o.itemcost1)+'%');
+			if (o.itemcost2) costmods.push('path 2 '+Format.Signed(o.itemcost2)+'%');
+			h+=' <span class="modding-inline">(forge cost modified: '+costmods.join(', ')+')</span>';
+		}
+		h+='</p>';
+	}
 
 	//descr
 	var uid = 'c'+(Math.random());
