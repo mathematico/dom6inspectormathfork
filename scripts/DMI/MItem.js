@@ -708,8 +708,6 @@ var displayorder2 = DMI.Utils.cutDisplayOrder(aliases, formats,
 		return nationalString;
 
 	},
-	'itemcost1', 'forge cost, path 1', function(v,o){ return (v>0?'+':'')+v+'% of the level cost'; },
-	'itemcost2', 'forge cost, path 2', function(v,o){ return (v>0?'+':'')+v+'% of the level cost'; },
 	'fireelementals', 'fire elemental empowerment', Format.Signed,
 	'airelementals', 'air elemental empowerment', Format.Signed,
 	'waterelementals', 'water elemental empowerment', Format.Signed,
