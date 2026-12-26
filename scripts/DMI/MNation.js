@@ -12,6 +12,22 @@ var modctx = DMI.modctx;
 var modconstants = DMI.modconstants;
 
 
+//the nation's banner. the pictures are made by make_flags.py
+MNation.flag = function(o) {
+	var src;
+	if (o.flag) src = 'mods/' + o.flag.replace(/\\/g, '/').replace(/\.tga$/i, '.png').replace(/^\.\//, '');
+	else if (o.color || o.secondarycolor) src = 'images/flags/'+parseInt(o.id)+'_'+(o.color || '')+'_'+(o.secondarycolor || '')+'.png';
+	else src = 'images/flags/'+parseInt(o.id)+'.png';
+	return '<img class="nation-flag" src="'+encodeURI(src)+'" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'" />';
+}
+//a line of the nation picker (select2), like the list in the game
+MNation.pickerLine = function(state) {
+	var o = state.element && !state.disabled && modctx.nationlookup && modctx.nationlookup[state.id];
+	if (!o) return state.text;
+	return $('<span class="nation-line">'+MNation.flag(o)+'<span></span><i>'+(o.eracode || '')+'</i></span>')
+		.children('span').text(o.name+(o.epithet ? ', '+o.epithet : '')).end();
+}
+
 MNation.initNation = function(o) {
 	o.foreignunits = [];
 	o.forestrec = [];

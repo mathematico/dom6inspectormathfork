@@ -785,7 +785,7 @@ NationPage.render = function(o) {
 			+' <span class="nv-count">'+gods.length+'</span></h4><div class="nv-gods">'+gods.map(godTile).join('')+'</div>' : '';
 	}).join(''), true);
 
-	var h = '<div class="nv-head"><h1>'+o.name+'</h1><p class="nv-epithet">'+(o.epithet || '')+'</p>';
+	var h = '<div class="nv-head">'+DMI.MNation.flag(o)+'<h1>'+o.name+'</h1><p class="nv-epithet">'+(o.epithet || '')+'</p>';
 	h += '<p class="nv-facts">'+(modconstants.eranames[o.era] || '')+(o.gems ? ' &middot; capital income '+Format.Gems(o.gems) : '')+'</p></div>';
 
 	h += '<nav class="nv-nav">'+sections.map(function(s) {
@@ -830,7 +830,7 @@ NationPage.renderPicker = function(era) {
 		if (!nations.length) continue;
 		h += '<h2>'+modconstants.eranames[e]+' <span class="nv-count">'+nations.length+'</span></h2><div class="nv-tiles">'
 			+nations.map(function(o) {
-				return '<button type="button" class="nv-tile" data-nation="'+o.id+'"'+DMI.CardTheme.nation(o)+'><b>'+o.name+'</b><span class="nv-epithet">'+(o.epithet || '')
+				return '<button type="button" class="nv-tile" data-nation="'+o.id+'"'+DMI.CardTheme.nation(o)+'>'+DMI.MNation.flag(o)+'<b>'+o.name+'</b><span class="nv-epithet">'+(o.epithet || '')
 					+'</span><span class="nv-tilepaths">'+nationPaths(o)+'</span></button>';
 			}).join('')+'</div>';
 	}

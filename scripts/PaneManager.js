@@ -74,6 +74,7 @@ $.fn.attachRefMouseEvents = function() {
 	
 		//mouseover
 		$pane.on('mouseenter', 'a.ref', function(evt) { 
+			if (DMI.isNarrow()) return; //no room beside the card: tapping opens it
 			var ref = $(this).find('input').val();
 			
 			//find pane for this ref
@@ -216,6 +217,10 @@ PM.openPane = function(ref, position) {
 		}
 	});
 	
+	//close button for the narrow layout, where the pin is hidden
+	$('<button type="button" class="sheet-close" aria-label="close">&times;</button>').appendTo($p.find('.overlay-header').first())
+	.click(function(){ $p.find('.overlay-pin').first().trigger('click'); });
+
 	//close button events
 	$p.find('.overlay-pin').show().click(function(e) {
 		if ($p.is($lastPane)) $lastPane = null;

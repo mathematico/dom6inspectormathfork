@@ -224,3 +224,20 @@ tr.row-plain td { background: var(--row); }
 .nv-tile b { font-size: 11pt; }
 .nation-view .nv-tile .nv-epithet { font-size: 9pt; }
 .nv-tilepaths { margin-top: 3px; }
+
+/* banners: 96 x 128 */
+.nation-flag { width: 24px; height: 32px; flex: none; }
+.nv-tile { position: relative; padding-right: 50px; }
+.nv-tile .nation-flag { position: absolute; top: 5px; right: 6px; width: 42px; height: 56px; }
+.nv-head { position: relative; }
+.nv-head .nation-flag { float: left; width: 72px; height: 96px; margin: 0 12px 4px 0; }
+.nv-nav { clear: left; }
+.nation-line { display: flex; align-items: center; gap: 8px; }
+.nation-line > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nation-line i { color: var(--muted); font-style: normal; font-size: 8pt; }
+.select2-results__option--highlighted .nation-line i { color: inherit; }
+.select2-results__option:has(.nation-line) { padding: 1px 8px 1px 4px; }
+.select2-results__option:nth-child(even):has(.nation-line):not([aria-selected=true], .select2-results__option--highlighted) { background: var(--row); }
+.select2-selection .nation-line { gap: 5px; }
+.select2-selection .nation-flag { width: 15px; height: 20px; margin: -1px 0; }
+.select2-results__option[aria-disabled=true] { font-weight: bold; }
