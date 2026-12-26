@@ -69,6 +69,49 @@ MEvent.prepareData_PreMod = function() {
 	for (var oi=0, o;  o= modctx.eventdata[oi];  oi++) MEvent.readColumns(o);
 }
 
+//////////////////////////////////////////////////////////////////////////
+// LINKS: which events mention a unit, a site or an event code.
+// one pass over the events, looked up from then on (comparing everything with every event took seconds)
+//////////////////////////////////////////////////////////////////////////
+var index = null;
+function list(v) { return !v ? [] : v.push ? v : [v]; }
+//the event codes in a value, without 0
+function codes(v) { return list(v).map(function(n){ return parseInt(n); }).filter(function(n){ return n; }); }
+
+function buildIndex() {
+	index = { monster:new Map(), site:new Map(), newsite:new Map(), code:new Map(), req_code:new Map() };
+	function add(kind, key, o) {
+		var found = index[kind].get(key);
+		if (!found) index[kind].set(key, found = []);
+		if (found[found.length-1] != o) found.push(o);
+	}
+	$.each(modctx.eventdata, function(_, o) {
+		$.each(list(o.req_monster), function(_, id){ add('monster', String(id), o); });
+
+		//the description names the site in brackets, or else it goes by number
+		var name = (/\[(.*?)\]/.exec(o.description || '') || [])[1];
+		$.each({ site:[o.req_site, o.req_foundsite, o.req_hiddensite, o.req_nearbysite], newsite:[o.newsite] }, function(kind, values) {
+			values = values.filter(function(v){ return v; });
+			if (name !== undefined) { if (values.length) add(kind, '['+name, o); }
+			else $.each(values, function(_, v){ add(kind, String(v), o); });
+		});
+
+		$.each(codes(o.code), function(_, n){ add('code', n, o); });
+		$.each(codes(o.req_code), function(_, n){ add('req_code', n, o); });
+	});
+}
+function eventsWith(kind, wanted) {
+	if (!index) buildIndex();
+	var found = [];
+	$.each(wanted, function(_, n){ $.each(index[kind].get(n) || [], function(_, o){ found.push(parseInt(o.id)); }); });
+	return found;
+}
+//ids of the events about a unit ('monster') or a site ('site', 'newsite'), in order. null if none
+MEvent.mentions = function(kind, id, name) {
+	var found = eventsWith(kind, name === undefined ? [String(id)] : [String(id), '['+name]);
+	return found.length ? found : null;
+}
+
 MEvent.prepareData_PostMod = function() {
 	for (var oi=0, o;  o= modctx.eventdata[oi];  oi++) {
 
@@ -80,85 +123,26 @@ MEvent.prepareData_PostMod = function() {
 		o.id = parseInt(o.id);
 		o.searchable = o.description.toLowerCase();
 
-		if (o.req_code) {
-			var linkedReqCodes = [];
-			var reqcodes = [];
-			if (o.req_code.push) {
-				reqcodes = o.req_code;
-			} else {
-				reqcodes.push(o.req_code);
-			}
-			for (var ix = 0; ix < reqcodes.length; ix++) {
-				if (reqcodes[ix] && reqcodes[ix] != 0) {
-					for (var oj=0, o2; o2 = modctx.eventdata[oj];  oj++) {
-						if (o2.code) {
-							if (o2.code.push) {
-								if (o2.code.indexOf(reqcodes[ix]) != -1) {
-									linkedReqCodes.push(o2.id);
-								}
-							} else {
-								if (parseInt(reqcodes[ix]) == parseInt(o2.code)) {
-									linkedReqCodes.push(o2.id);
-								}
-							}
-						}
-					}
-				}
-			}
-			o.linkedReqCodes = linkedReqCodes;
-		}
-		if (o.code && o.code != 0) {
-			var linkedCodes = [];
-			var codes = [];
-			if (o.code.push) {
-				codes = o.code;
-			} else {
-				codes.push(o.code);
-			}
-			for (var ix = 0; ix < codes.length; ix++) {
-				if (codes[ix] && codes[ix] != 0) {
-					for (var ok=0, o3;  o3 = modctx.eventdata[ok];  ok++) {
-						if (o3.req_code) {
-							if (o3.req_code.push) {
-								if (o3.req_code.indexOf(codes[ix]) != -1) {
-									linkedCodes.push(o3.id);
-								}
-							} else {
-								if (parseInt(codes[ix]) == parseInt(o3.req_code)) {
-									linkedCodes.push(o3.id);
-								}
-							}
-						}
-					}
-				}
-			}
-			o.linkedCodes = linkedCodes;
-		}
-		if (o.resetcode && o.resetcode != 0) {
-			var linkedResetCodes = [];
-			for (var ol=0, o4;  o4 = modctx.eventdata[ol];  ol++) {
-				if (o4.req_code) {
-					if (parseInt(o.resetcode) == parseInt(o4.req_code)) {
-						linkedResetCodes.push(o4.id);
-					}
-				}
-			}
-			o.linkedResetCodes = linkedResetCodes;
-		}
-
+		//0 is "no code"
+		var needs = codes(o.req_code), sets = codes(o.code), clears = codes(o.resetcode).slice(0, 1);
+		if (o.req_code) o.linkedReqCodes = eventsWith('code', needs);
+		if (o.code && o.code != 0) o.linkedCodes = eventsWith('req_code', sets);
+		if (o.resetcode && o.resetcode != 0) o.linkedResetCodes = eventsWith('req_code', clears);
 	}
+	$.each(modctx.eventdata, function(_, o){ o.chain = DMI.EventChain.size(o) || ''; });
 }
 
 //////////////////////////////////////////////////////////////////////////
 // DEFINE GRID
 //////////////////////////////////////////////////////////////////////////
-function formatScale(_,__,v){ return v=='z' ? "" : v; }
+function formatRarity(_,__,v){ return formats.rarity[v] || v; }
 
 MEvent.CGrid = Utils.Class( DMI.CGrid, function() {
 	//grid columns
 	var columns = [
-	    { id: "description",     width: 200, name: "Description", field: "description", sortable: true },
-		{ id: "rarity",     width: 20, name: "Rarity", field: "rarity", sortable: true },
+	    { id: "description",     width: 230, name: "Description", field: "description", sortable: true },
+		{ id: "rarity",     width: 58, name: "Rarity", field: "rarity", sortable: true, formatter: formatRarity },
+		{ id: "chain",     width: 24, name: "Chain", field: "chain", sortable: true, cssClass: "numeric", toolTip: "how many events are connected to this one" },
 	];
 
 	this.superClass.call(this, 'event', modctx.eventdata, columns); //superconstructor
@@ -238,6 +222,7 @@ MEvent.formatMagicEquip = function(v, o) {
 	return ret;
 }
 MEvent.formatNewSite = function(v,o) {
+	if (v.push) return v.map(function(one){ return MEvent.formatNewSite(one, o); }).join(', <br />');
 	var ret = 'Unknown';
 	switch(parseInt(v)) {
 	case -1:
@@ -306,20 +291,29 @@ MEvent.formatTargOrder = function(v,o) {
 }
 MEvent.formatGainaff = function(v,o) {
 	var masks_dict = modctx.afflictions_lookup;
-	var values = bitfields.bitfieldValues(v, masks_dict);
-	return values[0];
+	return bitfields.bitfieldValues(String(v), masks_dict).join(' + ') || 'not known';
 }
+	//an enchantment by number: {name, spells: the ones that cast it}
+	var casters = null;
+	MEvent.enchantment = function(n) {
+		if (!casters) {
+			casters = {};
+			$.each(modctx.spelldata, function(_, s) {
+				var kind = parseInt(s.effect_number);
+				if (!(kind >= 81 && kind <= 86)) return;
+				var number = parseInt(DMI.MSpell.getEffect(s).raw_argument);
+				if (number > 0) (casters[number] = casters[number] || []).push(s);
+			});
+		}
+		var known = modctx.enchantments_lookup[parseInt(n)], spells = casters[parseInt(n)] || [];
+		//one a mod added goes by the name of its spell
+		return { name:known && !/unknown/i.test(known.name) ? known.name : spells.length ? spells[0].name : 'enchantment #'+n, spells:spells };
+	}
 	MEvent.formatReqSpell = function(v,o) {
-		var ench = modctx.enchantments_lookup[parseInt(v)];
-		if (ench) {
-			return ench.name;
-		}
-		//an enchantment a mod added goes by the name of the spell that casts it
-		for (var i=0, s; s= modctx.spelldata[i]; i++) {
-			var effect = parseInt(s.effect_number);
-			if (effect >= 81 && effect <= 86 && s.damage == v) return s.name;
-		}
-		return 'enchantment #'+v;
+		return $.map([].concat(v), function(n) {
+			var e = MEvent.enchantment(n);
+			return e.spells.length ? Utils.spellRef(e.spells[0].id, e.name) : e.name;
+		}).join(', ');
 	}
 	MEvent.formatYesNo = function(v,o) {
 		switch(parseInt(v)) {
@@ -348,6 +342,10 @@ MEvent.gainaffArr = function(v,o) {
 	} else {
 		return MEvent.formatGainaff( v, o );
 	}
+}
+function afflictionName(v) {
+	var known = modctx.afflictions_lookup[v];
+	return DMI.MAffliction.lookupByNumber(v) || (known && known.name || known && known.bit_name) || 'affliction '+v;
 }
 //mods may name a monster or site instead of giving its number
 function refId(v, type) {
@@ -450,12 +448,12 @@ MEvent.itemArr = function(v,o) {
 		//create array of refs
 		var tokens = [];
 		for (var i=0, uid; uid= v[i];  i++)
-			tokens.push( Utils.itemRef( parseInt(uid) ) );
+			tokens.push( Utils.itemRef( refId(uid, "item") ) );
 
 		//comma separated & one per line
 		return tokens.join(', <br />');
 	} else {
-		return Utils.itemRef(parseInt(v));
+		return Utils.itemRef( refId(v, "item") );
 	}
 }
 MEvent.bitfieldValues = function(bitfield, masks_dict) {
@@ -482,17 +480,70 @@ function list_events(arr) {
 	return tokens.join(', <br />');
 }
 
+//the least a scale must be. a negative value lets the opposite scale go that far (event manual)
+function scaleNeeded(scale, opposite) {
+	return function(v) {
+		v = parseInt(v);
+		if (v > 0) return Format.Scales(scale)+' '+v+(v < 3 ? ' or more' : '');
+		return v < 0 ? 'no worse than '+Format.Scales(opposite)+' '+(-v) : 'neutral or '+Format.Scales(scale);
+	};
+}
+//a scale changed by some steps, as a gain for the side it moves to
+function scaleChange(direction, steps) {
+	return function(v) {
+		var total = {};
+		$.each([].concat(v), function(_, s) {
+			var side = Utils.scaleSides(s)[direction == 'inc' ? 0 : 1];
+			total[side] = (total[side] || 0) + steps;
+		});
+		return $.map(total, function(n, side){ return Format.Scales(side)+' +'+n; }).join(', ');
+	};
+}
+function withUnit(one, many, extra) {
+	return function(v){ return v+' '+(v == 1 ? one : many)+(extra || ''); };
+}
+
 //////////////////////////////////////////////////////////////////////////
 // OVERLAY RENDERING
 //////////////////////////////////////////////////////////////////////////
+
+//population types, from the table in the modding manual
+var POPTYPES = {
+	'25':'Barbarians', '26':'Horse Tribe', '27':'Militia, Archers, Heavy Infantry', '28':'Militia, Archers, Heavy Infantry',
+	'29':'Militia, Archers, Heavy Infantry', '30':'Militia, Longbow, Knight', '31':'Tritons', '32':'Light Infantry, Heavy Infantry, Crossbow',
+	'33':'Light Infantry, Heavy Infantry, Crossbow', '34':'Raptors', '35':'Slingers', '36':'Lizards',
+	'37':'Woodsmen', '38':'Hoburg', '39':'Militia, Archers, Light Infantry', '40':'Amazon, Crystal',
+	'41':'Amazon, Garnet', '42':'Amazon, Jade', '43':'Amazon, Onyx', '44':'Troglodytes',
+	'45':'Tritons, Shark Knights', '46':'Amber Clan Tritons', '47':'Crossbow, Heavy Cavalry', '48':'Militia, Light Infantry, Heavy Infantry',
+	'49':'Militia, Light Infantry, Heavy Infantry', '50':'Militia, Light Infantry, Heavy Infantry', '51':'Militia, Light Cavalry, Heavy Cavalry', '52':'Militia, Light Cavalry, Heavy Cavalry',
+	'53':'Militia, Light Cavalry, Heavy Cavalry', '54':'Heavy Infantry, Heavy Cavalry', '55':'Heavy Infantry, Heavy Cavalry', '56':'Heavy Infantry, Heavy Cavalry',
+	'57':'Shamblers', '58':'Light Infantry, Heavy Infantry, Crossbow', '59':'Militia, Light Infantry, Archers', '60':'Militia, Light Infantry, Archers',
+	'61':'Vaettir, Trolls', '62':'Tribals, Deer', '63':'Tritons', '64':'Tritons',
+	'65':'Ichtyids', '66':'Vaettir', '67':'Vaettir, Dwarven Smith', '68':'Slingers, Heavy Infantry, Elephants',
+	'69':'Asmeg', '70':'Vaettir, Svartalf', '71':'Trolls', '72':'Mermen',
+	'73':'Tritons, Triton Knights', '74':'Light Infantry, Light Cavalry, Cataphracts', '75':'Hoburg, LA', '76':'Hoburg, EA',
+	'77':'Atavi Apes', '78':'Tribals, Wolf', '79':'Tribals, Bear', '80':'Tribals, Lion',
+	'81':'Pale Ones', '82':'Tribals, Jaguar', '83':'Tribals, Toad', '84':'Cavemen',
+	'85':'Kappa', '86':'Bakemono', '87':'Bakemono', '88':'Ko-Oni',
+	'89':'Fir Bolg', '90':'Turtle Tribe Tritons', '91':'Shark Tribe Tritons', '92':'Shark Tribe, Shark Riders',
+	'93':'Zotz', '94':'Lava-born', '95':'Ichtyids with Shaman', '96':'Bone Tribe',
+	'97':'Merrow', '98':'Kulullu', '99':'Bronze Hoplites', '100':'Bronze Heavy Infantry',
+	'101':'Bronze Heavy Cavalry, Heavy Infantry', '102':'Bronze Heavy Spear', '103':'Cynocephalians', '104':'Bekrydes',
+	'105':'Wet Ones', '106':'Nexus'
+};
+function popType(v) {
+	return $.map([].concat(v), function(n){ return (POPTYPES[n] || 'unnamed')+' ('+n+')'; }).join(', ');
+}
 
 var aliases = {};
 var formats = {};
 var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 [
 //	dbase key	displayed key		function/dict to format value
-	'rarity', 'rarity', {'0': 'always', '1': 'common bad', '2': 'uncommon bad', '-1': 'common good', '-2': 'uncommon good',
-	                     '10': 'always global', '11': 'common global', '12': 'uncommon global', '13': 'always immediate global' },
+	'rarity', 'rarity', {'0': 'always', '1': 'common bad', '2': 'uncommon bad', '5': 'always', '-1': 'common good', '-2': 'uncommon good',
+	                     '10': 'always global', '11': 'common global', '12': 'uncommon global', '13': 'always immediate global',
+	                     //not in the manual: named after the only events that have them
+	                     '14': 'special (arena)', '15': 'special (seasonal, global)' },
 ]);
 	var requirementkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 [
@@ -541,31 +592,31 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_notforally', 'not nation', MEvent.nationArr,
 	'req_maxunrest',	'maximum unrest',
 	'req_minunrest',	'minimum unrest',
-	'req_pop0ok',	'0 pop ok', function(v){ return ' '; },
+	'req_pop0ok',	'population', function(v){ return 'may be none'; },
 	'req_maxtroops',	'maximum troops',
 	'req_mintroops',	'minimum troops',
 	'req_maxdef',	'maximum defence',
 	'req_mindef',	'minimum defence',
-	'req_poptype',	'population type',
-	'req_notpoptype',	'population type',
+	'req_poptype',	'population type', popType,
+	'req_notpoptype',	'not population type', popType,
 	'req_turn',	'minimum turn',
 	'req_playerturn', 'minimum turn (player nations)',
 	'req_maxturn',	'maximum turn',
 	'req_cataclysmturn', 'turn relative to cataclysm',
 	'req_season',	'only happens in', MEvent.seasonArr,
 	'req_noseason',	'cannot happen in', MEvent.seasonArr,
-	'req_luck',	'luck scale',
-	'req_unluck',	'misfortune scale',
-	'req_order',	'order scale',
-	'req_chaos',	'turmoil scale',
-	'req_heat',	'heat scale',
-	'req_cold',	'cold scale',
-	'req_death',	'death scale',
-	'req_growth',	'growth scale',
-	'req_prod',	'production scale',
-	'req_lazy',	'sloth scale',
-	'req_magic',	'magic scale',
-	'req_unmagic',	'drain scale',
+	'req_luck',	'luck scale', scaleNeeded('Luck', 'Misfortune'),
+	'req_unluck',	'misfortune scale', scaleNeeded('Misfortune', 'Luck'),
+	'req_order',	'order scale', scaleNeeded('Order', 'Turmoil'),
+	'req_chaos',	'turmoil scale', scaleNeeded('Turmoil', 'Order'),
+	'req_heat',	'heat scale', scaleNeeded('Heat', 'Cold'),
+	'req_cold',	'cold scale', scaleNeeded('Cold', 'Heat'),
+	'req_death',	'death scale', scaleNeeded('Death', 'Growth'),
+	'req_growth',	'growth scale', scaleNeeded('Growth', 'Death'),
+	'req_prod',	'production scale', scaleNeeded('Productivity', 'Sloth'),
+	'req_lazy',	'sloth scale', scaleNeeded('Sloth', 'Productivity'),
+	'req_magic',	'magic scale', scaleNeeded('Magic', 'Drain'),
+	'req_unmagic',	'drain scale', scaleNeeded('Drain', 'Magic'),
 
 	'req_pathfire', 'fire mage level',
 	'req_pathair', 'air mage level',
@@ -590,8 +641,8 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_targnopath2', 'level 0-1 mage', MEvent.magicPathArr,
 	'req_targnopath3', 'level 0-2 mage', MEvent.magicPathArr,
 	'req_targnopath4', 'level 0-3 mage', MEvent.magicPathArr,
-	'req_targnoaff', 'target', function(v) { return 'cannot have '+DMI.MAffliction.lookupByNumber(v)},
-	'req_targaff', 'target', function(v) { return 'must have '+DMI.MAffliction.lookupByNumber(v)},
+	'req_targnoaff', 'target', function(v) { return 'cannot have '+afflictionName(v)},
+	'req_targaff', 'target', function(v) { return 'must have '+afflictionName(v)},
 	'req_targnomnr', 'target', function(v) { return 'cannot be '+Utils.unitRef(v)},
 	'req_targnorealmnr', 'target', function(v) { return 'cannot be '+Utils.unitRef(v)},
 	'req_targmnr', 'target monster', MEvent.monsterArr,
@@ -603,11 +654,11 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 
 	'req_era',	'era', {'1': 'early', '2': 'mid', '3': 'late'},
 	'req_noera',	'not era', {'1': 'early', '2': 'mid', '3': 'late'},
-	'req_rare',	'rare', Format.Percent,
+	'req_rare',	'chance', Format.Percent,
 	'req_luckrare', 'luck-adjusted chance', Format.Percent,
 	'req_dominionrare', 'dominion-adjusted chance', Format.Percent,
 	'req_worldunitrare', 'world-unit-adjusted chance', Format.Percent,
-	'req_turnrare', 'rare', Format.Percent,
+	'req_turnrare', 'chance', function(v){ return v+'%, and 1% more each turn'; },
 	'req_freesites', 'free sites available',
 	'req_unique', 'max per game',
 	'req_fullowner', 'full province owner',
@@ -626,7 +677,7 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_hostileench', 'enemy enchantment', MEvent.formatReqSpell,
 	'req_enchdom', 'enchant in own dominion', MEvent.formatReqSpell,
 	'req_permonth', 'max per month',
-	'req_indepok', 'happens to independents', MEvent.formatYesNo,
+	'req_indepok', 'independents', {'0': 'does not happen to them', '1': 'can happen to them'},
 
 	'req_owncapital', 'happens in owner\'s capital', MEvent.formatAlwaysNever,
 	'req_nositenbr', 'no site', Utils.siteRef,
@@ -762,18 +813,18 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 [
 //	dbase key	displayed key		function/dict to format value
 	'incdom',	'increase dominion',
-	'decscale',	'decrease by 1',
-	'decscale2',	'decrease by 2',
-	'decscale3',	'decrease by 3',
-	'incscale',	'increase by 1',
-	'incscale2',	'increase by 2',
-	'incscale3',	'increase by 3',
-	'worlddecscale',	'world decrease by 1',
-	'worlddecscale2',	'world decrease by 2',
-	'worlddecscale3',	'world decrease by 3',
-	'worldincscale',	'world increase by 1',
-	'worldincscale2',	'world increase by 2',
-	'worldincscale3',	'world increase by 3',
+	'decscale',	'scales', scaleChange('dec', 1),
+	'decscale2',	'scales', scaleChange('dec', 2),
+	'decscale3',	'scales', scaleChange('dec', 3),
+	'incscale',	'scales', scaleChange('inc', 1),
+	'incscale2',	'scales', scaleChange('inc', 2),
+	'incscale3',	'scales', scaleChange('inc', 3),
+	'worlddecscale',	'scales everywhere', scaleChange('dec', 1),
+	'worlddecscale2',	'scales everywhere', scaleChange('dec', 2),
+	'worlddecscale3',	'scales everywhere', scaleChange('dec', 3),
+	'worldincscale',	'scales everywhere', scaleChange('inc', 1),
+	'worldincscale2',	'scales everywhere', scaleChange('inc', 2),
+	'worldincscale3',	'scales everywhere', scaleChange('inc', 3),
 	'worldunrest', 'world unrest',
 	'worlddisease', 'world disease', Format.Percent,
 	'worldcurse', 'world curse', Format.Percent,
@@ -825,7 +876,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'revealsite',	'site revealed', function(v){ return ' '; },
 	'banished', 'banished', {'-11': 'The Void', '-12': 'Inferno', '-13': 'Kokytos'},
 	'order', 'order',
-	'notext',	'no effect text', function(v){ return ' '; },
+	'notext',	'message', function(v){ return 'none'; },
 	'pathboost', 'path boost', MEvent.magicPathArr,
 	'gainaff', 'gain affliction', MEvent.gainaffArr,
 	'healaff', 'heal affliction', MEvent.gainaffArr,
@@ -897,7 +948,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'linkedCodes', 'triggered events', list_events,
 	'linkedResetCodes', 'reset events', list_events,
 
-	'nolog', 'hidden event', MEvent.formatYesNo,
+	'nolog', 'province history', {'0': 'listed', '1': 'not listed'},
 	'transform', 'transform to unit', MEvent.monsterArr,
 
 	'tempunits', 'units', {'0': 'permanent', '1': 'temporary'},
@@ -927,9 +978,9 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'assowner', 'assassins owned by', Utils.nationRef,
 	'assownerench', 'assassins from enchantment', MEvent.formatReqSpell,
 	'claimthrone', 'claim throne', function (v,o) { return ''; },
-	'delay', 'next event in',
-	'delay25', 'next event in (25% chance)',
-	'delay50', 'next event in (50% chance)',
+	'delay', 'next event in', withUnit('turn', 'turns'),
+	'delay25', 'next event in', withUnit('turn', 'turns', ', give or take 25%'),
+	'delay50', 'next event in', withUnit('turn', 'turns', ', give or take 50%'),
 	'delayskip', 'delayed-event skip chance', Format.Percent,
 	'codedelay', 'delay event code',
 	'resetcodedelay', 'reset delayed event code',
@@ -951,7 +1002,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'code2', 'event code 2',
 	'resolvearena1', 'resolve arena 1',
 	'resolvearena2', 'resolve arena 2',
-	'setpoptype', 'set population type to',
+	'setpoptype', 'set population type to', popType,
 	'setxp', 'set experience',
 	]);
 var flagorder = DMI.Utils.cutDisplayOrder(aliases, formats,
@@ -979,8 +1030,10 @@ var ignorekeys = {
 
 	//common fields
 	name:1,descr:1,
-	searchable:1, renderOverlay:1, matchProperty:1
+	searchable:1, renderOverlay:1, matchProperty:1, chain:1
 };
+//conditions and effects that only matter to the event engine
+MEvent.NOISE = /^(req_(fornation|voidok|pop0ok|indepok|code|anycode|notanycode|nearbycode|nearowncode|story|pregame|targ\w*)|nation|nolog|notext|header|order|code2?|resetcode|delay\w*|linked\w*|eff_id|tempunits|extramsg)$/;
 MEvent.propLabels = { names: aliases, formats: formats, ignore: ignorekeys };
 
 //{conditions, effects}: lists of [key, label, value as html]
@@ -1006,7 +1059,7 @@ MEvent.renderOverlay = function(o) {
 
 	//header
 	h+='	<div class="overlay-header" title="event id: '+o.id+'"> ';
-	h+='		<div class="h2replace">'+o.name+'</div> ';
+	h+='		<div class="h2replace">'+(o.name || 'Event '+o.id)+'</div> ';
 
 	//mid
 	h+='	</div>';
@@ -1034,6 +1087,7 @@ MEvent.renderOverlay = function(o) {
 	// descr
 	h+='		<div>';
 	h+=	'			<p>'+o.description+'</p>'
+	h+= DMI.EventChain.button(o);
 	h+='		</div>';
 
 	h+='	</div>';

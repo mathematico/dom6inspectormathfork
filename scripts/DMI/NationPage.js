@@ -163,6 +163,62 @@ function num(v) { return parseFloat(v) || 0; }
 function byCost(a, b) { return num(b.unit.goldcost) - num(a.unit.goldcost) || (a.unit.name < b.unit.name ? -1 : 1); }
 
 //the whole overview as plain data
+//what a spell brings in a roundabout way. summons: gets .events (creatures from the events of an enchantment),
+//.forms (what somebody turns into) and .kinds (only a kind is known, "Random Animal")
+function lessDirect(o, summons, row, spell) {
+	var effect = DMI.MSpell.getEffect(spell), kind = parseInt(effect.effect_number), what = parseInt(effect.raw_argument);
+	function entry(list, u, name) {
+		var r = list.filter(function(r){ return u ? r.unit == u : r.name == name; })[0];
+		if (!r) list.push(r = { unit:u, name:name || u.name, magic:u ? NationPage.magic(u) : {}, from:[] });
+		var f = r.from.filter(function(f){ return f.row == row; })[0];
+		if (!f) r.from.push(f = { row:row, amounts:[], owners:[] });
+		return f;
+	}
+	function units(v) {
+		v = typeof(v) == 'string' && isNaN(parseInt(v)) ? v.toLowerCase() : parseInt(v);
+		return (v < 0 ? DMI.MSpell.group(v) || [] : [v]).map(function(id){ return modctx.unitlookup[id]; })
+			.filter(function(u, i, all){ return u && all.indexOf(u) == i; });
+	}
+	function kindName(v) { return (modctx.monster_tags_lookup[parseInt(v)] || {}).name; }
+	function add(list, value, change) {
+		var us = units(value);
+		$.each(us, function(_, u){ change(entry(list, u), us.length); });
+		if (!us.length && parseInt(value) < 0 && kindName(value)) change(entry(summons.kinds, null, kindName(value)), 1);
+	}
+
+	//130: the caster, 167: the caster as a lich, 54: somebody else
+	if (kind == 130 || kind == 167 || kind == 54) add(summons.forms, what, function(f, pool) {
+		f.pool = pool;
+		f.note = kind == 54 ? 'what the target becomes' : 'what the caster becomes';
+	});
+	else if (kind == 44) entry(summons.kinds, null, 'Random creature').note = 'what the caster becomes';
+	else if (kind == 68) entry(summons.kinds, null, 'Random animals').count = DMI.MSpell.spellBonus(spell.effects_count, row.spell.pathlevel1);
+	else if (/^(1|21|31|37|38|43|50|119|126)$/.test(kind) && what < 0 && !units(what).length && kindName(what))
+		entry(summons.kinds, null, kindName(what)).count = DMI.MSpell.spellBonus(spell.effects_count, row.spell.pathlevel1);
+	else if (kind >= 81 && kind <= 85 && modctx.eventdata) $.each(DMI.EventChain.eventsOf(what), function(_, e) {
+		var owner = parseInt(e.nation), text = '';
+		if (e.nationench !== undefined || owner == o.id) text = '';
+		else if (owner == -1) text = 'for a random enemy';
+		else if (owner >= 0 && owner < 5) text = 'as independents';
+		else if (owner > 0) text = 'for '+Utils.nationRef(owner);
+		else text = 'for the owner of the province';
+		$.each(e, function(key, v) {
+			var m = /^(?:(com|2com|4com|5com|stealthcom|assassin)|(1|\d+d\d+)units?)$/.exec(key);
+			if (!m) return;
+			var many = m[1] ? { com:'commander', stealthcom:'hidden commander', assassin:'assassin' }[m[1]] || parseInt(m[1])+' commanders' : m[2];
+			$.each([].concat(v), function(_, value) {
+				add(summons.events, value, function(f, pool) {
+					f.chain = 'ench'+what;
+					f.pool = pool;
+					if (f.amounts.indexOf(many) == -1) f.amounts.push(many);
+					if (text && f.owners.indexOf(text) == -1) f.owners.push(text);
+					if (e.tempunits == '1') f.passing = true;
+				});
+			});
+		});
+	});
+}
+
 NationPage.gather = function(o) {
 	var d = { nation:o, mages:[], priests:[], leaders:[], troops:{ sacred:[], ranged:[], mounted:[], infantry:[] } };
 
@@ -187,32 +243,57 @@ NationPage.gather = function(o) {
 		});
 	});
 
+	//everything national spells bring, each once with all the spells that do: from: [{row, count}]
+	function addSummon(u, row, summon) {
+		var list = summon.cmdr ? d.summons.commanders : d.summons.units;
+		var r = list.filter(function(r){ return r.unit == u; })[0];
+		if (!r) list.push(r = { unit:u, magic:NationPage.magic(u), from:[] });
+		var count = DMI.MSpell.spellBonus(summon.count, row.spell.pathlevel1);
+		if (!r.from.some(function(f){ return f.row == row; })) r.from.push({ row:row, count:count, pool:summon.pool });
+	}
 	//spells, with who can cast them and what they bring
-	d.rituals = []; d.combat = []; d.otherspells = []; d.summoned = [];
+	d.rituals = []; d.combat = []; d.otherspells = []; d.summoned = []; d.summons = { commanders:[], units:[], events:[], forms:[], kinds:[] };
 	var seen = {};
 	$.each(o.spells || [], function(_, s) {
 		if (!s || seen[s.id]) return;
 		seen[s.id] = 1;
 		var reqs = requirements(s.path1, s.pathlevel1, s.path2, s.pathlevel2);
 		var row = { spell:s, reqs:reqs, summons:[], caster:bestCaster(d.casters, reqs) };
+		var researchable = s.school !== undefined && parseInt(s.school) >= 0;
 		for (var spell = s, steps = 0; spell && steps < 10; spell = spell.nextspell, steps++) {
 			$.each(spell.summonsunits || [], function(_, u) {
-				if (u && row.summons.indexOf(u) == -1) row.summons.push(u);
+				if (!u || row.summons.indexOf(u) != -1) return;
+				row.summons.push(u);
+			});
+			if (researchable) $.each(spell.summons || [], function(_, summon) {
+				//Iron Boars are for Marverni only
+				if (!(summon.unit.id == 1808 && s.id == 859 && o.id != 12)) addSummon(summon.unit, row, summon);
 			});
 			if (spell.nextspell == spell) break;
 		}
-		if (s.school === undefined || parseInt(s.school) < 0) d.otherspells.push(row);
+		if (!researchable) d.otherspells.push(row);
 		else {
 			(s.type == 'Ritual' ? d.rituals : d.combat).push(row);
-			$.each(row.summons, function(_, u) {
-				var m = NationPage.magic(u);
-				if (u.typeclass != 'Unit' && isMage(m)) d.summoned.push({ unit:u, magic:m });
-			});
 		}
 	});
 	$.each([d.rituals, d.combat, d.otherspells], function(_, list) {
 		list.sort(function(a, b) {
 			return num(a.spell.school) - num(b.spell.school) || num(a.spell.researchlevel) - num(b.spell.researchlevel);
+		});
+	});
+
+	$.each(d.rituals.concat(d.combat), function(_, row) {
+		for (var spell = row.spell, steps = 0; spell && steps < 10; spell = spell.nextspell, steps++) {
+			lessDirect(o, d.summons, row, spell);
+			if (spell.nextspell == spell) break;
+		}
+	});
+
+	d.summoned = d.summons.commanders.filter(function(r){ return isMage(r.magic); });
+	$.each(d.summons, function(_, list) {
+		$.each(list, function(_, r){ r.from.sort(function(a, b){ return num(a.row.spell.researchlevel) - num(b.row.spell.researchlevel); }); });
+		list.sort(function(a, b) {
+			return num(a.from[0].row.spell.researchlevel) - num(b.from[0].row.spell.researchlevel) || ((a.name || a.unit.name) < (b.name || b.unit.name) ? -1 : 1);
 		});
 	});
 
@@ -258,7 +339,7 @@ NationPage.gather = function(o) {
 
 //what a unit does to the province it is in: [property, value -> text]
 function attracts(suffix) { return function(v){ return 'attracts '+Utils.unitRef(v)+' by dominion'+suffix; }; }
-function spreads(scale) { return function(){ return 'spreads '+scale; }; }
+function spreads(scale) { return function(){ return 'spreads '+Format.Scales(scale); }; }
 var INFLUENCE = [
 	['domsummon', function(v, u) {
 		var rate = /\/(\d+)/.exec(u.n_domsummon || '');
@@ -270,11 +351,11 @@ var INFLUENCE = [
 	['spreaddom', function(v){ return 'spreads dominion ('+v+')'; }],
 	['heretic', function(v){ return 'lowers dominion (heretic '+v+')'; }],
 	['inquisitor', function(){ return 'inquisitor, better against enemy dominion'; }],
-	['incscale', function(v){ return 'spreads '+Utils.getScale(v); }, true],
-	['decscale', function(v){ return 'spreads '+Utils.getScaleInverted(v); }, true],
+	['incscale', function(v){ return 'spreads '+Format.Scales(Utils.getScale(v)); }, true],
+	['decscale', function(v){ return 'spreads '+Format.Scales(Utils.getScaleInverted(v)); }, true],
 	['spreadchaos', spreads('Turmoil')], ['spreadorder', spreads('Order')], ['spreaddeath', spreads('Death')], ['spreadgrowth', spreads('Growth')],
-	['turmoilsummon', function(v){ return 'draws '+Utils.unitRef(v)+' under Turmoil'; }],
-	['coldsummon', function(v){ return 'draws '+Utils.unitRef(v)+' under Cold'; }]
+	['turmoilsummon', function(v){ return 'draws '+Utils.unitRef(v)+' under '+Format.Scales('Turmoil'); }],
+	['coldsummon', function(v){ return 'draws '+Utils.unitRef(v)+' under '+Format.Scales('Cold'); }]
 ];
 function influence(d) {
 	var found = [], seen = {};
@@ -309,8 +390,7 @@ function allEvents() {
 	}
 	return baseEvents.concat(modctx.unloadedevents);
 }
-//conditions and effects that only matter to the event engine
-var EVENT_NOISE = /^(req_(fornation|voidok|pop0ok|indepok|code|anycode|notanycode|nearbycode|nearowncode|story|targ\w*)|nation|nolog|notext|header|order|code2?|resetcode|delay\w*|linked\w*|eff_id|tempunits|extramsg|req_(pregame))$/;
+var EVENT_NOISE = DMI.MEvent.NOISE;
 var DOMINION_KEYS = /^req_(domchance|mydominion|dominion|maxdominion|domowner|enchdom)$/;
 function nationEvents(o) {
 	var found = { dominion:[], other:[] }, seen = {};
@@ -363,7 +443,7 @@ var MECHANICS = [
 		[660, 'syncretism', 'Converts enemy temples', yes, 'Priests take over conquered temples instead of razing them.']
 	]],
 	['Scales', [
-		[705, 'idealcold', 'Preferred temperature', function(v){ return num(v) ? (num(v) > 0 ? 'Cold ' : 'Heat ')+Math.abs(num(v)) : null; }],
+		[705, 'idealcold', 'Preferred temperature', function(v){ return num(v) ? Format.Scales(num(v) > 0 ? 'Cold ' : 'Heat ')+Math.abs(num(v)) : null; }],
 		[640, 'moreorder', 'Order scale limit', signed],
 		[641, 'moreprod', 'Production scale limit', signed],
 		[642, 'moreheat', 'Heat scale limit', signed],
@@ -551,14 +631,23 @@ function table(columns, rows) {
 
 function stat(title, key) { return [title, 'num', function(r){ return r.unit[key]; }]; }
 
+//a mounted unit: its own size, then its mount's
+var COL_SIZE = ['Size', 'num', function(r) {
+	var mount = num(r.unit.mountmnr) && modctx.unitlookup[r.unit.mountmnr];
+	return mount ? '<span title="rider '+r.unit.size+', '+mount.name+' '+mount.size+'">'+r.unit.size+' ('+mount.size+')</span>' : r.unit.size;
+}];
 var COL_SPRITE	= ['', 'pic', function(r){ return unitSprite(r.unit); }];
 var COL_NAME	= ['Name', 'name', function(r){ return unitRef(r.unit) + sacred(r.unit); }];
 var COL_PLACE	= ['Where', 'where', function(r){ return placesText(r.places); }];
 var COL_COST	= [stat('Gold', 'goldcost'), ['Res', 'num', function(r){ return r.unit.rcostsort || r.unit.recruitres; }]];
+var COL_POINTS	= ['<span title="commander points">CP</span>', 'num', function(r) {
+	var p = DMI.MUnit.commanderPoints(r.unit);
+	return p.sure ? p.cost : '<span class="nv-guess" title="a guess: the game works this one out and the rule for it is not confirmed">'+p.cost+'?</span>';
+}];
 var COL_MAGIC	= ['Magic', 'magic', function(r){ return magicText(r.magic); }];
 
 var ABILITIES = [
-	['slow_to_recruit', 'slow to recruit'], ['spy', 'spy'], ['assassin', 'assassin'], ['seduce', 'seduction'], ['stealthy', 'stealthy'],
+	['spy', 'spy'], ['assassin', 'assassin'], ['seduce', 'seduction'], ['stealthy', 'stealthy'],
 	['flying', 'flying'], ['amphibian', 'amphibious'], ['aquatic', 'aquatic'], ['adept_research', 'adept researcher'], ['inept_research', 'inept researcher'],
 	['inspirational', 'inspirational'], ['taskmaster', 'taskmaster'], ['autohealer', 'healer'], ['forgebonus', 'forge bonus'],
 	['siegebonus', 'siege bonus'], ['patrolbonus', 'patrol bonus'], ['gemprod', 'makes gems']
@@ -580,17 +669,42 @@ var COL_WEAPONS = ['Weapons', 'notes', function(r) {
 	return (r.unit.weapons || []).map(function(w){ return Utils.wpnRef(w.id); }).join(', ');
 }];
 
-var COMMANDER_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [COL_LEADER, COL_ABILITIES]);
-var CASTER_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [COL_MAGIC, COL_RESEARCH, COL_LEADER, COL_ABILITIES]);
+var COMMANDER_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [COL_POINTS, COL_SIZE, COL_LEADER, COL_ABILITIES]);
+var CASTER_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [COL_POINTS, COL_SIZE, COL_MAGIC, COL_RESEARCH, COL_LEADER, COL_ABILITIES]);
 var HERO_COLUMNS = [
 	COL_SPRITE,
 	['Name', 'name', function(r){ return unitRef(r.unit, r.unit.fullname) + sacred(r.unit); }],
 	['Kind', 'where', COL_PLACE[2]],
-	COL_MAGIC, COL_LEADER, COL_ABILITIES
+	COL_SIZE, COL_MAGIC, COL_LEADER, COL_ABILITIES
 ];
-var TROOP_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [
-	stat('HP', 'hp'), stat('Prot', 'prot'), stat('MR', 'mr'), stat('Mor', 'mor'), stat('Att', 'att'), stat('Def', 'def'), stat('Move', 'mapmove'), COL_WEAPONS
-]);
+var COL_STATS = [COL_SIZE, stat('HP', 'hp'), stat('Prot', 'prot'), stat('MR', 'mr'), stat('Mor', 'mor'), stat('Att', 'att'), stat('Def', 'def'), stat('Move', 'mapmove')];
+var TROOP_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, COL_STATS, [COL_WEAPONS]);
+//the spells that bring it: how many, research, paths and gems
+var COL_SUMMONED = ['Summoned with', 'from', function(r) {
+	//mods make versions of a spell for other paths: one line with all their paths
+	var lines = [];
+	$.each(r.from, function(_, f) {
+		var key = [f.row.spell.name, f.row.spell.research, f.row.spell.gemcost, f.count, f.pool, f.note, f.owners, f.amounts].join('|');
+		var line = lines.filter(function(l){ return l.key == key; })[0], reqs = reqText(f.row.reqs);
+		if (!line) lines.push(line = { key:key, f:f, reqs:[] });
+		if (line.reqs.indexOf(reqs) == -1) line.reqs.push(reqs);
+	});
+	var shown = lines.map(function(line) {
+		var f = line.f, s = f.row.spell, cost = s.gemcost ? Format.Gems(String(s.gemcost)) : '';
+		return '<div class="nv-from">'+Utils.spellRef(s.id)+(f.count && !/^[01]$/.test(f.count) ? ' <b title="how many it brings">&times; '+f.count+'</b>' : '')
+			+(f.amounts && f.amounts.length ? ' <b title="how many an event brings">'+f.amounts.slice(0, 4).join(', ')+(f.amounts.length > 4 ? ' &hellip;' : '')+'</b>' : '')
+			+(f.pool > 1 ? ' <i title="which one comes is random">'+(f.count === undefined || /^[01]$/.test(f.count) ? 'one of ' : 'mix of ')+f.pool+'</i>' : '')
+			+'<span class="nv-how">'+s.research+(s.type == 'Ritual' ? '' : ', in battle')+' '+line.reqs.slice(0, 4).join(' or ')+(line.reqs.length > 4 ? ' or '+(line.reqs.length - 4)+' other paths' : '')+(cost ? ' <span class="nv-cost" title="gem cost">'+cost+'</span>' : '')+'</span>'
+			+(f.chain ? '<span class="nv-how"><a class="ec-open" data-chain="'+f.chain+'">see the events</a>'+(f.passing ? ', temporary' : '')+(f.owners.length ? ', '+f.owners.join(' or ') : '')+'</span>' : '')
+			+(f.note ? '<span class="nv-how">'+f.note+'</span>' : '')+'</div>';
+	});
+	return shown.length > 5 ? shown.slice(0, 4).join('')+'<details><summary>'+(shown.length - 4)+' more spells</summary>'+shown.slice(4).join('')+'</details>' : shown.join('');
+}];
+var SUMMONED_COMMANDER_COLUMNS = [COL_SPRITE, COL_NAME, COL_SUMMONED, COL_MAGIC].concat(COL_STATS, [COL_LEADER, COL_ABILITIES]);
+var SUMMONED_UNIT_COLUMNS = [COL_SPRITE, COL_NAME, COL_SUMMONED].concat(COL_STATS, [COL_WEAPONS, COL_ABILITIES]);
+var EVENT_UNIT_COLUMNS = [COL_SPRITE, COL_NAME, COL_SUMMONED, COL_MAGIC].concat(COL_STATS, [COL_WEAPONS, COL_ABILITIES]);
+var FORM_COLUMNS = [COL_SPRITE, COL_NAME, ['Spell', 'from', COL_SUMMONED[2]], COL_MAGIC].concat(COL_STATS, [COL_ABILITIES]);
+var KIND_COLUMNS = [['Kind', 'name', function(r){ return r.name; }], COL_SUMMONED];
 var SPELL_COLUMNS = [
 	['Spell', 'name', function(r){ return Utils.spellRef(r.spell.id); }],
 	['Research', 'where', function(r){ return r.spell.research; }],
@@ -639,7 +753,7 @@ function pathTable(d) {
 
 function siteInfluence(s) {
 	var effects = [];
-	$.each([].concat(s.scales || []), function(_, v){ if (v) effects.push('raises '+String(v).replace('(', ' (')); });
+	$.each([].concat(s.scales || []), function(_, v){ if (v) effects.push('raises '+Format.Scales(String(v).replace('(', ' ('))); });
 	if (num(s.unr)) effects.push(plus(num(s.unr))+' unrest a month');
 	if (num(s.domspread)) effects.push('spreads dominion ('+s.domspread+')');
 	if (num(s.domconflict)) effects.push('dominion conflict bonus '+plus(num(s.domconflict)));
@@ -661,7 +775,7 @@ function mechanicsHtml(o, d) {
 			var text = t[3](v);
 			if (text === null || text === undefined) return;
 			var why = typeof(t[4]) == 'function' ? t[4](v) : t[4];
-			items += '<li>'+t[2]+(text !== '' ? ': <b>'+text+'</b>' : '')+(why ? '<span class="nv-why">'+why+'</span>' : '')+'</li>';
+			items += '<li>'+(topic[0] == 'Scales' || / scales?\b/.test(t[2]) ? Format.Scales(t[2]) : t[2])+(text !== '' ? ': <b>'+text+'</b>' : '')+(why ? '<span class="nv-why">'+why+'</span>' : '')+'</li>';
 		});
 		if (n == 0) {
 			var notes = modDominion(o);
@@ -689,7 +803,7 @@ function eventFacts(list) {
 	return list.map(function(f) {
 		var value = $.trim(f[2].replace(/<br ?\/?>/g, ''));
 		//"swamp: must be swamp", "land or sea: land": the value says it all
-		var label = value && (f[1] == 'land or sea' || value.indexOf(f[1]+' ') == 0 || / (be|have) /.test(value)) ? '' : f[1]+' ';
+		var label = value && (f[1] == 'land or sea' || / scale$|^scales$/.test(f[1]) || value.indexOf(f[1]+' ') == 0 || / (be|have) /.test(value)) ? '' : f[1]+' ';
 		return '<span class="nv-fact">'+label+(value ? '<b>'+value+'</b>' : '')+'</span>';
 	}).join('');
 }
@@ -745,8 +859,23 @@ function plain(s) {
 
 function godTile(p) {
 	return '<span class="nv-god">'+unitSprite(p.unit)+'<span>'+unitRef(p.unit)
-		+(p.discount ? '<br /><b>'+p.discount+' points cheaper</b>' : '')+'</span></span>';
+		+(p.discount ? '<br /><b>'+p.discount+' points cheaper</b>' : '')+godScales(p.unit)+'</span></span>';
 }
+//how a pretender changes the scales: what it may choose, what it spreads
+function godScales(u) {
+	var found = [];
+	$.each(LIMITS, function(key, sides) {
+		var v = num(u[key]);
+		if (v) found.push(Format.Scales(sides[v < 0 ? 1 : 0])+' limit +'+Math.abs(v));
+	});
+	$.each(INFLUENCE, function(_, i) {
+		if (!/^(incscale|decscale|spread(chaos|order|death|growth))$/.test(i[0])) return;
+		var v = u[i[0]];
+		if (v !== undefined && v !== null && v !== '' && (v != '0' || i[2])) found.push(i[1](v, u));
+	});
+	return found.length ? '<span class="nv-god-scales">'+found.join('<br />')+'</span>' : '';
+}
+var LIMITS = { moreorder:['Order', 'Turmoil'], moreprod:['Productivity', 'Sloth'], moreheat:['Heat', 'Cold'], moregrowth:['Growth', 'Death'], moreluck:['Luck', 'Misfortune'], moremagic:['Magic', 'Drain'] };
 
 NationPage.render = function(o) {
 	var d = NationPage.gather(o), t = d.troops;
@@ -769,6 +898,9 @@ NationPage.render = function(o) {
 		group('Sacred', t.sacred, TROOP_COLUMNS) + group('Infantry', t.infantry, TROOP_COLUMNS)
 		+ group('Ranged', t.ranged, TROOP_COLUMNS) + group('Mounted', t.mounted, TROOP_COLUMNS));
 	section('heroes', 'Heroes', d.heroes.length, list(d.heroes, HERO_COLUMNS));
+	section('summons', 'National summons', d.summons.commanders.length + d.summons.units.length + d.summons.events.length + d.summons.forms.length + d.summons.kinds.length,
+		group('Commanders', d.summons.commanders, SUMMONED_COMMANDER_COLUMNS) + group('Units', d.summons.units, SUMMONED_UNIT_COLUMNS)
+		+ group('Through events', d.summons.events, EVENT_UNIT_COLUMNS) + group('Transformations', d.summons.forms, FORM_COLUMNS) + group('Only the kind is known', d.summons.kinds, KIND_COLUMNS));
 	section('spells', 'National spells', d.rituals.length + d.combat.length + d.otherspells.length,
 		group('Rituals', d.rituals, SPELL_COLUMNS) + group('Combat spells', d.combat, SPELL_COLUMNS) + group('Not researchable', d.otherspells, SPELL_COLUMNS));
 	section('items', 'National items', d.items.length, list(d.items, ITEM_COLUMNS));
@@ -842,6 +974,16 @@ NationPage.renderPicker = function(era) {
 // PAGE (same interface as the grid pages)
 //////////////////////////////////////////////////////////////////////////
 
+//the last nations looked at: [[id, name]]. ids mean other nations in other mods, so the name must fit too
+var RECENT = 'dmi-recent-nations';
+function recentNations() {
+	try { return JSON.parse(window.localStorage.getItem(RECENT)) || []; } catch (e) { return []; }
+}
+function rememberNation(o) {
+	var list = [[o.id, o.name]].concat(recentNations().filter(function(r){ return !(r[0] == o.id && r[1] == o.name); })).slice(0, 12);
+	try { window.localStorage.setItem(RECENT, JSON.stringify(list)); } catch (e) {}
+}
+
 NationPage.CGrid = Utils.Class(function() {
 	var page = this;
 	var domsel = '#nation-page', domselp = 'div.panel.nationview';
@@ -861,6 +1003,7 @@ NationPage.CGrid = Utils.Class(function() {
 		var key = o ? 'nation '+o.id : 'era '+era;
 		if (key == shown) return;
 		shown = key;
+		if (o) rememberNation(o);
 		hovered = null;
 		$card.hide().empty();
 		$view.html(o ? NationPage.render(o) : NationPage.renderPicker(era))
@@ -876,6 +1019,28 @@ NationPage.CGrid = Utils.Class(function() {
 		window.setTimeout(update, 0);
 	});
 	$(domselp+' input.clear-filters-btn').click(function(){ choose('any nation'); });
+
+	//recently viewed nations on top of the opened list, until something is typed
+	$('#nation').on('select2:open', function() {
+		$('.nation-recent').remove();
+		if (!visible) return;
+		var now = $(this).val(), list = recentNations().map(function(r) {
+			var o = modctx.nationlookup[r[0]];
+			return o && o.name == r[1] && o.eracode && String(o.id) != now ? o : null;
+		}).filter(Boolean).slice(0, 5);
+		if (!list.length) return;
+		var $recent = $('<div class="nation-recent"><h5>Recently viewed</h5></div>');
+		$.each(list, function(_, o) {
+			$('<button type="button" data-nation="'+o.id+'">').attr('title', o.name+(o.epithet ? ', '+o.epithet : ''))
+				.append(DMI.MNation.flag(o), $('<span>').text(o.name), $('<i>').text(o.eracode)).appendTo($recent);
+		});
+		$recent.insertBefore('.select2-container--open .select2-results');
+	});
+	$(document).on('click', '.nation-recent button', function() {
+		var id = String($(this).data('nation'));
+		$('#nation').select2('close');
+		choose(id);
+	}).on('input', '.select2-search__field', function(){ $('.nation-recent').toggle(!this.value); });
 
 	$view.on('click', '.nv-tile', function(){ choose(String($(this).data('nation'))); })
 	.on('click', '.nv-nav a', function() {

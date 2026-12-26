@@ -79,6 +79,8 @@ MSpell.format = {
 	}
 }
 
+MSpell.spellBonus = spellBonus;
+
 function show_summon(unit, count, pathlevel1, spellid) {
 	var ref;
 	if (parseInt(unit) < 0 || (parseInt(spellid) == 380) || (parseInt(spellid) == 1081)) {

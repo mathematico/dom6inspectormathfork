@@ -127,8 +127,10 @@ Utils.splitToLookup = function(str, delimiter) {
 
 
 Utils.paddedNum = function(v, len) {
-	var str = '0000000000'+parseInt(v);
-	return 	str.slice(str.length-len);
+	//mod ids can be longer than len: never cut them down to the id of something else
+	var str = String(parseInt(v));
+	while (str.length < len) str = '0'+str;
+	return str;
 }
 //converts numerically listed keys to array [parent.basekey1, parent.basekey2, parent.basekey3]
 //if maxnum is provided then it skips null values.. otherwise it quits on first null
@@ -451,6 +453,21 @@ Utils.renderModded = function(o) {
 		return o;
 	}
 
+	//a scale by number or by the name of its bad side -> [bad side, good side]
+	var SCALE_NAMES = ['turmoil', 'sloth', 'cold', 'death', 'misfortune', 'drain'];
+	Utils.scaleSides = function(o) {
+		var n = SCALE_NAMES.indexOf($.trim(String(o)).toLowerCase());
+		if (n == -1) n = parseInt(o);
+		return [Utils.getScale(n), Utils.getScaleInverted(n)];
+	}
+	//"Luck +1", from the side a positive value is for and its opposite
+	Utils.scaleLimit = function(positive, negative) {
+		return function(v) {
+			v = parseInt(v);
+			return DMI.Format.Scales(v < 0 ? negative : positive)+' +'+Math.abs(v);
+		};
+	}
+
 	Utils.getScaleInverted = function(o) {
 		if (!isNaN(parseInt(o))) {
 			switch(parseInt(o)) {
@@ -485,7 +502,7 @@ function objectRef(type, id, text, suffix) {
 	if (typeof(id) == 'string') id = id.toLowerCase();
 	var o = lookup[id]; if (!o) return id;
 
-	if (typeof(text) != 'string') text = o.fullname || o.name;
+	if (typeof(text) != 'string') text = o.fullname || o.name || type+' '+o.id; //mods have events without a title
 	if (suffix) text += suffix;
 
 	var suffix = parseInt(o.id) ? '<span class="modding-inline refid">#'+o.id+'&nbsp;</span>' : '';
@@ -556,6 +573,7 @@ PaneManager.renderPane = function(ref, isPopup) {
 		case 'site': 	o = DMI.modctx.sitelookup[args[1]]; break;
 		case 'merc': 	o = DMI.modctx.merclookup[args[1]]; break;
 		case 'event': 	o = DMI.modctx.eventlookup[args[1]]; break;
+		case 'chain': 	return DMI.EventChain.render(args[1]);
 		case 'affliction': o = DMI.MAffliction.lookup[args[1]]; break;
 
 		case 'rndmagic':
@@ -642,7 +660,7 @@ function serializeState(ignoreMods) {
 		}
 		if (bundled) args.push( 'embmod='+encodeURIComponent(bundled) );
 	}
-	if (DMI.Options['Load events']) args.push('loadEvents=1');
+	if (!DMI.Options['Load events']) args.push('loadEvents=0');
 
 	if (s= $('div.page').filter(':visible').attr('id'))
 		args.push( 'page='+ (s.replace('-page','')) );

@@ -20,7 +20,7 @@ var common = {
 		['Auras', 'awe','Awe', 'fear','Fear', 'heat','Heat aura', 'cold','Cold aura', 'poisoncloud','Poison cloud', 'fireshield','Fire shield', 'illusion','Glamour'],
 		['Leadership', 'leader','Leadership', 'undeadleader','Undead leadership', 'magicleader','Magic leadership', 'inspirational','Inspirational', 'standard','Standard', 'taskmaster','Taskmaster'],
 		['Magic and strategy', 'magicboost','Magic boost', 'gemprod','Makes gems', 'douse','Blood hunting bonus', 'fixforgebonus','Forge bonus', 'supplybonus','Supply bonus', 'patrolbonus','Patrol bonus', 'siegebonus','Siege bonus', 'castledef','Castle defence', 'spreaddom','Spreads dominion', 'incunrest','Unrest', 'popkill','Kills population', 'assassin','Assassin', 'spy','Spy', 'makemonster','Makes units'],
-		['Cost', 'goldcost','Gold cost', 'rcost','Resource cost', 'rpcost','Recruitment points']
+		['Cost', 'goldcost','Gold cost', 'rcost','Resource cost', 'recpoints','Recruitment points']
 	],
 	item: [
 		['Combat', 'str','Strength', 'att','Attack', 'def','Defence', 'prec','Precision', 'prot','Protection', 'hpbonus','Hit points', 'mr','Magic resistance', 'morale','Morale', 'reinvigoration','Reinvigoration', 'regeneration','Regeneration', 'berserk','Berserk'],

@@ -116,7 +116,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 	//columns left out on a narrow screen (the card has them)
 	var LESS = { unit:['sorttype', 'rcostsort', 'sacredsort'], item:['boosterssort'], spell:['type', 'fatiguecost'], site:['rarirt', 'scalesheader'] };
-	var NARROW_WIDTHS = { name:135, nation:70, goldcost:46, listed_mpath:112, constlevel:62, type:56, research:80, mpath:70, gemcost:48, level:44, minpaysort:58, eramask:40 };
+	var NARROW_WIDTHS = { name:135, nation:70, goldcost:46, listed_mpath:112, constlevel:62, type:56, research:80, mpath:70, gemcost:48, level:44, rarity:74, chain:48, minpaysort:58, eramask:40 };
 	var fittedTo = 'wide'; //the narrow layout sets its widths again for every window size
 	var baseColumns = columns.slice(), extraColumns = [], baseWidth = null, extraWidth = 0;
 
