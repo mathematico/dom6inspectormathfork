@@ -8,7 +8,7 @@ if (!console) var console={ log:function(){} };
 //read options from querystring (ignore cookie)$('#showmodcmds:checked').prop('checked'
 //DMI.Options['Show mod cmds'] = (location.search.indexOf('showids')!=-1 && location.search.indexOf('showmodcmds=1')!=-1);
 DMI.Options['Ignore mods'] = (location.search.indexOf('showids=1')!=-1 && location.search.indexOf('ignoremods=1')!=-1);
-DMI.Options['Load events'] = location.search.indexOf('loadEvents=1')!=-1;
+DMI.Options['Load events'] = location.search.indexOf('loadEvents=0') == -1; //on unless turned off
 
 //on page load
 $(function() {

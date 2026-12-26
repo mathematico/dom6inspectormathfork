@@ -485,9 +485,6 @@ function downloadData( g_data ) {
 		   'gamedata/nametypes.csv'+versionCode
 	];
 
-	if (location.search.indexOf('loadEvents=1') != -1) {
-		filestoload.concat( 'gamedata/events.csv'+versionCode );
-	}
 
 	var onerror = function( emsg, details ) {
 		console.log( emsg + "\n" + details );
@@ -600,7 +597,7 @@ function parseData( g_data ) {
 			modctx.merclookup = createLookup(modctx.mercdata, 'id', 'name');
 
 			eventText = g_data.server_data['gamedata/events.csv'+versionCode] || '';
-			if (location.search.indexOf('loadEvents=1') != -1) {
+			if (DMI.Options['Load events']) {
 				var data = g_data.server_data['gamedata/events.csv'+versionCode];
 				if (!data) throw(DMI.Utils.error('ERROR LOADING: gamedata/events.csv'));
 				modctx.eventdata = parseTextToTable(data);
@@ -783,7 +780,7 @@ function parseData( g_data ) {
 			DMI.MSite.prepareData_PreMod();
 			DMI.MNation.prepareData_PreMod();
 			DMI.MMerc.prepareData_PreMod();
-			if (location.search.indexOf('loadEvents=1') != -1) {
+			if (DMI.Options['Load events']) {
 				DMI.MEvent.prepareData_PreMod();
 			}
 
@@ -828,7 +825,7 @@ function parseData( g_data ) {
 			DMI.MNation.prepareData_PostMod();
 			DMI.MSite.prepareData_PostMod();
 			DMI.MMerc.prepareData_PostMod();
-			if (location.search.indexOf('loadEvents=1') != -1) {
+			if (DMI.Options['Load events']) {
 				DMI.MEvent.prepareData_PostMod();
 			}
 

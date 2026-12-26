@@ -241,3 +241,54 @@ tr.row-plain td { background: var(--row); }
 .select2-selection .nation-line { gap: 5px; }
 .select2-selection .nation-flag { width: 15px; height: 20px; margin: -1px 0; }
 .select2-results__option[aria-disabled=true] { font-weight: bold; }
+
+/****************************************
+	event chains (EventChain.js)
+****************************************/
+.overlay:has(> .event-chain) { width: min(760px, calc(100vw - 20px)); }
+.event-chain .overlay-main { max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; padding: 6px 12px 16px; cursor: default; }
+.ec-note { margin: 4px 0 8px; color: var(--muted); }
+.ec-open, .ec-jump { cursor: pointer; text-decoration: underline; color: var(--link); }
+button.ec-open { text-decoration: none; padding: 4px 10px; color: var(--text); background: var(--field); border: 1px solid var(--field-line); border-radius: 4px; }
+.ec-event { margin: 7px 0; }
+.ec-box { padding: 5px 9px; background: var(--row); border: 1px solid var(--grid-line); border-left: 4px solid var(--grid-line); border-radius: 4px; }
+.ec-event.good > .ec-box { border-left-color: #5c9a45; }
+.ec-event.bad > .ec-box { border-left-color: #b8483c; }
+.ec-event.ench > .ec-box { border-left-color: var(--accent); }
+.ec-event.focus > .ec-box { outline: 2px solid var(--accent); }
+.ec-event.again > .ec-box { background: none; border-style: dashed; }
+.ec-text a.ref { color: var(--text); text-decoration: none; }
+.ec-text a.ref:hover { text-decoration: underline; }
+.ec-facts, .ec-end { color: var(--muted); font-size: 8.5pt; }
+.ec-end::before { content: '\25A0\00A0'; }
+/* the line down from an event to what follows */
+.ec-step { margin: 0 0 0 12px; padding-left: 14px; border-left: 2px solid var(--accent); }
+.ec-step > summary { cursor: pointer; padding: 3px 0; color: var(--muted); }
+.ec-n { display: inline-block; padding: 0 7px; border-radius: 9px; background: var(--pick); color: var(--pick-text); font-size: 8.5pt; }
+.ec-jump-line { margin: 4px 0 0 8px; }
+.ec-flash, .ec-flash > summary { outline: 2px solid var(--accent); }
+.ec-row { display: flex; gap: 10px; justify-content: space-between; padding: 6px 4px; border-bottom: 1px solid var(--grid-line); color: var(--text); text-decoration: none; }
+.ec-row:hover { background: var(--row); }
+
+/* scale icons */
+.scaleicon { display: inline-block; width: 16px; height: 16px; margin: -4px 3px -4px 0; vertical-align: -2px; overflow: hidden; color: transparent; background: url('../images/scaleicons.png') 0 0 / 192px 16px no-repeat; }
+div.slick-cell .scaleicon { vertical-align: middle; margin: -3px 3px 0 0; }
+.nv-god-scales { display: block; font-size: 8.5pt; }
+.ec-effects { margin-top: 2px; font-size: 8.5pt; }
+
+/* recently viewed nations, in the opened nation list */
+.nation-recent { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px 6px; border-bottom: 1px solid var(--field-line); }
+.nation-recent h5 { width: 100%; margin: 0; font-size: 8pt; font-weight: normal; color: var(--muted); }
+.nation-recent button { display: flex; align-items: center; gap: 4px; padding: 1px 7px 1px 3px; font: inherit; color: var(--text); background: var(--row); border: 1px solid var(--field-line); border-radius: 4px; cursor: pointer; }
+.nation-recent button:hover, .nation-recent button:focus-visible { background: var(--pick); color: var(--pick-text); }
+.nation-recent .nation-flag { width: 15px; height: 20px; }
+.nation-recent i { font-style: normal; font-size: 8pt; opacity: .7; }
+
+/* national summons */
+.nv-from + .nv-from { margin-top: 4px; }
+.nv-from > .nv-how { display: block; font-size: 8.5pt; color: var(--muted); }
+.nv-from > i { font-size: 8.5pt; color: var(--muted); }
+.nv-from b, .nv-from > i, .nv-how > * { white-space: nowrap; }
+.nv-table td.from { min-width: 150px; }
+#nation-page .nv-table details > summary, .nv-table td details > summary { font-size: 8.5pt; font-weight: normal; color: var(--link); cursor: pointer; margin: 4px 0; }
+.nv-guess { color: var(--muted); }

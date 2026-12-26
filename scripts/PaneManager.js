@@ -196,7 +196,9 @@ PM.openPane = function(ref, position) {
 		$p.css('zIndex', ++maxZIndex);
 		triggerCallbacks();
 		
-		if (e.ctrlKey) //disable dragging if ctrl key down
+		if ($p.has('.event-chain').length) //scrolls and folds: drag it by the header
+			$p.draggable({cancel: '.overlay-main, .sheet-close'});
+		else if (e.ctrlKey) //disable dragging if ctrl key down
 			$p.draggable({cancel: '.overlay'});
 		else
 			$p.draggable({cancel: false});

@@ -160,3 +160,12 @@ html:where(.narrow):not(.filters-open) #advanced-options label { display: none; 
 :where(.narrow) .settings-credit { display: block; margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--grid-line); color: var(--muted); }
 :where(.narrow) .settings-credit * { font-size: 9.5pt; }
 :where(.narrow) .select2-results__option:has(.nation-line) { padding: 5px 10px 5px 6px; }
+
+/* event chains: the sheet scrolls, not a box inside it */
+:where(.narrow) .event-chain .overlay-main { max-height: none; overflow: visible; }
+:where(.narrow) .overlay.popup .ec-box { padding: 6px 7px; }
+:where(.narrow) .overlay.popup .ec-step { margin-left: 4px; padding-left: 6px; }
+:where(.narrow) .overlay.popup .ec-step > summary { padding: 7px 0; }
+:where(.narrow) .overlay.popup button.ec-open { min-height: 38px; }
+:where(.narrow) .overlay.popup .ec-row { padding: 10px 4px; }
+:where(.narrow) .nation-recent button { min-height: 36px; font-size: 11pt; }

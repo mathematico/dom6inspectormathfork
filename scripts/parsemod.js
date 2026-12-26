@@ -74,6 +74,19 @@ function _str_num(c,a,t) {
 	modctx[t][c] = (a.n1 || a.s);
 }
 
+//event commands that may be given several times: keep every one
+var REPEATED = /^(\d*(d\d+)?units?|\d*com|stealthcom|assassin|killmon|killcom|kill2d6mon|(force)?\d+d\d+vis|gemloss\w*|magicitem|addequip|pathboost|(world)?(inc|dec)scale[23]?|addsite|hiddensite|removesite|maybeaddsite|maybehiddensite|req_(code|anycode|nearbycode|nearowncode|fornation|notfornation|nation|mnr|nomnr|monster|nomonster|targmnr|targrealmnr|season|noseason))$/;
+function keepRepeated(commands) {
+	$.each(commands, function(name, fn) {
+		if (!REPEATED.test(name.replace(/^_/, ''))) return;
+		commands[name] = function(c,a,t) {
+			var before = modctx[t][c];
+			fn.apply(this, arguments);
+			if (before !== undefined && before !== '') modctx[t][c] = [].concat(before, modctx[t][c]);
+		};
+	});
+}
+
 function argref(a) {
 	if (a.n1) return a.n1;
 	if (a.s) return $.trim(a.s.toLowerCase());
@@ -543,6 +556,13 @@ var modctx = DMI.modctx = {
 			DMI.MEvent.initEvent(modctx.event);
 		},
 		selectevent: function(c,a,t,fnw) {
+			if (!DMI.Options['Load events']) {
+				//changes an event that isn't here: read its commands, but don't list a blank event
+				modctx._checkContextClosed(fnw);
+				modctx.event = {};
+				DMI.MEvent.initEvent(modctx.event);
+				return;
+			}
 			try {
 				modctx._select(c,a,'event',fnw)
 			}
@@ -1362,6 +1382,9 @@ var modctx = DMI.modctx = {
 
 			to.realms = (from.realms || []).slice();
 
+			//whose description to show when the new unit is not given one
+			to.descrfrom = parseInt(from.id) < 5000 ? from.id : (from.descrfrom || from.id);
+
 			to.startitem = [];
 			if (from.startitem) {
 				for (var i=0, m; m= from.startitem[i]; i++) to.startitem[i] = m;
@@ -1737,10 +1760,10 @@ var modctx = DMI.modctx = {
 
 		noleader:	function(c,a,t){ modctx[t]['leader'] = 0; },
 		poorleader:	function(c,a,t){ modctx[t]['leader'] = 10; },
-		okleader:	function(c,a,t){ modctx[t]['leader'] = 40; },
-		goodleader:	function(c,a,t){ modctx[t]['leader'] = 80; },
-		expertleader:	function(c,a,t){ modctx[t]['leader'] = 120; },
-		superiorleader:	function(c,a,t){ modctx[t]['leader'] = 160; },
+		okleader:	function(c,a,t){ modctx[t]['leader'] = 50; },
+		goodleader:	function(c,a,t){ modctx[t]['leader'] = 100; },
+		expertleader:	function(c,a,t){ modctx[t]['leader'] = 150; },
+		superiorleader:	function(c,a,t){ modctx[t]['leader'] = 200; },
 		command:		_num,
 
 		nomagicleader:		function(c,a,t){ modctx[t]['magicleader'] = 0; },
@@ -3589,6 +3612,8 @@ modctx.parseMod = function(str, modnum, modname) {
 	dropNameless(modctx.unitdata, modctx.unitlookup);
 	dropNameless(modctx.itemdata, modctx.itemlookup);
 }
+
+keepRepeated(modctx.eventcommands);
 
 
 //namespace args

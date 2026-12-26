@@ -75,6 +75,24 @@ MSpell.prepareData_PreMod = function() {
 	}
 }
 
+//the units a negative summon number stands for, undefined if it is no known group
+var groups = null;
+MSpell.group = function(number) {
+	number = -parseInt(number);
+	if (!(number > 0)) return undefined;
+	if (number == 16) return MSpell.yazads;
+	if (number == 17) return MSpell.yatas;
+	if (number == 21) return MSpell.dwarfs;
+	if (!groups) {
+		groups = {};
+		$.each(modctx.unitdata, function(_, u) {
+			var tag = parseInt(u.montag);
+			if (tag > 0) (groups[tag] = groups[tag] || []).push(parseInt(u.id));
+		});
+	}
+	return groups[number];
+}
+
 MSpell.prepareData_PostMod = function() {
 	for (var oi=0, o;  o= modctx.spelldata[oi];  oi++) {
 		for (var ai=0, attr; attr = modctx.attributes_by_spell[ai];  ai++) {
@@ -383,6 +401,9 @@ MSpell.prepareData_PostMod = function() {
 		//associate summons with this spell (and vice  versa)
 		var _o = o;
 		var _effects = effects;
+		//summons: {unit, cmdr, count} as this very spell brings them (a unit's typechar can only tell one way)
+		o.summons = [];
+		var noted = 0;
 		while (_o && _effects) {
 			var arr = [];
 			//get summons data for this spell
@@ -396,6 +417,7 @@ MSpell.prepareData_PostMod = function() {
 				_effects.effect_number == "50" ||
 				_effects.effect_number == "93" ||
 				_effects.effect_number == "119" ||
+				_effects.effect_number == "126" ||
 				_effects.effect_number == "137" ||
 				_effects.effect_number == "141") {
 
@@ -498,6 +520,8 @@ MSpell.prepareData_PostMod = function() {
 				} else if (_effects.effect_number == "120") {
 					arr = MSpell.unleashImprisonedOnes;
 				}
+				//a negative number is a group of units (#montag), one of which comes
+				if (!arr) arr = MSpell.group(_effects.raw_argument);
 				if (!arr) {
 					arr = [o.damage];
 				}
@@ -523,6 +547,15 @@ MSpell.prepareData_PostMod = function() {
 				}
 
 			}
+			var brought = (o.summonsunits || []).slice(noted).filter(function(u, i, all){ return u && all.indexOf(u) == i; });
+			//out of several that could come. some spells bring all of them
+			var pool = /^(81|120)$/.test(_effects.effect_number) || o.id == 380 || o.id == 1081 ? 1 : brought.length;
+			$.each(brought, function(i, u) {
+				//the first of these two hosts leads it
+				var leader = i == 0 && noted == 0 && (o.id == 380 || o.id == 1081);
+				o.summons.push({ unit:u, pool:pool, cmdr:leader || !/^(1|31|37|38|43|126)$/.test(_effects.effect_number), count:leader ? 1 : _o.nreff || _o.effects_count });
+			});
+			noted = (o.summonsunits || []).length;
 			if (_o == _o.nextspell) break;
 			_o = modctx.spelllookup[_o.nextspell];
 			if (_o) {
@@ -855,7 +888,7 @@ var ignorekeys = {
 	range:1,
 	aoe:1,
 
-	summonsunits:1,	nations:1, notnations:1, eracodes:1, nationname:1,
+	summonsunits:1,	summons:1,	nations:1, notnations:1, eracodes:1, nationname:1,
 
 	//common fields
 	name:1,description:1,
@@ -891,6 +924,8 @@ MSpell.renderOverlay = function(o) {
 
 	//spell details & secondary effects
 	h+=		MSpell.renderSpellTable(o);
+
+	h+= DMI.EventChain.spellButton(o);
 
 	//wikilink
 	if (!o.moddedname)

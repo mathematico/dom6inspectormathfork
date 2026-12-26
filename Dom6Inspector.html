@@ -9,7 +9,7 @@
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <title>Dom6 Mod Inspector</title>
 
-   <!-- ?v=88 -->
+   <!-- ?v=121 -->
    
    	<link rel="shortcut icon" href="favicon.ico" />
    	<style>
@@ -2053,6 +2053,57 @@ tr.row-plain td { background: var(--row); }
 .select2-selection .nation-flag { width: 15px; height: 20px; margin: -1px 0; }
 .select2-results__option[aria-disabled=true] { font-weight: bold; }
 
+/****************************************
+	event chains (EventChain.js)
+****************************************/
+.overlay:has(> .event-chain) { width: min(760px, calc(100vw - 20px)); }
+.event-chain .overlay-main { max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; padding: 6px 12px 16px; cursor: default; }
+.ec-note { margin: 4px 0 8px; color: var(--muted); }
+.ec-open, .ec-jump { cursor: pointer; text-decoration: underline; color: var(--link); }
+button.ec-open { text-decoration: none; padding: 4px 10px; color: var(--text); background: var(--field); border: 1px solid var(--field-line); border-radius: 4px; }
+.ec-event { margin: 7px 0; }
+.ec-box { padding: 5px 9px; background: var(--row); border: 1px solid var(--grid-line); border-left: 4px solid var(--grid-line); border-radius: 4px; }
+.ec-event.good > .ec-box { border-left-color: #5c9a45; }
+.ec-event.bad > .ec-box { border-left-color: #b8483c; }
+.ec-event.ench > .ec-box { border-left-color: var(--accent); }
+.ec-event.focus > .ec-box { outline: 2px solid var(--accent); }
+.ec-event.again > .ec-box { background: none; border-style: dashed; }
+.ec-text a.ref { color: var(--text); text-decoration: none; }
+.ec-text a.ref:hover { text-decoration: underline; }
+.ec-facts, .ec-end { color: var(--muted); font-size: 8.5pt; }
+.ec-end::before { content: '\25A0\00A0'; }
+/* the line down from an event to what follows */
+.ec-step { margin: 0 0 0 12px; padding-left: 14px; border-left: 2px solid var(--accent); }
+.ec-step > summary { cursor: pointer; padding: 3px 0; color: var(--muted); }
+.ec-n { display: inline-block; padding: 0 7px; border-radius: 9px; background: var(--pick); color: var(--pick-text); font-size: 8.5pt; }
+.ec-jump-line { margin: 4px 0 0 8px; }
+.ec-flash, .ec-flash > summary { outline: 2px solid var(--accent); }
+.ec-row { display: flex; gap: 10px; justify-content: space-between; padding: 6px 4px; border-bottom: 1px solid var(--grid-line); color: var(--text); text-decoration: none; }
+.ec-row:hover { background: var(--row); }
+
+/* scale icons */
+.scaleicon { display: inline-block; width: 16px; height: 16px; margin: -4px 3px -4px 0; vertical-align: -2px; overflow: hidden; color: transparent; background: url('images/scaleicons.png') 0 0 / 192px 16px no-repeat; }
+div.slick-cell .scaleicon { vertical-align: middle; margin: -3px 3px 0 0; }
+.nv-god-scales { display: block; font-size: 8.5pt; }
+.ec-effects { margin-top: 2px; font-size: 8.5pt; }
+
+/* recently viewed nations, in the opened nation list */
+.nation-recent { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px 6px; border-bottom: 1px solid var(--field-line); }
+.nation-recent h5 { width: 100%; margin: 0; font-size: 8pt; font-weight: normal; color: var(--muted); }
+.nation-recent button { display: flex; align-items: center; gap: 4px; padding: 1px 7px 1px 3px; font: inherit; color: var(--text); background: var(--row); border: 1px solid var(--field-line); border-radius: 4px; cursor: pointer; }
+.nation-recent button:hover, .nation-recent button:focus-visible { background: var(--pick); color: var(--pick-text); }
+.nation-recent .nation-flag { width: 15px; height: 20px; }
+.nation-recent i { font-style: normal; font-size: 8pt; opacity: .7; }
+
+/* national summons */
+.nv-from + .nv-from { margin-top: 4px; }
+.nv-from > .nv-how { display: block; font-size: 8.5pt; color: var(--muted); }
+.nv-from > i { font-size: 8.5pt; color: var(--muted); }
+.nv-from b, .nv-from > i, .nv-how > * { white-space: nowrap; }
+.nv-table td.from { min-width: 150px; }
+#nation-page .nv-table details > summary, .nv-table td details > summary { font-size: 8.5pt; font-weight: normal; color: var(--link); cursor: pointer; margin: 4px 0; }
+.nv-guess { color: var(--muted); }
+
 </style>
 	<style>
 /****************************************
@@ -2217,6 +2268,15 @@ html:where(.narrow):not(.filters-open) #advanced-options label { display: none; 
 :where(.narrow) .settings-credit { display: block; margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--grid-line); color: var(--muted); }
 :where(.narrow) .settings-credit * { font-size: 9.5pt; }
 :where(.narrow) .select2-results__option:has(.nation-line) { padding: 5px 10px 5px 6px; }
+
+/* event chains: the sheet scrolls, not a box inside it */
+:where(.narrow) .event-chain .overlay-main { max-height: none; overflow: visible; }
+:where(.narrow) .overlay.popup .ec-box { padding: 6px 7px; }
+:where(.narrow) .overlay.popup .ec-step { margin-left: 4px; padding-left: 6px; }
+:where(.narrow) .overlay.popup .ec-step > summary { padding: 7px 0; }
+:where(.narrow) .overlay.popup button.ec-open { min-height: 38px; }
+:where(.narrow) .overlay.popup .ec-row { padding: 10px 4px; }
+:where(.narrow) .nation-recent button { min-height: 36px; font-size: 11pt; }
 
 </style>
 	<script type="text/javascript">
@@ -2551,7 +2611,7 @@ window.__EMB_MOD_INDEX = window.__EMB_MOD_INDEX || [];
 })();
 </script>
 
-	<script type="text/javascript">var versionCode='?v=88';</script>
+	<script type="text/javascript">var versionCode='?v=121';</script>
 	<script type="text/javascript">
 /*! jQuery v1.7 jquery.com | jquery.org/license */
 (function(a,b){function cA(a){return f.isWindow(a)?a:a.nodeType===9?a.defaultView||a.parentWindow:!1}function cx(a){if(!cm[a]){var b=c.body,d=f("<"+a+">").appendTo(b),e=d.css("display");d.remove();if(e==="none"||e===""){cn||(cn=c.createElement("iframe"),cn.frameBorder=cn.width=cn.height=0),b.appendChild(cn);if(!co||!cn.createElement)co=(cn.contentWindow||cn.contentDocument).document,co.write((c.compatMode==="CSS1Compat"?"<!doctype html>":"")+"<html><body>"),co.close();d=co.createElement(a),co.body.appendChild(d),e=f.css(d,"display"),b.removeChild(cn)}cm[a]=e}return cm[a]}function cw(a,b){var c={};f.each(cs.concat.apply([],cs.slice(0,b)),function(){c[this]=a});return c}function cv(){ct=b}function cu(){setTimeout(cv,0);return ct=f.now()}function cl(){try{return new a.ActiveXObject("Microsoft.XMLHTTP")}catch(b){}}function ck(){try{return new a.XMLHttpRequest}catch(b){}}function ce(a,c){a.dataFilter&&(c=a.dataFilter(c,a.dataType));var d=a.dataTypes,e={},g,h,i=d.length,j,k=d[0],l,m,n,o,p;for(g=1;g<i;g++){if(g===1)for(h in a.converters)typeof h=="string"&&(e[h.toLowerCase()]=a.converters[h]);l=k,k=d[g];if(k==="*")k=l;else if(l!=="*"&&l!==k){m=l+" "+k,n=e[m]||e["* "+k];if(!n){p=b;for(o in e){j=o.split(" ");if(j[0]===l||j[0]==="*"){p=e[j[1]+" "+k];if(p){o=e[o],o===!0?n=p:p===!0&&(n=o);break}}}}!n&&!p&&f.error("No conversion from "+m.replace(" "," to ")),n!==!0&&(c=n?n(c):p(o(c)))}}return c}function cd(a,c,d){var e=a.contents,f=a.dataTypes,g=a.responseFields,h,i,j,k;for(i in g)i in d&&(c[g[i]]=d[i]);while(f[0]==="*")f.shift(),h===b&&(h=a.mimeType||c.getResponseHeader("content-type"));if(h)for(i in e)if(e[i]&&e[i].test(h)){f.unshift(i);break}if(f[0]in d)j=f[0];else{for(i in d){if(!f[0]||a.converters[i+" "+f[0]]){j=i;break}k||(k=i)}j=j||k}if(j){j!==f[0]&&f.unshift(j);return d[j]}}function cc(a,b,c,d){if(f.isArray(b))f.each(b,function(b,e){c||bG.test(a)?d(a,e):cc(a+"["+(typeof e=="object"||f.isArray(e)?b:"")+"]",e,c,d)});else if(!c&&b!=null&&typeof b=="object")for(var e in b)cc(a+"["+e+"]",b[e],c,d);else d(a,b)}function cb(a,c){var d,e,g=f.ajaxSettings.flatOptions||{};for(d in c)c[d]!==b&&((g[d]?a:e||(e={}))[d]=c[d]);e&&f.extend(!0,a,e)}function ca(a,c,d,e,f,g){f=f||c.dataTypes[0],g=g||{},g[f]=!0;var h=a[f],i=0,j=h?h.length:0,k=a===bV,l;for(;i<j&&(k||!l);i++)l=h[i](c,d,e),typeof l=="string"&&(!k||g[l]?l=b:(c.dataTypes.unshift(l),l=ca(a,c,d,e,l,g)));(k||!l)&&!g["*"]&&(l=ca(a,c,d,e,"*",g));return l}function b_(a){return function(b,c){typeof b!="string"&&(c=b,b="*");if(f.isFunction(c)){var d=b.toLowerCase().split(bR),e=0,g=d.length,h,i,j;for(;e<g;e++)h=d[e],j=/^\+/.test(h),j&&(h=h.substr(1)||"*"),i=a[h]=a[h]||[],i[j?"unshift":"push"](c)}}}function bE(a,b,c){var d=b==="width"?a.offsetWidth:a.offsetHeight,e=b==="width"?bz:bA;if(d>0){c!=="border"&&f.each(e,function(){c||(d-=parseFloat(f.css(a,"padding"+this))||0),c==="margin"?d+=parseFloat(f.css(a,c+this))||0:d-=parseFloat(f.css(a,"border"+this+"Width"))||0});return d+"px"}d=bB(a,b,b);if(d<0||d==null)d=a.style[b]||0;d=parseFloat(d)||0,c&&f.each(e,function(){d+=parseFloat(f.css(a,"padding"+this))||0,c!=="padding"&&(d+=parseFloat(f.css(a,"border"+this+"Width"))||0),c==="margin"&&(d+=parseFloat(f.css(a,c+this))||0)});return d+"px"}function br(a,b){b.src?f.ajax({url:b.src,async:!1,dataType:"script"}):f.globalEval((b.text||b.textContent||b.innerHTML||"").replace(bi,"/*$0*/")),b.parentNode&&b.parentNode.removeChild(b)}function bq(a){var b=(a.nodeName||"").toLowerCase();b==="input"?bp(a):b!=="script"&&typeof a.getElementsByTagName!="undefined"&&f.grep(a.getElementsByTagName("input"),bp)}function bp(a){if(a.type==="checkbox"||a.type==="radio")a.defaultChecked=a.checked}function bo(a){return typeof a.getElementsByTagName!="undefined"?a.getElementsByTagName("*"):typeof a.querySelectorAll!="undefined"?a.querySelectorAll("*"):[]}function bn(a,b){var c;if(b.nodeType===1){b.clearAttributes&&b.clearAttributes(),b.mergeAttributes&&b.mergeAttributes(a),c=b.nodeName.toLowerCase();if(c==="object")b.outerHTML=a.outerHTML;else if(c!=="input"||a.type!=="checkbox"&&a.type!=="radio"){if(c==="option")b.selected=a.defaultSelected;else if(c==="input"||c==="textarea")b.defaultValue=a.defaultValue}else a.checked&&(b.defaultChecked=b.checked=a.checked),b.value!==a.value&&(b.value=a.value);b.removeAttribute(f.expando)}}function bm(a,b){if(b.nodeType===1&&!!f.hasData(a)){var c,d,e,g=f._data(a),h=f._data(b,g),i=g.events;if(i){delete h.handle,h.events={};for(c in i)for(d=0,e=i[c].length;d<e;d++)f.event.add(b,c+(i[c][d].namespace?".":"")+i[c][d].namespace,i[c][d],i[c][d].data)}h.data&&(h.data=f.extend({},h.data))}}function bl(a,b){return f.nodeName(a,"table")?a.getElementsByTagName("tbody")[0]||a.appendChild(a.ownerDocument.createElement("tbody")):a}function X(a){var b=Y.split(" "),c=a.createDocumentFragment();if(c.createElement)while(b.length)c.createElement(b.pop());return c}function W(a,b,c){b=b||0;if(f.isFunction(b))return f.grep(a,function(a,d){var e=!!b.call(a,d,a);return e===c});if(b.nodeType)return f.grep(a,function(a,d){return a===b===c});if(typeof b=="string"){var d=f.grep(a,function(a){return a.nodeType===1});if(R.test(b))return f.filter(b,d,!c);b=f.filter(b,d)}return f.grep(a,function(a,d){return f.inArray(a,b)>=0===c})}function V(a){return!a||!a.parentNode||a.parentNode.nodeType===11}function N(){return!0}function M(){return!1}function n(a,b,c){var d=b+"defer",e=b+"queue",g=b+"mark",h=f._data(a,d);h&&(c==="queue"||!f._data(a,e))&&(c==="mark"||!f._data(a,g))&&setTimeout(function(){!f._data(a,e)&&!f._data(a,g)&&(f.removeData(a,d,!0),h.fire())},0)}function m(a){for(var b in a){if(b==="data"&&f.isEmptyObject(a[b]))continue;if(b!=="toJSON")return!1}return!0}function l(a,c,d){if(d===b&&a.nodeType===1){var e="data-"+c.replace(k,"-$1").toLowerCase();d=a.getAttribute(e);if(typeof d=="string"){try{d=d==="true"?!0:d==="false"?!1:d==="null"?null:f.isNumeric(d)?parseFloat(d):j.test(d)?f.parseJSON(d):d}catch(g){}f.data(a,c,d)}else d=b}return d}function h(a){var b=g[a]={},c,d;a=a.split(/\s+/);for(c=0,d=a.length;c<d;c++)b[a[c]]=!0;return b}var c=a.document,d=a.navigator,e=a.location,f=function(){function K(){if(!e.isReady){try{c.documentElement.doScroll("left")}catch(a){setTimeout(K,1);return}e.ready()}}var e=function(a,b){return new e.fn.init(a,b,h)},f=a.jQuery,g=a.$,h,i=/^(?:[^#<]*(<[\w\W]+>)[^>]*$|#([\w\-]*)$)/,j=/\S/,k=/^\s+/,l=/\s+$/,m=/\d/,n=/^<(\w+)\s*\/?>(?:<\/\1>)?$/,o=/^[\],:{}\s]*$/,p=/\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4})/g,q=/"[^"\\\n\r]*"|true|false|null|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g,r=/(?:^|:|,)(?:\s*\[)+/g,s=/(webkit)[ \/]([\w.]+)/,t=/(opera)(?:.*version)?[ \/]([\w.]+)/,u=/(msie) ([\w.]+)/,v=/(mozilla)(?:.*? rv:([\w.]+))?/,w=/-([a-z]|[0-9])/ig,x=/^-ms-/,y=function(a,b){return(b+"").toUpperCase()},z=d.userAgent,A,B,C,D=Object.prototype.toString,E=Object.prototype.hasOwnProperty,F=Array.prototype.push,G=Array.prototype.slice,H=String.prototype.trim,I=Array.prototype.indexOf,J={};e.fn=e.prototype={constructor:e,init:function(a,d,f){var g,h,j,k;if(!a)return this;if(a.nodeType){this.context=this[0]=a,this.length=1;return this}if(a==="body"&&!d&&c.body){this.context=c,this[0]=c.body,this.selector=a,this.length=1;return this}if(typeof a=="string"){a.charAt(0)!=="<"||a.charAt(a.length-1)!==">"||a.length<3?g=i.exec(a):g=[null,a,null];if(g&&(g[1]||!d)){if(g[1]){d=d instanceof e?d[0]:d,k=d?d.ownerDocument||d:c,j=n.exec(a),j?e.isPlainObject(d)?(a=[c.createElement(j[1])],e.fn.attr.call(a,d,!0)):a=[k.createElement(j[1])]:(j=e.buildFragment([g[1]],[k]),a=(j.cacheable?e.clone(j.fragment):j.fragment).childNodes);return e.merge(this,a)}h=c.getElementById(g[2]);if(h&&h.parentNode){if(h.id!==g[2])return f.find(a);this.length=1,this[0]=h}this.context=c,this.selector=a;return this}return!d||d.jquery?(d||f).find(a):this.constructor(d).find(a)}if(e.isFunction(a))return f.ready(a);a.selector!==b&&(this.selector=a.selector,this.context=a.context);return e.makeArray(a,this)},selector:"",jquery:"1.7",length:0,size:function(){return this.length},toArray:function(){return G.call(this,0)},get:function(a){return a==null?this.toArray():a<0?this[this.length+a]:this[a]},pushStack:function(a,b,c){var d=this.constructor();e.isArray(a)?F.apply(d,a):e.merge(d,a),d.prevObject=this,d.context=this.context,b==="find"?d.selector=this.selector+(this.selector?" ":"")+c:b&&(d.selector=this.selector+"."+b+"("+c+")");return d},each:function(a,b){return e.each(this,a,b)},ready:function(a){e.bindReady(),B.add(a);return this},eq:function(a){return a===-1?this.slice(a):this.slice(a,+a+1)},first:function(){return this.eq(0)},last:function(){return this.eq(-1)},slice:function(){return this.pushStack(G.apply(this,arguments),"slice",G.call(arguments).join(","))},map:function(a){return this.pushStack(e.map(this,function(b,c){return a.call(b,c,b)}))},end:function(){return this.prevObject||this.constructor(null)},push:F,sort:[].sort,splice:[].splice},e.fn.init.prototype=e.fn,e.extend=e.fn.extend=function(){var a,c,d,f,g,h,i=arguments[0]||{},j=1,k=arguments.length,l=!1;typeof i=="boolean"&&(l=i,i=arguments[1]||{},j=2),typeof i!="object"&&!e.isFunction(i)&&(i={}),k===j&&(i=this,--j);for(;j<k;j++)if((a=arguments[j])!=null)for(c in a){d=i[c],f=a[c];if(i===f)continue;l&&f&&(e.isPlainObject(f)||(g=e.isArray(f)))?(g?(g=!1,h=d&&e.isArray(d)?d:[]):h=d&&e.isPlainObject(d)?d:{},i[c]=e.extend(l,h,f)):f!==b&&(i[c]=f)}return i},e.extend({noConflict:function(b){a.$===e&&(a.$=g),b&&a.jQuery===e&&(a.jQuery=f);return e},isReady:!1,readyWait:1,holdReady:function(a){a?e.readyWait++:e.ready(!0)},ready:function(a){if(a===!0&&!--e.readyWait||a!==!0&&!e.isReady){if(!c.body)return setTimeout(e.ready,1);e.isReady=!0;if(a!==!0&&--e.readyWait>0)return;B.fireWith(c,[e]),e.fn.trigger&&e(c).trigger("ready").unbind("ready")}},bindReady:function(){if(!B){B=e.Callbacks("once memory");if(c.readyState==="complete")return setTimeout(e.ready,1);if(c.addEventListener)c.addEventListener("DOMContentLoaded",C,!1),a.addEventListener("load",e.ready,!1);else if(c.attachEvent){c.attachEvent("onreadystatechange",C),a.attachEvent("onload",e.ready);var b=!1;try{b=a.frameElement==null}catch(d){}c.documentElement.doScroll&&b&&K()}}},isFunction:function(a){return e.type(a)==="function"},isArray:Array.isArray||function(a){return e.type(a)==="array"},isWindow:function(a){return a&&typeof a=="object"&&"setInterval"in a},isNumeric:function(a){return a!=null&&m.test(a)&&!isNaN(a)},type:function(a){return a==null?String(a):J[D.call(a)]||"object"},isPlainObject:function(a){if(!a||e.type(a)!=="object"||a.nodeType||e.isWindow(a))return!1;try{if(a.constructor&&!E.call(a,"constructor")&&!E.call(a.constructor.prototype,"isPrototypeOf"))return!1}catch(c){return!1}var d;for(d in a);return d===b||E.call(a,d)},isEmptyObject:function(a){for(var b in a)return!1;return!0},error:function(a){throw a},parseJSON:function(b){if(typeof b!="string"||!b)return null;b=e.trim(b);if(a.JSON&&a.JSON.parse)return a.JSON.parse(b);if(o.test(b.replace(p,"@").replace(q,"]").replace(r,"")))return(new Function("return "+b))();e.error("Invalid JSON: "+b)},parseXML:function(c){var d,f;try{a.DOMParser?(f=new DOMParser,d=f.parseFromString(c,"text/xml")):(d=new ActiveXObject("Microsoft.XMLDOM"),d.async="false",d.loadXML(c))}catch(g){d=b}(!d||!d.documentElement||d.getElementsByTagName("parsererror").length)&&e.error("Invalid XML: "+c);return d},noop:function(){},globalEval:function(b){b&&j.test(b)&&(a.execScript||function(b){a.eval.call(a,b)})(b)},camelCase:function(a){return a.replace(x,"ms-").replace(w,y)},nodeName:function(a,b){return a.nodeName&&a.nodeName.toUpperCase()===b.toUpperCase()},each:function(a,c,d){var f,g=0,h=a.length,i=h===b||e.isFunction(a);if(d){if(i){for(f in a)if(c.apply(a[f],d)===!1)break}else for(;g<h;)if(c.apply(a[g++],d)===!1)break}else if(i){for(f in a)if(c.call(a[f],f,a[f])===!1)break}else for(;g<h;)if(c.call(a[g],g,a[g++])===!1)break;return a},trim:H?function(a){return a==null?"":H.call(a)}:function(a){return a==null?"":(a+"").replace(k,"").replace(l,"")},makeArray:function(a,b){var c=b||[];if(a!=null){var d=e.type(a);a.length==null||d==="string"||d==="function"||d==="regexp"||e.isWindow(a)?F.call(c,a):e.merge(c,a)}return c},inArray:function(a,b,c){var d;if(b){if(I)return I.call(b,a,c);d=b.length,c=c?c<0?Math.max(0,d+c):c:0;for(;c<d;c++)if(c in b&&b[c]===a)return c}return-1},merge:function(a,c){var d=a.length,e=0;if(typeof c.length=="number")for(var f=c.length;e<f;e++)a[d++]=c[e];else while(c[e]!==b)a[d++]=c[e++];a.length=d;return a},grep:function(a,b,c){var d=[],e;c=!!c;for(var f=0,g=a.length;f<g;f++)e=!!b(a[f],f),c!==e&&d.push(a[f]);return d},map:function(a,c,d){var f,g,h=[],i=0,j=a.length,k=a instanceof e||j!==b&&typeof j=="number"&&(j>0&&a[0]&&a[j-1]||j===0||e.isArray(a));if(k)for(;i<j;i++)f=c(a[i],i,d),f!=null&&(h[h.length]=f);else for(g in a)f=c(a[g],g,d),f!=null&&(h[h.length]=f);return h.concat.apply([],h)},guid:1,proxy:function(a,c){if(typeof c=="string"){var d=a[c];c=a,a=d}if(!e.isFunction(a))return b;var f=G.call(arguments,2),g=function(){return a.apply(c,f.concat(G.call(arguments)))};g.guid=a.guid=a.guid||g.guid||e.guid++;return g},access:function(a,c,d,f,g,h){var i=a.length;if(typeof c=="object"){for(var j in c)e.access(a,j,c[j],f,g,d);return a}if(d!==b){f=!h&&f&&e.isFunction(d);for(var k=0;k<i;k++)g(a[k],c,f?d.call(a[k],k,g(a[k],c)):d,h);return a}return i?g(a[0],c):b},now:function(){return(new Date).getTime()},uaMatch:function(a){a=a.toLowerCase();var b=s.exec(a)||t.exec(a)||u.exec(a)||a.indexOf("compatible")<0&&v.exec(a)||[];return{browser:b[1]||"",version:b[2]||"0"}},sub:function(){function a(b,c){return new a.fn.init(b,c)}e.extend(!0,a,this),a.superclass=this,a.fn=a.prototype=this(),a.fn.constructor=a,a.sub=this.sub,a.fn.init=function(d,f){f&&f instanceof e&&!(f instanceof a)&&(f=a(f));return e.fn.init.call(this,d,f,b)},a.fn.init.prototype=a.fn;var b=a(c);return a},browser:{}}),e.each("Boolean Number String Function Array Date RegExp Object".split(" "),function(a,b){J["[object "+b+"]"]=b.toLowerCase()}),A=e.uaMatch(z),A.browser&&(e.browser[A.browser]=!0,e.browser.version=A.version),e.browser.webkit&&(e.browser.safari=!0),j.test(" ")&&(k=/^[\s\xA0]+/,l=/[\s\xA0]+$/),h=e(c),c.addEventListener?C=function(){c.removeEventListener("DOMContentLoaded",C,!1),e.ready()}:c.attachEvent&&(C=function(){c.readyState==="complete"&&(c.detachEvent("onreadystatechange",C),e.ready())}),typeof define=="function"&&define.amd&&define.amd.jQuery&&define("jquery",[],function(){return e});return e}(),g={};f.Callbacks=function(a){a=a?g[a]||h(a):{};var c=[],d=[],e,i,j,k,l,m=function(b){var d,e,g,h,i;for(d=0,e=b.length;d<e;d++)g=b[d],h=f.type(g),h==="array"?m(g):h==="function"&&(!a.unique||!o.has(g))&&c.push(g)},n=function(b,f){f=f||[],e=!a.memory||[b,f],i=!0,l=j||0,j=0,k=c.length;for(;c&&l<k;l++)if(c[l].apply(b,f)===!1&&a.stopOnFalse){e=!0;break}i=!1,c&&(a.once?e===!0?o.disable():c=[]:d&&d.length&&(e=d.shift(),o.fireWith(e[0],e[1])))},o={add:function(){if(c){var a=c.length;m(arguments),i?k=c.length:e&&e!==!0&&(j=a,n(e[0],e[1]))}return this},remove:function(){if(c){var b=arguments,d=0,e=b.length;for(;d<e;d++)for(var f=0;f<c.length;f++)if(b[d]===c[f]){i&&f<=k&&(k--,f<=l&&l--),c.splice(f--,1);if(a.unique)break}}return this},has:function(a){if(c){var b=0,d=c.length;for(;b<d;b++)if(a===c[b])return!0}return!1},empty:function(){c=[];return this},disable:function(){c=d=e=b;return this},disabled:function(){return!c},lock:function(){d=b,(!e||e===!0)&&o.disable();return this},locked:function(){return!d},fireWith:function(b,c){d&&(i?a.once||d.push([b,c]):(!a.once||!e)&&n(b,c));return this},fire:function(){o.fireWith(this,arguments);return this},fired:function(){return!!e}};return o};var i=[].slice;f.extend({Deferred:function(a){var b=f.Callbacks("once memory"),c=f.Callbacks("once memory"),d=f.Callbacks("memory"),e="pending",g={resolve:b,reject:c,notify:d},h={done:b.add,fail:c.add,progress:d.add,state:function(){return e},isResolved:b.fired,isRejected:c.fired,then:function(a,b,c){i.done(a).fail(b).progress(c);return this},always:function(){return i.done.apply(i,arguments).fail.apply(i,arguments)},pipe:function(a,b,c){return f.Deferred(function(d){f.each({done:[a,"resolve"],fail:[b,"reject"],progress:[c,"notify"]},function(a,b){var c=b[0],e=b[1],g;f.isFunction(c)?i[a](function(){g=c.apply(this,arguments),g&&f.isFunction(g.promise)?g.promise().then(d.resolve,d.reject,d.notify):d[e+"With"](this===i?d:this,[g])}):i[a](d[e])})}).promise()},promise:function(a){if(a==null)a=h;else for(var b in h)a[b]=h[b];return a}},i=h.promise({}),j;for(j in g)i[j]=g[j].fire,i[j+"With"]=g[j].fireWith;i.done(function(){e="resolved"},c.disable,d.lock).fail(function(){e="rejected"},b.disable,d.lock),a&&a.call(i,i);return i},when:function(a){function m(a){return function(b){e[a]=arguments.length>1?i.call(arguments,0):b,j.notifyWith(k,e)}}function l(a){return function(c){b[a]=arguments.length>1?i.call(arguments,0):c,--g||j.resolveWith(j,b)}}var b=i.call(arguments,0),c=0,d=b.length,e=Array(d),g=d,h=d,j=d<=1&&a&&f.isFunction(a.promise)?a:f.Deferred(),k=j.promise();if(d>1){for(;c<d;c++)b[c]&&b[c].promise&&f.isFunction(b[c].promise)?b[c].promise().then(l(c),j.reject,m(c)):--g;g||j.resolveWith(j,b)}else j!==a&&j.resolveWith(j,d?[a]:[]);return k}}),f.support=function(){var a=c.createElement("div"),b=c.documentElement,d,e,g,h,i,j,k,l,m,n,o,p,q,r,s,t,u;a.setAttribute("className","t"),a.innerHTML="   <link/><table></table><a href='/a' style='top:1px;float:left;opacity:.55;'>a</a><input type='checkbox'/><nav></nav>",d=a.getElementsByTagName("*"),e=a.getElementsByTagName("a")[0];if(!d||!d.length||!e)return{};g=c.createElement("select"),h=g.appendChild(c.createElement("option")),i=a.getElementsByTagName("input")[0],k={leadingWhitespace:a.firstChild.nodeType===3,tbody:!a.getElementsByTagName("tbody").length,htmlSerialize:!!a.getElementsByTagName("link").length,style:/top/.test(e.getAttribute("style")),hrefNormalized:e.getAttribute("href")==="/a",opacity:/^0.55/.test(e.style.opacity),cssFloat:!!e.style.cssFloat,unknownElems:!!a.getElementsByTagName("nav").length,checkOn:i.value==="on",optSelected:h.selected,getSetAttribute:a.className!=="t",enctype:!!c.createElement("form").enctype,submitBubbles:!0,changeBubbles:!0,focusinBubbles:!1,deleteExpando:!0,noCloneEvent:!0,inlineBlockNeedsLayout:!1,shrinkWrapBlocks:!1,reliableMarginRight:!0},i.checked=!0,k.noCloneChecked=i.cloneNode(!0).checked,g.disabled=!0,k.optDisabled=!h.disabled;try{delete a.test}catch(v){k.deleteExpando=!1}!a.addEventListener&&a.attachEvent&&a.fireEvent&&(a.attachEvent("onclick",function(){k.noCloneEvent=!1}),a.cloneNode(!0).fireEvent("onclick")),i=c.createElement("input"),i.value="t",i.setAttribute("type","radio"),k.radioValue=i.value==="t",i.setAttribute("checked","checked"),a.appendChild(i),l=c.createDocumentFragment(),l.appendChild(a.lastChild),k.checkClone=l.cloneNode(!0).cloneNode(!0).lastChild.checked,a.innerHTML="",a.style.width=a.style.paddingLeft="1px",m=c.getElementsByTagName("body")[0],o=c.createElement(m?"div":"body"),p={visibility:"hidden",width:0,height:0,border:0,margin:0,background:"none"},m&&f.extend(p,{position:"absolute",left:"-999px",top:"-999px"});for(t in p)o.style[t]=p[t];o.appendChild(a),n=m||b,n.insertBefore(o,n.firstChild),k.appendChecked=i.checked,k.boxModel=a.offsetWidth===2,"zoom"in a.style&&(a.style.display="inline",a.style.zoom=1,k.inlineBlockNeedsLayout=a.offsetWidth===2,a.style.display="",a.innerHTML="<div style='width:4px;'></div>",k.shrinkWrapBlocks=a.offsetWidth!==2),a.innerHTML="<table><tr><td style='padding:0;border:0;display:none'></td><td>t</td></tr></table>",q=a.getElementsByTagName("td"),u=q[0].offsetHeight===0,q[0].style.display="",q[1].style.display="none",k.reliableHiddenOffsets=u&&q[0].offsetHeight===0,a.innerHTML="",c.defaultView&&c.defaultView.getComputedStyle&&(j=c.createElement("div"),j.style.width="0",j.style.marginRight="0",a.appendChild(j),k.reliableMarginRight=(parseInt((c.defaultView.getComputedStyle(j,null)||{marginRight:0}).marginRight,10)||0)===0);if(a.attachEvent)for(t in{submit:1,change:1,focusin:1})s="on"+t,u=s in a,u||(a.setAttribute(s,"return;"),u=typeof a[s]=="function"),k[t+"Bubbles"]=u;f(function(){var a,b,d,e,g,h,i=1,j="position:absolute;top:0;left:0;width:1px;height:1px;margin:0;",l="visibility:hidden;border:0;",n="style='"+j+"border:5px solid #000;padding:0;'",p="<div "+n+"><div></div></div>"+"<table "+n+" cellpadding='0' cellspacing='0'>"+"<tr><td></td></tr></table>";m=c.getElementsByTagName("body")[0];!m||(a=c.createElement("div"),a.style.cssText=l+"width:0;height:0;position:static;top:0;margin-top:"+i+"px",m.insertBefore(a,m.firstChild),o=c.createElement("div"),o.style.cssText=j+l,o.innerHTML=p,a.appendChild(o),b=o.firstChild,d=b.firstChild,g=b.nextSibling.firstChild.firstChild,h={doesNotAddBorder:d.offsetTop!==5,doesAddBorderForTableAndCells:g.offsetTop===5},d.style.position="fixed",d.style.top="20px",h.fixedPosition=d.offsetTop===20||d.offsetTop===15,d.style.position=d.style.top="",b.style.overflow="hidden",b.style.position="relative",h.subtractsBorderForOverflowNotVisible=d.offsetTop===-5,h.doesNotIncludeMarginInBodyOffset=m.offsetTop!==i,m.removeChild(a),o=a=null,f.extend(k,h))}),o.innerHTML="",n.removeChild(o),o=l=g=h=m=j=a=i=null;return k}(),f.boxModel=f.support.boxModel;var j=/^(?:\{.*\}|\[.*\])$/,k=/([A-Z])/g;f.extend({cache:{},uuid:0,expando:"jQuery"+(f.fn.jquery+Math.random()).replace(/\D/g,""),noData:{embed:!0,object:"clsid:D27CDB6E-AE6D-11cf-96B8-444553540000",applet:!0},hasData:function(a){a=a.nodeType?f.cache[a[f.expando]]:a[f.expando];return!!a&&!m(a)},data:function(a,c,d,e){if(!!f.acceptData(a)){var g,h,i,j=f.expando,k=typeof c=="string",l=a.nodeType,m=l?f.cache:a,n=l?a[f.expando]:a[f.expando]&&f.expando,o=c==="events";if((!n||!m[n]||!o&&!e&&!m[n].data)&&k&&d===b)return;n||(l?a[f.expando]=n=++f.uuid:n=f.expando),m[n]||(m[n]={},l||(m[n].toJSON=f.noop));if(typeof c=="object"||typeof c=="function")e?m[n]=f.extend(m[n],c):m[n].data=f.extend(m[n].data,c);g=h=m[n],e||(h.data||(h.data={}),h=h.data),d!==b&&(h[f.camelCase(c)]=d);if(o&&!h[c])return g.events;k?(i=h[c],i==null&&(i=h[f.camelCase(c)])):i=h;return i}},removeData:function(a,b,c){if(!!f.acceptData(a)){var d,e,g,h=f.expando,i=a.nodeType,j=i?f.cache:a,k=i?a[f.expando]:f.expando;if(!j[k])return;if(b){d=c?j[k]:j[k].data;if(d){f.isArray(b)?b=b:b in d?b=[b]:(b=f.camelCase(b),b in d?b=[b]:b=b.split(" "));for(e=0,g=b.length;e<g;e++)delete d[b[e]];if(!(c?m:f.isEmptyObject)(d))return}}if(!c){delete j[k].data;if(!m(j[k]))return}f.support.deleteExpando||!j.setInterval?delete j[k]:j[k]=null,i&&(f.support.deleteExpando?delete a[f.expando]:a.removeAttribute?a.removeAttribute(f.expando):a[f.expando]=null)}},_data:function(a,b,c){return f.data(a,b,c,!0)},acceptData:function(a){if(a.nodeName){var b=f.noData[a.nodeName.toLowerCase()];if(b)return b!==!0&&a.getAttribute("classid")===b}return!0}}),f.fn.extend({data:function(a,c){var d,e,g,h=null;if(typeof a=="undefined"){if(this.length){h=f.data(this[0]);if(this[0].nodeType===1&&!f._data(this[0],"parsedAttrs")){e=this[0].attributes;for(var i=0,j=e.length;i<j;i++)g=e[i].name,g.indexOf("data-")===0&&(g=f.camelCase(g.substring(5)),l(this[0],g,h[g]));f._data(this[0],"parsedAttrs",!0)}}return h}if(typeof a=="object")return this.each(function(){f.data(this,a)});d=a.split("."),d[1]=d[1]?"."+d[1]:"";if(c===b){h=this.triggerHandler("getData"+d[1]+"!",[d[0]]),h===b&&this.length&&(h=f.data(this[0],a),h=l(this[0],a,h));return h===b&&d[1]?this.data(d[0]):h}return this.each(function(){var b=f(this),e=[d[0],c];b.triggerHandler("setData"+d[1]+"!",e),f.data(this,a,c),b.triggerHandler("changeData"+d[1]+"!",e)})},removeData:function(a){return this.each(function(){f.removeData(this,a)})}}),f.extend({_mark:function(a,b){a&&(b=(b||"fx")+"mark",f._data(a,b,(f._data(a,b)||0)+1))},_unmark:function(a,b,c){a!==!0&&(c=b,b=a,a=!1);if(b){c=c||"fx";var d=c+"mark",e=a?0:(f._data(b,d)||1)-1;e?f._data(b,d,e):(f.removeData(b,d,!0),n(b,c,"mark"))}},queue:function(a,b,c){var d;if(a){b=(b||"fx")+"queue",d=f._data(a,b),c&&(!d||f.isArray(c)?d=f._data(a,b,f.makeArray(c)):d.push(c));return d||[]}},dequeue:function(a,b){b=b||"fx";var c=f.queue(a,b),d=c.shift(),e={};d==="inprogress"&&(d=c.shift()),d&&(b==="fx"&&c.unshift("inprogress"),f._data(a,b+".run",e),d.call(a,function(){f.dequeue(a,b)},e)),c.length||(f.removeData(a,b+"queue "+b+".run",!0),n(a,b,"queue"))}}),f.fn.extend({queue:function(a,c){typeof a!="string"&&(c=a,a="fx");if(c===b)return f.queue(this[0],a);return this.each(function(){var b=f.queue(this,a,c);a==="fx"&&b[0]!=="inprogress"&&f.dequeue(this,a)})},dequeue:function(a){return this.each(function(){f.dequeue(this,a)})},delay:function(a,b){a=f.fx?f.fx.speeds[a]||a:a,b=b||"fx";return this.queue(b,function(b,c){var d=setTimeout(b,a);c.stop=function(){clearTimeout(d)}})},clearQueue:function(a){return this.queue(a||"fx",[])},promise:function(a,c){function m(){--h||d.resolveWith(e,[e])}typeof a!="string"&&(c=a,a=b),a=a||"fx";var d=f.Deferred(),e=this,g=e.length,h=1,i=a+"defer",j=a+"queue",k=a+"mark",l;while(g--)if(l=f.data(e[g],i,b,!0)||(f.data(e[g],j,b,!0)||f.data(e[g],k,b,!0))&&f.data(e[g],i,f.Callbacks("once memory"),!0))h++,l.add(m);m();return d.promise()}});var o=/[\n\t\r]/g,p=/\s+/,q=/\r/g,r=/^(?:button|input)$/i,s=/^(?:button|input|object|select|textarea)$/i,t=/^a(?:rea)?$/i,u=/^(?:autofocus|autoplay|async|checked|controls|defer|disabled|hidden|loop|multiple|open|readonly|required|scoped|selected)$/i,v=f.support.getSetAttribute,w,x,y;f.fn.extend({attr:function(a,b){return f.access(this,a,b,!0,f.attr)},removeAttr:function(a){return this.each(function(){f.removeAttr(this,a)})},prop:function(a,b){return f.access(this,a,b,!0,f.prop)},removeProp:function(a){a=f.propFix[a]||a;return this.each(function(){try{this[a]=b,delete this[a]}catch(c){}})},addClass:function(a){var b,c,d,e,g,h,i;if(f.isFunction(a))return this.each(function(b){f(this).addClass(a.call(this,b,this.className))});if(a&&typeof a=="string"){b=a.split(p);for(c=0,d=this.length;c<d;c++){e=this[c];if(e.nodeType===1)if(!e.className&&b.length===1)e.className=a;else{g=" "+e.className+" ";for(h=0,i=b.length;h<i;h++)~g.indexOf(" "+b[h]+" ")||(g+=b[h]+" ");e.className=f.trim(g)}}}return this},removeClass:function(a){var c,d,e,g,h,i,j;if(f.isFunction(a))return this.each(function(b){f(this).removeClass(a.call(this,b,this.className))});if(a&&typeof a=="string"||a===b){c=(a||"").split(p);for(d=0,e=this.length;d<e;d++){g=this[d];if(g.nodeType===1&&g.className)if(a){h=(" "+g.className+" ").replace(o," ");for(i=0,j=c.length;i<j;i++)h=h.replace(" "+c[i]+" "," ");g.className=f.trim(h)}else g.className=""}}return this},toggleClass:function(a,b){var c=typeof a,d=typeof b=="boolean";if(f.isFunction(a))return this.each(function(c){f(this).toggleClass(a.call(this,c,this.className,b),b)});return this.each(function(){if(c==="string"){var e,g=0,h=f(this),i=b,j=a.split(p);while(e=j[g++])i=d?i:!h.hasClass(e),h[i?"addClass":"removeClass"](e)}else if(c==="undefined"||c==="boolean")this.className&&f._data(this,"__className__",this.className),this.className=this.className||a===!1?"":f._data(this,"__className__")||""})},hasClass:function(a){var b=" "+a+" ",c=0,d=this.length;for(;c<d;c++)if(this[c].nodeType===1&&(" "+this[c].className+" ").replace(o," ").indexOf(b)>-1)return!0;return!1},val:function(a){var c,d,e,g=this[0];if(!arguments.length){if(g){c=f.valHooks[g.nodeName.toLowerCase()]||f.valHooks[g.type];if(c&&"get"in c&&(d=c.get(g,"value"))!==b)return d;d=g.value;return typeof d=="string"?d.replace(q,""):d==null?"":d}return b}e=f.isFunction(a);return this.each(function(d){var g=f(this),h;if(this.nodeType===1){e?h=a.call(this,d,g.val()):h=a,h==null?h="":typeof h=="number"?h+="":f.isArray(h)&&(h=f.map(h,function(a){return a==null?"":a+""})),c=f.valHooks[this.nodeName.toLowerCase()]||f.valHooks[this.type];if(!c||!("set"in c)||c.set(this,h,"value")===b)this.value=h}})}}),f.extend({valHooks:{option:{get:function(a){var b=a.attributes.value;return!b||b.specified?a.value:a.text}},select:{get:function(a){var b,c,d,e,g=a.selectedIndex,h=[],i=a.options,j=a.type==="select-one";if(g<0)return null;c=j?g:0,d=j?g+1:i.length;for(;c<d;c++){e=i[c];if(e.selected&&(f.support.optDisabled?!e.disabled:e.getAttribute("disabled")===null)&&(!e.parentNode.disabled||!f.nodeName(e.parentNode,"optgroup"))){b=f(e).val();if(j)return b;h.push(b)}}if(j&&!h.length&&i.length)return f(i[g]).val();return h},set:function(a,b){var c=f.makeArray(b);f(a).find("option").each(function(){this.selected=f.inArray(f(this).val(),c)>=0}),c.length||(a.selectedIndex=-1);return c}}},attrFn:{val:!0,css:!0,html:!0,text:!0,data:!0,width:!0,height:!0,offset:!0},attr:function(a,c,d,e){var g,h,i,j=a.nodeType;if(!a||j===3||j===8||j===2)return b;if(e&&c in f.attrFn)return f(a)[c](d);if(!("getAttribute"in a))return f.prop(a,c,d);i=j!==1||!f.isXMLDoc(a),i&&(c=c.toLowerCase(),h=f.attrHooks[c]||(u.test(c)?x:w));if(d!==b){if(d===null){f.removeAttr(a,c);return b}if(h&&"set"in h&&i&&(g=h.set(a,d,c))!==b)return g;a.setAttribute(c,""+d);return d}if(h&&"get"in h&&i&&(g=h.get(a,c))!==null)return g;g=a.getAttribute(c);return g===null?b:g},removeAttr:function(a,b){var c,d,e,g,h=0;if(a.nodeType===1){d=(b||"").split(p),g=d.length;for(;h<g;h++)e=d[h].toLowerCase(),c=f.propFix[e]||e,f.attr(a,e,""),a.removeAttribute(v?e:c),u.test(e)&&c in a&&(a[c]=!1)}},attrHooks:{type:{set:function(a,b){if(r.test(a.nodeName)&&a.parentNode)f.error("type property can't be changed");else if(!f.support.radioValue&&b==="radio"&&f.nodeName(a,"input")){var c=a.value;a.setAttribute("type",b),c&&(a.value=c);return b}}},value:{get:function(a,b){if(w&&f.nodeName(a,"button"))return w.get(a,b);return b in a?a.value:null},set:function(a,b,c){if(w&&f.nodeName(a,"button"))return w.set(a,b,c);a.value=b}}},propFix:{tabindex:"tabIndex",readonly:"readOnly","for":"htmlFor","class":"className",maxlength:"maxLength",cellspacing:"cellSpacing",cellpadding:"cellPadding",rowspan:"rowSpan",colspan:"colSpan",usemap:"useMap",frameborder:"frameBorder",contenteditable:"contentEditable"},prop:function(a,c,d){var e,g,h,i=a.nodeType;if(!a||i===3||i===8||i===2)return b;h=i!==1||!f.isXMLDoc(a),h&&(c=f.propFix[c]||c,g=f.propHooks[c]);return d!==b?g&&"set"in g&&(e=g.set(a,d,c))!==b?e:a[c]=d:g&&"get"in g&&(e=g.get(a,c))!==null?e:a[c]},propHooks:{tabIndex:{get:function(a){var c=a.getAttributeNode("tabindex");return c&&c.specified?parseInt(c.value,10):s.test(a.nodeName)||t.test(a.nodeName)&&a.href?0:b}}}}),f.attrHooks.tabindex=f.propHooks.tabIndex,x={get:function(a,c){var d,e=f.prop(a,c);return e===!0||typeof e!="boolean"&&(d=a.getAttributeNode(c))&&d.nodeValue!==!1?c.toLowerCase():b},set:function(a,b,c){var d;b===!1?f.removeAttr(a,c):(d=f.propFix[c]||c,d in a&&(a[d]=!0),a.setAttribute(c,c.toLowerCase()));return c}},v||(y={name:!0,id:!0},w=f.valHooks.button={get:function(a,c){var d;d=a.getAttributeNode(c);return d&&(y[c]?d.nodeValue!=="":d.specified)?d.nodeValue:b},set:function(a,b,d){var e=a.getAttributeNode(d);e||(e=c.createAttribute(d),a.setAttributeNode(e));return e.nodeValue=b+""}},f.attrHooks.tabindex.set=w.set,f.each(["width","height"],function(a,b){f.attrHooks[b]=f.extend(f.attrHooks[b],{set:function(a,c){if(c===""){a.setAttribute(b,"auto");return c}}})}),f.attrHooks.contenteditable={get:w.get,set:function(a,b,c){b===""&&(b="false"),w.set(a,b,c)}}),f.support.hrefNormalized||f.each(["href","src","width","height"],function(a,c){f.attrHooks[c]=f.extend(f.attrHooks[c],{get:function(a){var d=a.getAttribute(c,2);return d===null?b:d}})}),f.support.style||(f.attrHooks.style={get:function(a){return a.style.cssText.toLowerCase()||b},set:function(a,b){return a.style.cssText=""+b}}),f.support.optSelected||(f.propHooks.selected=f.extend(f.propHooks.selected,{get:function(a){var b=a.parentNode;b&&(b.selectedIndex,b.parentNode&&b.parentNode.selectedIndex);return null}})),f.support.enctype||(f.propFix.enctype="encoding"),f.support.checkOn||f.each(["radio","checkbox"],function(){f.valHooks[this]={get:function(a){return a.getAttribute("value")===null?"on":a.value}}}),f.each(["radio","checkbox"],function(){f.valHooks[this]=f.extend(f.valHooks[this],{set:function(a,b){if(f.isArray(b))return a.checked=f.inArray(f(a).val(),b)>=0}})});var z=/\.(.*)$/,A=/^(?:textarea|input|select)$/i,B=/\./g,C=/ /g,D=/[^\w\s.|`]/g,E=/^([^\.]*)?(?:\.(.+))?$/,F=/\bhover(\.\S+)?/,G=/^key/,H=/^(?:mouse|contextmenu)|click/,I=/^(\w*)(?:#([\w\-]+))?(?:\.([\w\-]+))?$/,J=function(a){var b=I.exec(a);b&&
@@ -8766,7 +8826,9 @@ PM.openPane = function(ref, position) {
 		$p.css('zIndex', ++maxZIndex);
 		triggerCallbacks();
 		
-		if (e.ctrlKey) //disable dragging if ctrl key down
+		if ($p.has('.event-chain').length) //scrolls and folds: drag it by the header
+			$p.draggable({cancel: '.overlay-main, .sheet-close'});
+		else if (e.ctrlKey) //disable dragging if ctrl key down
 			$p.draggable({cancel: '.overlay'});
 		else
 			$p.draggable({cancel: false});
@@ -8993,8 +9055,10 @@ Utils.splitToLookup = function(str, delimiter) {
 
 
 Utils.paddedNum = function(v, len) {
-	var str = '0000000000'+parseInt(v);
-	return 	str.slice(str.length-len);
+	//mod ids can be longer than len: never cut them down to the id of something else
+	var str = String(parseInt(v));
+	while (str.length < len) str = '0'+str;
+	return str;
 }
 //converts numerically listed keys to array [parent.basekey1, parent.basekey2, parent.basekey3]
 //if maxnum is provided then it skips null values.. otherwise it quits on first null
@@ -9317,6 +9381,21 @@ Utils.renderModded = function(o) {
 		return o;
 	}
 
+	//a scale by number or by the name of its bad side -> [bad side, good side]
+	var SCALE_NAMES = ['turmoil', 'sloth', 'cold', 'death', 'misfortune', 'drain'];
+	Utils.scaleSides = function(o) {
+		var n = SCALE_NAMES.indexOf($.trim(String(o)).toLowerCase());
+		if (n == -1) n = parseInt(o);
+		return [Utils.getScale(n), Utils.getScaleInverted(n)];
+	}
+	//"Luck +1", from the side a positive value is for and its opposite
+	Utils.scaleLimit = function(positive, negative) {
+		return function(v) {
+			v = parseInt(v);
+			return DMI.Format.Scales(v < 0 ? negative : positive)+' +'+Math.abs(v);
+		};
+	}
+
 	Utils.getScaleInverted = function(o) {
 		if (!isNaN(parseInt(o))) {
 			switch(parseInt(o)) {
@@ -9351,7 +9430,7 @@ function objectRef(type, id, text, suffix) {
 	if (typeof(id) == 'string') id = id.toLowerCase();
 	var o = lookup[id]; if (!o) return id;
 
-	if (typeof(text) != 'string') text = o.fullname || o.name;
+	if (typeof(text) != 'string') text = o.fullname || o.name || type+' '+o.id; //mods have events without a title
 	if (suffix) text += suffix;
 
 	var suffix = parseInt(o.id) ? '<span class="modding-inline refid">#'+o.id+'&nbsp;</span>' : '';
@@ -9422,6 +9501,7 @@ PaneManager.renderPane = function(ref, isPopup) {
 		case 'site': 	o = DMI.modctx.sitelookup[args[1]]; break;
 		case 'merc': 	o = DMI.modctx.merclookup[args[1]]; break;
 		case 'event': 	o = DMI.modctx.eventlookup[args[1]]; break;
+		case 'chain': 	return DMI.EventChain.render(args[1]);
 		case 'affliction': o = DMI.MAffliction.lookup[args[1]]; break;
 
 		case 'rndmagic':
@@ -9508,7 +9588,7 @@ function serializeState(ignoreMods) {
 		}
 		if (bundled) args.push( 'embmod='+encodeURIComponent(bundled) );
 	}
-	if (DMI.Options['Load events']) args.push('loadEvents=1');
+	if (!DMI.Options['Load events']) args.push('loadEvents=0');
 
 	if (s= $('div.page').filter(':visible').attr('id'))
 		args.push( 'page='+ (s.replace('-page','')) );
@@ -9777,6 +9857,18 @@ GridFormat.OrderedGems = function(row, cell, value, columnDef, dataContext) {
 	value = value.replace(/U\d*/, function(s){return DMI.Utils.rndMagicRef(Math.floor(dataContext.id), s);})
 	// return value.replace(/([A-W])/g, '<img alt="$1" class="pathicon Path_$1" src="images/magicicons/Path_$1.png" />').slice(1);
 	return value.replace(/([A-W])/g, '<span class="gemicon Gem_$1">$1</span>').slice(1);
+}
+
+//scale icons, in the order of images/scaleicons.png
+var SCALES = ['order', 'turmoil', 'productivity', 'sloth', 'heat', 'cold', 'growth', 'death', 'luck', 'misfortune', 'magic', 'drain'];
+var SCALE_WORD = /\b(Order|Turmoil|Production|Productivity|Sloth|Heat|Cold|Growth|Death|Luck|Misfortune|Magic|Drain)\b/gi;
+preload( "images/scaleicons.png" );
+//puts the icon in front of every scale named in a text
+Format.Scales = function(text) {
+	return String(text).replace(SCALE_WORD, function(word) {
+		var n = SCALES.indexOf(word.toLowerCase().replace(/^production$/, 'productivity'));
+		return '<span class="scaleicon" title="'+word+'" style="background-position:-'+n*16+'px 0">&nbsp;</span>'+word;
+	});
 }
 
 //render a named ability icon
@@ -10236,6 +10328,19 @@ function _num_times_10(c,a,t) {
 function _str_num(c,a,t) {
 	if (!a.n1 && !a.s) throw "argument missing (number or string expected)";
 	modctx[t][c] = (a.n1 || a.s);
+}
+
+//event commands that may be given several times: keep every one
+var REPEATED = /^(\d*(d\d+)?units?|\d*com|stealthcom|assassin|killmon|killcom|kill2d6mon|(force)?\d+d\d+vis|gemloss\w*|magicitem|addequip|pathboost|(world)?(inc|dec)scale[23]?|addsite|hiddensite|removesite|maybeaddsite|maybehiddensite|req_(code|anycode|nearbycode|nearowncode|fornation|notfornation|nation|mnr|nomnr|monster|nomonster|targmnr|targrealmnr|season|noseason))$/;
+function keepRepeated(commands) {
+	$.each(commands, function(name, fn) {
+		if (!REPEATED.test(name.replace(/^_/, ''))) return;
+		commands[name] = function(c,a,t) {
+			var before = modctx[t][c];
+			fn.apply(this, arguments);
+			if (before !== undefined && before !== '') modctx[t][c] = [].concat(before, modctx[t][c]);
+		};
+	});
 }
 
 function argref(a) {
@@ -10707,6 +10812,13 @@ var modctx = DMI.modctx = {
 			DMI.MEvent.initEvent(modctx.event);
 		},
 		selectevent: function(c,a,t,fnw) {
+			if (!DMI.Options['Load events']) {
+				//changes an event that isn't here: read its commands, but don't list a blank event
+				modctx._checkContextClosed(fnw);
+				modctx.event = {};
+				DMI.MEvent.initEvent(modctx.event);
+				return;
+			}
 			try {
 				modctx._select(c,a,'event',fnw)
 			}
@@ -11526,6 +11638,9 @@ var modctx = DMI.modctx = {
 
 			to.realms = (from.realms || []).slice();
 
+			//whose description to show when the new unit is not given one
+			to.descrfrom = parseInt(from.id) < 5000 ? from.id : (from.descrfrom || from.id);
+
 			to.startitem = [];
 			if (from.startitem) {
 				for (var i=0, m; m= from.startitem[i]; i++) to.startitem[i] = m;
@@ -11901,10 +12016,10 @@ var modctx = DMI.modctx = {
 
 		noleader:	function(c,a,t){ modctx[t]['leader'] = 0; },
 		poorleader:	function(c,a,t){ modctx[t]['leader'] = 10; },
-		okleader:	function(c,a,t){ modctx[t]['leader'] = 40; },
-		goodleader:	function(c,a,t){ modctx[t]['leader'] = 80; },
-		expertleader:	function(c,a,t){ modctx[t]['leader'] = 120; },
-		superiorleader:	function(c,a,t){ modctx[t]['leader'] = 160; },
+		okleader:	function(c,a,t){ modctx[t]['leader'] = 50; },
+		goodleader:	function(c,a,t){ modctx[t]['leader'] = 100; },
+		expertleader:	function(c,a,t){ modctx[t]['leader'] = 150; },
+		superiorleader:	function(c,a,t){ modctx[t]['leader'] = 200; },
 		command:		_num,
 
 		nomagicleader:		function(c,a,t){ modctx[t]['magicleader'] = 0; },
@@ -13753,6 +13868,8 @@ modctx.parseMod = function(str, modnum, modname) {
 	dropNameless(modctx.unitdata, modctx.unitlookup);
 	dropNameless(modctx.itemdata, modctx.itemlookup);
 }
+
+keepRepeated(modctx.eventcommands);
 
 
 //namespace args
@@ -22920,9 +23037,6 @@ function downloadData( g_data ) {
 		   'gamedata/nametypes.csv'+versionCode
 	];
 
-	if (window.__EMB_Q().indexOf('loadEvents=1') != -1) {
-		filestoload.concat( 'gamedata/events.csv'+versionCode );
-	}
 
 	var onerror = function( emsg, details ) {
 		console.log( emsg + "\n" + details );
@@ -23035,7 +23149,7 @@ function parseData( g_data ) {
 			modctx.merclookup = createLookup(modctx.mercdata, 'id', 'name');
 
 			eventText = g_data.server_data['gamedata/events.csv'+versionCode] || '';
-			if (window.__EMB_Q().indexOf('loadEvents=1') != -1) {
+			if (DMI.Options['Load events']) {
 				var data = g_data.server_data['gamedata/events.csv'+versionCode];
 				if (!data) throw(DMI.Utils.error('ERROR LOADING: gamedata/events.csv'));
 				modctx.eventdata = parseTextToTable(data);
@@ -23218,7 +23332,7 @@ function parseData( g_data ) {
 			DMI.MSite.prepareData_PreMod();
 			DMI.MNation.prepareData_PreMod();
 			DMI.MMerc.prepareData_PreMod();
-			if (window.__EMB_Q().indexOf('loadEvents=1') != -1) {
+			if (DMI.Options['Load events']) {
 				DMI.MEvent.prepareData_PreMod();
 			}
 
@@ -23263,7 +23377,7 @@ function parseData( g_data ) {
 			DMI.MNation.prepareData_PostMod();
 			DMI.MSite.prepareData_PostMod();
 			DMI.MMerc.prepareData_PostMod();
-			if (window.__EMB_Q().indexOf('loadEvents=1') != -1) {
+			if (DMI.Options['Load events']) {
 				DMI.MEvent.prepareData_PostMod();
 			}
 
@@ -23580,7 +23694,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 	//columns left out on a narrow screen (the card has them)
 	var LESS = { unit:['sorttype', 'rcostsort', 'sacredsort'], item:['boosterssort'], spell:['type', 'fatiguecost'], site:['rarirt', 'scalesheader'] };
-	var NARROW_WIDTHS = { name:135, nation:70, goldcost:46, listed_mpath:112, constlevel:62, type:56, research:80, mpath:70, gemcost:48, level:44, minpaysort:58, eramask:40 };
+	var NARROW_WIDTHS = { name:135, nation:70, goldcost:46, listed_mpath:112, constlevel:62, type:56, research:80, mpath:70, gemcost:48, level:44, rarity:74, chain:48, minpaysort:58, eramask:40 };
 	var fittedTo = 'wide'; //the narrow layout sets its widths again for every window size
 	var baseColumns = columns.slice(), extraColumns = [], baseWidth = null, extraWidth = 0;
 
@@ -24070,7 +24184,7 @@ var common = {
 		['Auras', 'awe','Awe', 'fear','Fear', 'heat','Heat aura', 'cold','Cold aura', 'poisoncloud','Poison cloud', 'fireshield','Fire shield', 'illusion','Glamour'],
 		['Leadership', 'leader','Leadership', 'undeadleader','Undead leadership', 'magicleader','Magic leadership', 'inspirational','Inspirational', 'standard','Standard', 'taskmaster','Taskmaster'],
 		['Magic and strategy', 'magicboost','Magic boost', 'gemprod','Makes gems', 'douse','Blood hunting bonus', 'fixforgebonus','Forge bonus', 'supplybonus','Supply bonus', 'patrolbonus','Patrol bonus', 'siegebonus','Siege bonus', 'castledef','Castle defence', 'spreaddom','Spreads dominion', 'incunrest','Unrest', 'popkill','Kills population', 'assassin','Assassin', 'spy','Spy', 'makemonster','Makes units'],
-		['Cost', 'goldcost','Gold cost', 'rcost','Resource cost', 'rpcost','Recruitment points']
+		['Cost', 'goldcost','Gold cost', 'rcost','Resource cost', 'recpoints','Recruitment points']
 	],
 	item: [
 		['Combat', 'str','Strength', 'att','Attack', 'def','Defence', 'prec','Precision', 'prot','Protection', 'hpbonus','Hit points', 'mr','Magic resistance', 'morale','Morale', 'reinvigoration','Reinvigoration', 'regeneration','Regeneration', 'berserk','Berserk'],
@@ -26423,8 +26537,8 @@ var displayorder2 = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'magiccommand', 'grant magic leadership',
 	'undcommand', 'grant undead leadership',
 	'raiseonkill', 'raise victims as soulless',
-	'incscale',	'increase scale', function(v,o){ return Utils.getScale(v); },
-	'decscale',	'increase scale', function(v,o){ return Utils.getScaleInverted(v); },
+	'incscale',	'increase scale', function(v,o){ return DMI.Format.Scales(Utils.getScale(v)); },
+	'decscale',	'increase scale', function(v,o){ return DMI.Format.Scales(Utils.getScaleInverted(v)); },
 	'reform',	'chance to reform when killed',	Format.Percent,
 	'haltheretic',	'fatigue sacreds',		Format.SignedZero,
 	'raiseshape', 'raises unit',	Utils.unitRef,
@@ -26878,6 +26992,8 @@ MSpell.format = {
 	}
 }
 
+MSpell.spellBonus = spellBonus;
+
 function show_summon(unit, count, pathlevel1, spellid) {
 	var ref;
 	if (parseInt(unit) < 0 || (parseInt(spellid) == 380) || (parseInt(spellid) == 1081)) {
@@ -27313,6 +27429,24 @@ MSpell.prepareData_PreMod = function() {
 	}
 }
 
+//the units a negative summon number stands for, undefined if it is no known group
+var groups = null;
+MSpell.group = function(number) {
+	number = -parseInt(number);
+	if (!(number > 0)) return undefined;
+	if (number == 16) return MSpell.yazads;
+	if (number == 17) return MSpell.yatas;
+	if (number == 21) return MSpell.dwarfs;
+	if (!groups) {
+		groups = {};
+		$.each(modctx.unitdata, function(_, u) {
+			var tag = parseInt(u.montag);
+			if (tag > 0) (groups[tag] = groups[tag] || []).push(parseInt(u.id));
+		});
+	}
+	return groups[number];
+}
+
 MSpell.prepareData_PostMod = function() {
 	for (var oi=0, o;  o= modctx.spelldata[oi];  oi++) {
 		for (var ai=0, attr; attr = modctx.attributes_by_spell[ai];  ai++) {
@@ -27621,6 +27755,9 @@ MSpell.prepareData_PostMod = function() {
 		//associate summons with this spell (and vice  versa)
 		var _o = o;
 		var _effects = effects;
+		//summons: {unit, cmdr, count} as this very spell brings them (a unit's typechar can only tell one way)
+		o.summons = [];
+		var noted = 0;
 		while (_o && _effects) {
 			var arr = [];
 			//get summons data for this spell
@@ -27634,6 +27771,7 @@ MSpell.prepareData_PostMod = function() {
 				_effects.effect_number == "50" ||
 				_effects.effect_number == "93" ||
 				_effects.effect_number == "119" ||
+				_effects.effect_number == "126" ||
 				_effects.effect_number == "137" ||
 				_effects.effect_number == "141") {
 
@@ -27736,6 +27874,8 @@ MSpell.prepareData_PostMod = function() {
 				} else if (_effects.effect_number == "120") {
 					arr = MSpell.unleashImprisonedOnes;
 				}
+				//a negative number is a group of units (#montag), one of which comes
+				if (!arr) arr = MSpell.group(_effects.raw_argument);
 				if (!arr) {
 					arr = [o.damage];
 				}
@@ -27761,6 +27901,15 @@ MSpell.prepareData_PostMod = function() {
 				}
 
 			}
+			var brought = (o.summonsunits || []).slice(noted).filter(function(u, i, all){ return u && all.indexOf(u) == i; });
+			//out of several that could come. some spells bring all of them
+			var pool = /^(81|120)$/.test(_effects.effect_number) || o.id == 380 || o.id == 1081 ? 1 : brought.length;
+			$.each(brought, function(i, u) {
+				//the first of these two hosts leads it
+				var leader = i == 0 && noted == 0 && (o.id == 380 || o.id == 1081);
+				o.summons.push({ unit:u, pool:pool, cmdr:leader || !/^(1|31|37|38|43|126)$/.test(_effects.effect_number), count:leader ? 1 : _o.nreff || _o.effects_count });
+			});
+			noted = (o.summonsunits || []).length;
 			if (_o == _o.nextspell) break;
 			_o = modctx.spelllookup[_o.nextspell];
 			if (_o) {
@@ -28093,7 +28242,7 @@ var ignorekeys = {
 	range:1,
 	aoe:1,
 
-	summonsunits:1,	nations:1, notnations:1, eracodes:1, nationname:1,
+	summonsunits:1,	summons:1,	nations:1, notnations:1, eracodes:1, nationname:1,
 
 	//common fields
 	name:1,description:1,
@@ -28129,6 +28278,8 @@ MSpell.renderOverlay = function(o) {
 
 	//spell details & secondary effects
 	h+=		MSpell.renderSpellTable(o);
+
+	h+= DMI.EventChain.spellButton(o);
 
 	//wikilink
 	if (!o.moddedname)
@@ -28611,7 +28762,7 @@ MUnit.initUnit = function(o) {
 	o.foot = '1';
 	o.misc = '2';
 
-	o.leader = '40';
+	o.leader = '50';
 	o.sprite = { unitid: o.id };
 }
 
@@ -28784,21 +28935,8 @@ MUnit.prepareData_PostMod = function() {
 		//searchable string
 		o.searchable = o.fullname.toLowerCase();
 
-		o.events = [];
-		for (var evti=0, evt;  evt= modctx.eventdata[evti];  evti++) {
-			if (evt.req_monster) {
-				if (evt.req_monster.push) {
-					if (evt.req_monster.indexOf(''+o.id) != -1) {
-						o.events.push(evt.id);
-					}
-				} else if (evt.req_monster == o.id) {
-					o.events.push(evt.id);
-				}
-			}
-		}
-		if (o.events.length == 0) {
-			delete o.events;
-		}
+		var events = DMI.MEvent.mentions('monster', o.id);
+		if (events) o.events = events;
 
 
 		//localise useful functions
@@ -29037,6 +29175,82 @@ MUnit.isRecruit = function(o) {
 	return /^(unit|commander)$|\((cap only|future cap only|foreign|forest|mountain|swamp|waste|cave|coast|plains|land|u-water|Magic site)\)$/.test(o.typechar || '');
 }
 
+//commander points, {cost, sure}. a small #rpcost is the cost itself, from 10 the game works it out (Oni Shugo: 10 -> 2):
+//2 with a magic path or holy 2 and up, otherwise 1, and slow to recruit doubles it.
+//checked in the game with LA Marignon and Mekone, where a 20% chance of magic does not make a mage.
+//slow to recruit does not double a set cost (Starspawn Dreamer in DE: 4).
+//not sure: those with a bigger chance of magic
+MUnit.commanderPoints = function(u) {
+	var set = intval(u.rpcost), slow = !!u.slow_to_recruit;
+	if (set > 0 && set < 10) return { cost:set, sure:true };
+	var chance = 0;
+	$.each(u.randompaths || [], function(_, r) {
+		if (/[FAWESDNGB]/.test(r.paths)) chance = Math.max(chance, intval(r.chance));
+	});
+	var mage = intval(u.H) >= 2 || chance >= 100 || 'FAWESDNGB'.split('').some(function(p){ return intval(u[p]) > 0; });
+	var cost = mage || chance >= 50 ? 2 : 1;
+	return { cost:slow ? cost * 2 : cost, sure:mage || chance <= 20 };
+}
+
+//what the recruitment screen asks for: {cost, sure}, {auto} when the game works it out in a way we don't know,
+//or nothing when nobody recruits this version of the unit. a mount's own set cost comes on top (Temple Charioteer in DE: 41 + 15 = 56)
+MUnit.recPoints = function(o) {
+	if (!MUnit.isRecruit(o)) return null;
+	if (/^(cmdr|commander)/.test(o.typechar)) return MUnit.commanderPoints(o);
+	var cost = intval(o.rpcost), mount = intval(o.mountmnr) > 0 && modctx.unitlookup[o.mountmnr];
+	if (!cost && !mount) return null;
+	if (mount && intval(mount.rpcost) >= 1000) return { auto:true };
+	var sure = true;
+	if (cost >= 1000) {
+		var p = MUnit.autoRecPoints(o);
+		if (!p) return { auto:true };
+		cost = p.cost;
+		sure = p.sure;
+	}
+	return { cost:cost + (mount ? intval(mount.rpcost) : 0), sure:sure };
+}
+
+//Recruitment points the game works out itself: from the base gold cost against the usual price of the race
+//(#rpcost / 1000, what is left over is added on top) and how long the race lives. Slaves and undisciplined troops are
+//cheaper. Armor, stats and being sacred don't matter.
+//Costs seen in the game, by lifespan/usual price/base cost, with s for slaves and u for undisciplined:
+var SEEN_POINTS = {
+	'50/10/8':5, '50/10/10':9, '50/10/14':18, '50/10/15':21, '50/10/20':31,	//LA Marignon
+	'50/10/7s':3, '50/10/4s':2, '125/10/13s':16, '100/10/35s':25,	//MA R'lyeh, MA Ashdod
+	'50/10/7u':2, '50/9/9u':6,	//MA Nazca, EA Pangaea
+	'200/30/30':17, '200/30/40':24, '200/30/50':31, '1000/100/130':43	//EA Niefelheim and Muspelheim
+};
+//the same for humans by base cost, to read the costs in between from. 4 and 7 are worked back from slaves
+var HUMAN_POINTS = [[4,2], [7,4], [8,5], [10,9], [14,18], [15,21], [20,31]];
+
+//{cost, sure}, or nothing when it is too far from what we have seen. The formula was fitted to those costs
+//and to the "Cost n RP" notes in DE
+MUnit.autoRecPoints = function(o) {
+	var usual = Math.round(intval(o.rpcost) / 1000), extra = intval(o.rpcost) - usual*1000;
+	var base = intval(o.basecost), slave = intval(o.slave) > 0, wild = intval(o.undisciplined) > 0;
+	if (base >= 5000) base -= 10000;
+	//some slaves are listed as living to 500 but start, and are priced, like humans (22 of 50 years)
+	var age = Math.round(Math.min(intval(o.maxage), intval(o.startage) * 50/22));
+
+	var seen = SEEN_POINTS[age+'/'+usual+'/'+base+(slave ? 's' : '')+(wild ? 'u' : '')];
+	if (seen) return { cost:Math.max(seen + extra, 1), sure:!extra };
+
+	var ratio = base / usual, cost;
+	if (!(ratio >= 0.4) || age < 50 || age > 1000) return null;
+	if (age == 50 && usual == 10) {
+		cost = 31;	//it stops going up at twice the usual price
+		for (var i=1; i<HUMAN_POINTS.length; i++) {
+			var a = HUMAN_POINTS[i-1], b = HUMAN_POINTS[i];
+			if (base >= a[0] && base <= b[0]) cost = a[1] + (b[1] - a[1]) * (base - a[0]) / (b[0] - a[0]);
+		}
+	} else {
+		cost = 1.1*Math.sqrt(age) + 2 + 26.5*(Math.pow(Math.min(ratio, 2), 0.85) - 1);
+	}
+	if (slave) cost *= 0.75;
+	if (wild) cost *= 0.65;
+	return { cost:Math.max(Math.max(Math.floor(cost + 1e-6), 2) + extra, 1), sure:false };
+}
+
 MUnit.autocalc = function (o) {
 	o.goldcost = MUnit.goldCost(o, o.type == 'c');
 }
@@ -29098,7 +29312,10 @@ MUnit.monsterGoldCost = function (o, isCommander, randomCase) {
 		var leaderclass = intval(o.leader) - intval(o.leaderbonus);
 		var ldr_cost = 10;
 		if (leaderclass > 0) {
-			ldr_cost = leadership[leaderclass] || 30;
+			//in between, such as the Oni Shugo's 35 (275 gold in the game), is priced as the class below it
+			var classes = [200, 150, 100, 50, 10];
+			for (var c=0; c<classes.length; c++) if (leaderclass >= classes[c]) break;
+			ldr_cost = leadership[classes[c]] || 10;
 			ldr_cost += Math.max(intval(o.inspirational), -2) * 10;
 		}
 		if (intval(o.sailingshipsize) > 0) {
@@ -29494,6 +29711,9 @@ MUnit.prepareData_PostSiteData = function(o) {
 			o.mapmove = mm;
 		}
 
+		var points = MUnit.recPoints(o);
+		if (points && points.cost) o.recpoints = String(points.cost);	//to search by
+
 		o.unprep = true;
 	}
 }
@@ -29598,13 +29818,6 @@ MUnit.prepareForRender = function(o) {
 					bonus('fire magic', 'maxage', mult(o.F, -2));
 				else if (parseInt(o.maxage))
 					bonus('fire magic', 'maxage', mult(o.F, -1));
-			}
-		}
-
-		// Old leaders get bonus?
-		if (parseInt(o.startage) > parseInt(o.maxage)) {
-			if (parseInt(o.leader) == 80 && parseInt(o.goldcost) > 30) {
-				o.goldcost -=30;
 			}
 		}
 
@@ -30277,11 +30490,10 @@ var displayorder3 = Utils.cutDisplayOrder(aliases, formats,
 		[
 			//	dbase key	displayed key		function/dict to format value
 			'rpcost',	'rec points', function(v,o){
-				//if (parseInt(o.rpcost) > 1000) {
-					//return (parseInt(o.rpcost)/1000);
-				//	return '1';
-				//}
-				return o.rpcost;
+				var p = MUnit.recPoints(o);
+				if (!p) return '0';	//not shown
+				if (p.auto) return '<span title="worked out by the game from the unit\'s stats ('+o.rpcost+' in the data)">auto</span>';
+				return p.sure ? p.cost : '<span title="a guess: the rule for this one is not confirmed">'+p.cost+'?</span>';
 			},
 			'mapmove',	'map move',	function(v,o){ return (parseInt(o.mapmove)); },
 			'enc',	'encumbrance',	{'0':'0 '},
@@ -30677,8 +30889,8 @@ var displayorder_other = Utils.cutDisplayOrder(aliases, formats,
 
 	'xploss',	'lose XP on transform',	Format.Percent,
 	'xpshapeloss', 'lose XP on transform', Format.Percent,
-	'incscale',	'increase scale', function(v,o){ return Utils.getScale(v); },
-	'decscale',	'increase scale', function(v,o){ return Utils.getScaleInverted(v); },
+	'incscale',	'increase scale', function(v,o){ return DMI.Format.Scales(Utils.getScale(v)); },
+	'decscale',	'increase scale', function(v,o){ return DMI.Format.Scales(Utils.getScaleInverted(v)); },
 	'domrec',	'domrec (?)',
 	'homeshape', 'shape in home province', function(v,o){	return twinUnitRef(o, 'homeshape', 'foreignshape');	},
 	'foreignshape', 'shape outside home province', function(v,o){	return twinUnitRef(o, 'foreignshape', 'homeshape');	},
@@ -30798,54 +31010,12 @@ var displayorder_other = Utils.cutDisplayOrder(aliases, formats,
 		return Utils.unitRef(v) + ' x 1d3';
 	},
 	'erastartageincrease', 'start age increase',
-	'moreorder', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Turmoil scale limit +' + Math.abs(val);
-		} else {
-			return 'Order scale limit +' + val;
-		}
-	},
-	'moreprod', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Sloth scale limit +' + Math.abs(val);
-		} else {
-			return 'Productivity scale limit +' + val;
-		}
-	},
-	'moreheat', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Cold scale limit +' + Math.abs(val);
-		} else {
-			return 'Heat scale limit +' + val;
-		}
-	},
-	'moregrowth', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Death scale limit +' + Math.abs(val);
-		} else {
-			return 'Growth scale limit +' + val;
-		}
-	},
-	'moreluck', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Misfortune scale limit +' + Math.abs(val);
-		} else {
-			return 'Luck scale limit +' + val;
-		}
-	},
-	'moremagic', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Drain scale limit +' + Math.abs(val);
-		} else {
-			return 'Magic scale limit +' + val;
-		}
-	},
+	'moreorder', 'scale limit', Utils.scaleLimit('Order', 'Turmoil'),
+	'moreprod', 'scale limit', Utils.scaleLimit('Productivity', 'Sloth'),
+	'moreheat', 'scale limit', Utils.scaleLimit('Heat', 'Cold'),
+	'moregrowth', 'scale limit', Utils.scaleLimit('Growth', 'Death'),
+	'moreluck', 'scale limit', Utils.scaleLimit('Luck', 'Misfortune'),
+	'moremagic', 'scale limit', Utils.scaleLimit('Magic', 'Drain'),
 	'falsedamagerecovery', 'false damage recovery',
 	'uwpathboost', 'underwater path boost',
 	'randomitems', 'random items',
@@ -30873,12 +31043,12 @@ var displayorder_other = Utils.cutDisplayOrder(aliases, formats,
 	'bugswarmshape', 'bug swarm', Utils.unitRef,
 	'bugswarmuwshape', 'bug swarm (underwater)', Utils.unitRef,
 	'buguwshape', 'soul bug shape (underwater)', Utils.unitRef,
-	'chaosrecscale', 'required chaos scale',
-	'coldrecscale', 'required cold scale',
-	'deathrecscale', 'required death scale',
-	'growthrecscale', 'required growth scale',
-	'heatrecscale', 'required heat scale',
-	'orderrecscale', 'required order scale',
+	'chaosrecscale', 'required scale', function(v){ return DMI.Format.Scales('Turmoil')+' '+v; },
+	'coldrecscale', 'required scale', function(v){ return DMI.Format.Scales('Cold')+' '+v; },
+	'deathrecscale', 'required scale', function(v){ return DMI.Format.Scales('Death')+' '+v; },
+	'growthrecscale', 'required scale', function(v){ return DMI.Format.Scales('Growth')+' '+v; },
+	'heatrecscale', 'required scale', function(v){ return DMI.Format.Scales('Heat')+' '+v; },
+	'orderrecscale', 'required scale', function(v){ return DMI.Format.Scales('Order')+' '+v; },
 	'extralives', 'extra lives = dominion *', Format.Percent,
 	'falseregen', 'false damage regeneration / turn',
 	'falsesupply', 'false supplies',
@@ -30965,10 +31135,10 @@ var flagorder = Utils.cutDisplayOrder(aliases, formats,
 	'deathcurse',	'death curse',
 	'float',	'floating',
 	'hpoverflow',	'hp overflow',
-	'spreadchaos',	'spreads chaos',
-	'spreaddeath',	'spreads death',
-	'spreadorder',	'spreads order',
-	'spreadgrowth',	'spreads growth',
+	'spreadchaos',	'spreads scale', function(v){ return DMI.Format.Scales('Turmoil')+' '+v; },
+	'spreaddeath',	'spreads scale', function(v){ return DMI.Format.Scales('Death')+' '+v; },
+	'spreadorder',	'spreads scale', function(v){ return DMI.Format.Scales('Order')+' '+v; },
+	'spreadgrowth',	'spreads scale', function(v){ return DMI.Format.Scales('Growth')+' '+v; },
 	'deathslimeexpl', 'slime explosion on death',
 	'deathslime', 'slime explosion on death',
 	'deathpoisonexpl', 'poison explosion on death',
@@ -31051,6 +31221,7 @@ var ignorekeys = {
 	pathcostsort:1, startdomsort:1,
 	modded:1,
 	leaderbonus:1,	// part of leader
+	recpoints:1,	// shown as rpcost
 	mountgoldcost:1,	// part of goldcost
 	dupes:1,
 	sorttype:1,
@@ -31114,7 +31285,7 @@ var ignorekeys = {
 	nofriders:1, nofmounts:1, unmountedspr:1,
 	
 	//common fields
-	name:1,linkname:1,descr:1,
+	name:1,linkname:1,descr:1,descrfrom:1,
 	searchable:1, renderOverlay:1, matchProperty:1,
 
 	_ressizeExplicitlySet:1,
@@ -31205,9 +31376,9 @@ MUnit.renderOverlay = function(o, isPopup) {
 	h+=' 		</td></table></tr> ';
 	h+=' 		</table> ';
 
-	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle attack sprite" src="'+o.sprite.url1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.url1+'\') != -1) {this.src = \''+o.sprite.url2+'\';} else { this.src = \''+o.sprite.url1+'\';}"/>';
+	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle attack sprite" src="'+o.sprite.url1+'"'+(o.sprite.url2 ? ' onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.url1+'\') != -1) {this.src = \''+o.sprite.url2+'\';} else { this.src = \''+o.sprite.url1+'\';}"' : '')+'/>';
 	if (o.unmountedspr) {
-	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle rider sprite" src="'+o.sprite.unmountedurl1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.unmountedurl1+'\') != -1) {this.src = \''+o.sprite.unmountedurl2+'\';} else { this.src = \''+o.sprite.unmountedurl1+'\';}"/>';
+	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle rider sprite" src="'+o.sprite.unmountedurl1+'"'+(o.sprite.unmountedurl2 ? ' onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.unmountedurl1+'\') != -1) {this.src = \''+o.sprite.unmountedurl2+'\';} else { this.src = \''+o.sprite.unmountedurl1+'\';}"' : '')+'/>';
 	}	
 
 
@@ -31316,10 +31487,14 @@ MUnit.renderOverlay = function(o, isPopup) {
 	uid = uid.replace('.','');
 	h+='		<div class="overlay-descr pane-extension '+uid+'"></div>';
 
-	if (o.descr)
-			Utils.insertContent( '<p>'+o.descr+'</p>', 'div.'+uid );
-	else {
-			 var url = descrpath + Utils.paddedNum(o.id, 4) + '.txt';
+	//ids from 5000 are new units from a mod: without a text of their own, show that of the unit they were copied from
+	var isnew = parseInt(o.id) >= 5000;
+	var source = isnew && !o.descr && modctx.unitlookup[o.descrfrom];
+	var descr = o.descr || (source && source.descr);
+	if (descr)
+			Utils.insertContent( '<p>'+descr+'</p>', 'div.'+uid );
+	else if (!isnew || source) {
+			 var url = descrpath + Utils.paddedNum(source ? source.id : o.id, 4) + '.txt';
 			 Utils.loadContent( url, 'div.'+uid );
 	}
 
@@ -32374,45 +32549,9 @@ MSite.prepareData_PostMod = function() {
 			}
 		}
 
-		o.events = [];
-		for (var evti=0, evt;  evt= modctx.eventdata[evti];  evti++) {
-			if (evt.req_site || evt.req_foundsite || evt.req_hiddensite || evt.req_nearbysite) {
-				var sitename = evt.description.match(/\[(.*?)\]/);
-				if (sitename && sitename.length > 1) {
-					if (sitename[1] == o.name) {
-						o.events.push(evt.id);
-					}
-				} else if (evt.req_site == o.id) {
-					o.events.push(evt.id);
-				} else if (evt.req_foundsite == o.id) {
-					o.events.push(evt.id);
-				} else if (evt.req_hiddensite == o.id) {
-					o.events.push(evt.id);
-				} else if (evt.req_nearbysite == o.id) {
-					o.events.push(evt.id);
-				}
-			}
-		}
-		if (o.events.length == 0) {
-			delete o.events;
-		}
-
-		o.newsiteevents = [];
-		for (var evti=0, evt;  evt= modctx.eventdata[evti];  evti++) {
-			if (evt.newsite) {
-				var sitename = evt.description.match(/\[(.*?)\]/);
-				if (sitename && sitename.length > 1) {
-					if (sitename[1] == o.name) {
-						o.newsiteevents.push(evt.id);
-					}
-				} else if (evt.newsite == o.id) {
-					o.newsiteevents.push(evt.id);
-				}
-			}
-		}
-		if (o.newsiteevents.length == 0) {
-			delete o.newsiteevents;
-		}
+		var events = DMI.MEvent.mentions('site', o.id, o.name), newsiteevents = DMI.MEvent.mentions('newsite', o.id, o.name);
+		if (events) o.events = events;
+		if (newsiteevents) o.newsiteevents = newsiteevents;
 
 		o.nations = [];
 		for (var nati=0, nat;  nat= modctx.nationdata[nati];  nati++) {
@@ -32639,7 +32778,12 @@ function getSummonCounts(summon_ids) {
 //////////////////////////////////////////////////////////////////////////
 // DEFINE GRID
 //////////////////////////////////////////////////////////////////////////
-function formatScale(_,__,v){ return v=='z' ? "" : v; }
+function formatScale(_,__,v){
+	if (!v || v=='z') return "";
+	v = [].concat(v);
+	var h = Format.Scales(v.join(' '));
+	return v.length > 1 ? h.replace(/<\/span>\w+/g, '</span>') : h; //only room for the icons
+}
 
 MSite.CGrid = Utils.Class( DMI.CGrid, function() {
 	//grid columns
@@ -32916,7 +33060,7 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'unr', 'unrest',
 	'exp', 'enter to gain xp',
 	'fort', 'creates fort',
-	'scales', 'increases',
+	'scales', 'increases', function(v){ return $.map([].concat(v), function(s){ return Format.Scales(String(s).replace('(', ' (')); }).join(', '); },
 	'voidgate', 'summon void creatures', Format.Percent,
 	'conj', 'conjuration bonus', Format.Percent,
 	'alter', 'alteration bonus', Format.Percent,
@@ -32940,44 +33084,44 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	},
 	'turmoil', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Turmoil +' + v;
+			return Format.Scales('Turmoil +' + v);
 		} else {
-			return 'Order +' + -v;
+			return Format.Scales('Order +' + -v);
 		}
 	},
 	'sloth', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Sloth +' + v;
+			return Format.Scales('Sloth +' + v);
 		} else {
-			return 'Productivity +' + -v;
+			return Format.Scales('Productivity +' + -v);
 		}
 	},
 	'cold', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Cold +' + v;
+			return Format.Scales('Cold +' + v);
 		} else {
-			return 'Heat +' + -v;
+			return Format.Scales('Heat +' + -v);
 		}
 	},
 	'death', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Death +' + v;
+			return Format.Scales('Death +' + v);
 		} else {
-			return 'Growth +' + -v;
+			return Format.Scales('Growth +' + -v);
 		}
 	},
 	'misfortune', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Misfortune +' + v;
+			return Format.Scales('Misfortune +' + v);
 		} else {
-			return 'Luck +' + -v;
+			return Format.Scales('Luck +' + -v);
 		}
 	},
 	'drain', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Drain +' + v;
+			return Format.Scales('Drain +' + v);
 		} else {
-			return 'Magic +' + -v;
+			return Format.Scales('Magic +' + -v);
 		}
 	},
 	'fireres', 'fire resistence', Format.Signed,
@@ -33129,7 +33273,9 @@ MSite.renderOverlay = function(o) {
 	//modded
 	if (o.modded) {
 		h+='		<tr class="modded hidden-row"><td colspan="2">' + Utils.renderModded(o) +'</td></tr>';
-	}		h+='	<img style="float:right; clear:right; vertical-align:top;background: #000000;" src="'+o.url+'"/>';
+	}
+	//mods add sites without a picture
+	if (o.url) h+='	<img style="float:right; clear:right; vertical-align:top;background: #000000;" src="'+o.url+'"/>';
 
 	h+='		</table> ';
 
@@ -33408,6 +33554,49 @@ MEvent.prepareData_PreMod = function() {
 	for (var oi=0, o;  o= modctx.eventdata[oi];  oi++) MEvent.readColumns(o);
 }
 
+//////////////////////////////////////////////////////////////////////////
+// LINKS: which events mention a unit, a site or an event code.
+// one pass over the events, looked up from then on (comparing everything with every event took seconds)
+//////////////////////////////////////////////////////////////////////////
+var index = null;
+function list(v) { return !v ? [] : v.push ? v : [v]; }
+//the event codes in a value, without 0
+function codes(v) { return list(v).map(function(n){ return parseInt(n); }).filter(function(n){ return n; }); }
+
+function buildIndex() {
+	index = { monster:new Map(), site:new Map(), newsite:new Map(), code:new Map(), req_code:new Map() };
+	function add(kind, key, o) {
+		var found = index[kind].get(key);
+		if (!found) index[kind].set(key, found = []);
+		if (found[found.length-1] != o) found.push(o);
+	}
+	$.each(modctx.eventdata, function(_, o) {
+		$.each(list(o.req_monster), function(_, id){ add('monster', String(id), o); });
+
+		//the description names the site in brackets, or else it goes by number
+		var name = (/\[(.*?)\]/.exec(o.description || '') || [])[1];
+		$.each({ site:[o.req_site, o.req_foundsite, o.req_hiddensite, o.req_nearbysite], newsite:[o.newsite] }, function(kind, values) {
+			values = values.filter(function(v){ return v; });
+			if (name !== undefined) { if (values.length) add(kind, '['+name, o); }
+			else $.each(values, function(_, v){ add(kind, String(v), o); });
+		});
+
+		$.each(codes(o.code), function(_, n){ add('code', n, o); });
+		$.each(codes(o.req_code), function(_, n){ add('req_code', n, o); });
+	});
+}
+function eventsWith(kind, wanted) {
+	if (!index) buildIndex();
+	var found = [];
+	$.each(wanted, function(_, n){ $.each(index[kind].get(n) || [], function(_, o){ found.push(parseInt(o.id)); }); });
+	return found;
+}
+//ids of the events about a unit ('monster') or a site ('site', 'newsite'), in order. null if none
+MEvent.mentions = function(kind, id, name) {
+	var found = eventsWith(kind, name === undefined ? [String(id)] : [String(id), '['+name]);
+	return found.length ? found : null;
+}
+
 MEvent.prepareData_PostMod = function() {
 	for (var oi=0, o;  o= modctx.eventdata[oi];  oi++) {
 
@@ -33419,85 +33608,26 @@ MEvent.prepareData_PostMod = function() {
 		o.id = parseInt(o.id);
 		o.searchable = o.description.toLowerCase();
 
-		if (o.req_code) {
-			var linkedReqCodes = [];
-			var reqcodes = [];
-			if (o.req_code.push) {
-				reqcodes = o.req_code;
-			} else {
-				reqcodes.push(o.req_code);
-			}
-			for (var ix = 0; ix < reqcodes.length; ix++) {
-				if (reqcodes[ix] && reqcodes[ix] != 0) {
-					for (var oj=0, o2; o2 = modctx.eventdata[oj];  oj++) {
-						if (o2.code) {
-							if (o2.code.push) {
-								if (o2.code.indexOf(reqcodes[ix]) != -1) {
-									linkedReqCodes.push(o2.id);
-								}
-							} else {
-								if (parseInt(reqcodes[ix]) == parseInt(o2.code)) {
-									linkedReqCodes.push(o2.id);
-								}
-							}
-						}
-					}
-				}
-			}
-			o.linkedReqCodes = linkedReqCodes;
-		}
-		if (o.code && o.code != 0) {
-			var linkedCodes = [];
-			var codes = [];
-			if (o.code.push) {
-				codes = o.code;
-			} else {
-				codes.push(o.code);
-			}
-			for (var ix = 0; ix < codes.length; ix++) {
-				if (codes[ix] && codes[ix] != 0) {
-					for (var ok=0, o3;  o3 = modctx.eventdata[ok];  ok++) {
-						if (o3.req_code) {
-							if (o3.req_code.push) {
-								if (o3.req_code.indexOf(codes[ix]) != -1) {
-									linkedCodes.push(o3.id);
-								}
-							} else {
-								if (parseInt(codes[ix]) == parseInt(o3.req_code)) {
-									linkedCodes.push(o3.id);
-								}
-							}
-						}
-					}
-				}
-			}
-			o.linkedCodes = linkedCodes;
-		}
-		if (o.resetcode && o.resetcode != 0) {
-			var linkedResetCodes = [];
-			for (var ol=0, o4;  o4 = modctx.eventdata[ol];  ol++) {
-				if (o4.req_code) {
-					if (parseInt(o.resetcode) == parseInt(o4.req_code)) {
-						linkedResetCodes.push(o4.id);
-					}
-				}
-			}
-			o.linkedResetCodes = linkedResetCodes;
-		}
-
+		//0 is "no code"
+		var needs = codes(o.req_code), sets = codes(o.code), clears = codes(o.resetcode).slice(0, 1);
+		if (o.req_code) o.linkedReqCodes = eventsWith('code', needs);
+		if (o.code && o.code != 0) o.linkedCodes = eventsWith('req_code', sets);
+		if (o.resetcode && o.resetcode != 0) o.linkedResetCodes = eventsWith('req_code', clears);
 	}
+	$.each(modctx.eventdata, function(_, o){ o.chain = DMI.EventChain.size(o) || ''; });
 }
 
 //////////////////////////////////////////////////////////////////////////
 // DEFINE GRID
 //////////////////////////////////////////////////////////////////////////
-function formatScale(_,__,v){ return v=='z' ? "" : v; }
+function formatRarity(_,__,v){ return formats.rarity[v] || v; }
 
 MEvent.CGrid = Utils.Class( DMI.CGrid, function() {
 	//grid columns
 	var columns = [
-	    { id: "description",     width: 200, name: "Description", field: "description", sortable: true },
-		{ id: "rarity",     width: 20, name: "Rarity", field: "rarity", sortable: true },
+	    { id: "description",     width: 230, name: "Description", field: "description", sortable: true },
+		{ id: "rarity",     width: 58, name: "Rarity", field: "rarity", sortable: true, formatter: formatRarity },
+		{ id: "chain",     width: 24, name: "Chain", field: "chain", sortable: true, cssClass: "numeric", toolTip: "how many events are connected to this one" },
 	];
 
 	this.superClass.call(this, 'event', modctx.eventdata, columns); //superconstructor
@@ -33577,6 +33707,7 @@ MEvent.formatMagicEquip = function(v, o) {
 	return ret;
 }
 MEvent.formatNewSite = function(v,o) {
+	if (v.push) return v.map(function(one){ return MEvent.formatNewSite(one, o); }).join(', <br />');
 	var ret = 'Unknown';
 	switch(parseInt(v)) {
 	case -1:
@@ -33645,20 +33776,29 @@ MEvent.formatTargOrder = function(v,o) {
 }
 MEvent.formatGainaff = function(v,o) {
 	var masks_dict = modctx.afflictions_lookup;
-	var values = bitfields.bitfieldValues(v, masks_dict);
-	return values[0];
+	return bitfields.bitfieldValues(String(v), masks_dict).join(' + ') || 'not known';
 }
+	//an enchantment by number: {name, spells: the ones that cast it}
+	var casters = null;
+	MEvent.enchantment = function(n) {
+		if (!casters) {
+			casters = {};
+			$.each(modctx.spelldata, function(_, s) {
+				var kind = parseInt(s.effect_number);
+				if (!(kind >= 81 && kind <= 86)) return;
+				var number = parseInt(DMI.MSpell.getEffect(s).raw_argument);
+				if (number > 0) (casters[number] = casters[number] || []).push(s);
+			});
+		}
+		var known = modctx.enchantments_lookup[parseInt(n)], spells = casters[parseInt(n)] || [];
+		//one a mod added goes by the name of its spell
+		return { name:known && !/unknown/i.test(known.name) ? known.name : spells.length ? spells[0].name : 'enchantment #'+n, spells:spells };
+	}
 	MEvent.formatReqSpell = function(v,o) {
-		var ench = modctx.enchantments_lookup[parseInt(v)];
-		if (ench) {
-			return ench.name;
-		}
-		//an enchantment a mod added goes by the name of the spell that casts it
-		for (var i=0, s; s= modctx.spelldata[i]; i++) {
-			var effect = parseInt(s.effect_number);
-			if (effect >= 81 && effect <= 86 && s.damage == v) return s.name;
-		}
-		return 'enchantment #'+v;
+		return $.map([].concat(v), function(n) {
+			var e = MEvent.enchantment(n);
+			return e.spells.length ? Utils.spellRef(e.spells[0].id, e.name) : e.name;
+		}).join(', ');
 	}
 	MEvent.formatYesNo = function(v,o) {
 		switch(parseInt(v)) {
@@ -33687,6 +33827,10 @@ MEvent.gainaffArr = function(v,o) {
 	} else {
 		return MEvent.formatGainaff( v, o );
 	}
+}
+function afflictionName(v) {
+	var known = modctx.afflictions_lookup[v];
+	return DMI.MAffliction.lookupByNumber(v) || (known && known.name || known && known.bit_name) || 'affliction '+v;
 }
 //mods may name a monster or site instead of giving its number
 function refId(v, type) {
@@ -33789,12 +33933,12 @@ MEvent.itemArr = function(v,o) {
 		//create array of refs
 		var tokens = [];
 		for (var i=0, uid; uid= v[i];  i++)
-			tokens.push( Utils.itemRef( parseInt(uid) ) );
+			tokens.push( Utils.itemRef( refId(uid, "item") ) );
 
 		//comma separated & one per line
 		return tokens.join(', <br />');
 	} else {
-		return Utils.itemRef(parseInt(v));
+		return Utils.itemRef( refId(v, "item") );
 	}
 }
 MEvent.bitfieldValues = function(bitfield, masks_dict) {
@@ -33821,17 +33965,70 @@ function list_events(arr) {
 	return tokens.join(', <br />');
 }
 
+//the least a scale must be. a negative value lets the opposite scale go that far (event manual)
+function scaleNeeded(scale, opposite) {
+	return function(v) {
+		v = parseInt(v);
+		if (v > 0) return Format.Scales(scale)+' '+v+(v < 3 ? ' or more' : '');
+		return v < 0 ? 'no worse than '+Format.Scales(opposite)+' '+(-v) : 'neutral or '+Format.Scales(scale);
+	};
+}
+//a scale changed by some steps, as a gain for the side it moves to
+function scaleChange(direction, steps) {
+	return function(v) {
+		var total = {};
+		$.each([].concat(v), function(_, s) {
+			var side = Utils.scaleSides(s)[direction == 'inc' ? 0 : 1];
+			total[side] = (total[side] || 0) + steps;
+		});
+		return $.map(total, function(n, side){ return Format.Scales(side)+' +'+n; }).join(', ');
+	};
+}
+function withUnit(one, many, extra) {
+	return function(v){ return v+' '+(v == 1 ? one : many)+(extra || ''); };
+}
+
 //////////////////////////////////////////////////////////////////////////
 // OVERLAY RENDERING
 //////////////////////////////////////////////////////////////////////////
+
+//population types, from the table in the modding manual
+var POPTYPES = {
+	'25':'Barbarians', '26':'Horse Tribe', '27':'Militia, Archers, Heavy Infantry', '28':'Militia, Archers, Heavy Infantry',
+	'29':'Militia, Archers, Heavy Infantry', '30':'Militia, Longbow, Knight', '31':'Tritons', '32':'Light Infantry, Heavy Infantry, Crossbow',
+	'33':'Light Infantry, Heavy Infantry, Crossbow', '34':'Raptors', '35':'Slingers', '36':'Lizards',
+	'37':'Woodsmen', '38':'Hoburg', '39':'Militia, Archers, Light Infantry', '40':'Amazon, Crystal',
+	'41':'Amazon, Garnet', '42':'Amazon, Jade', '43':'Amazon, Onyx', '44':'Troglodytes',
+	'45':'Tritons, Shark Knights', '46':'Amber Clan Tritons', '47':'Crossbow, Heavy Cavalry', '48':'Militia, Light Infantry, Heavy Infantry',
+	'49':'Militia, Light Infantry, Heavy Infantry', '50':'Militia, Light Infantry, Heavy Infantry', '51':'Militia, Light Cavalry, Heavy Cavalry', '52':'Militia, Light Cavalry, Heavy Cavalry',
+	'53':'Militia, Light Cavalry, Heavy Cavalry', '54':'Heavy Infantry, Heavy Cavalry', '55':'Heavy Infantry, Heavy Cavalry', '56':'Heavy Infantry, Heavy Cavalry',
+	'57':'Shamblers', '58':'Light Infantry, Heavy Infantry, Crossbow', '59':'Militia, Light Infantry, Archers', '60':'Militia, Light Infantry, Archers',
+	'61':'Vaettir, Trolls', '62':'Tribals, Deer', '63':'Tritons', '64':'Tritons',
+	'65':'Ichtyids', '66':'Vaettir', '67':'Vaettir, Dwarven Smith', '68':'Slingers, Heavy Infantry, Elephants',
+	'69':'Asmeg', '70':'Vaettir, Svartalf', '71':'Trolls', '72':'Mermen',
+	'73':'Tritons, Triton Knights', '74':'Light Infantry, Light Cavalry, Cataphracts', '75':'Hoburg, LA', '76':'Hoburg, EA',
+	'77':'Atavi Apes', '78':'Tribals, Wolf', '79':'Tribals, Bear', '80':'Tribals, Lion',
+	'81':'Pale Ones', '82':'Tribals, Jaguar', '83':'Tribals, Toad', '84':'Cavemen',
+	'85':'Kappa', '86':'Bakemono', '87':'Bakemono', '88':'Ko-Oni',
+	'89':'Fir Bolg', '90':'Turtle Tribe Tritons', '91':'Shark Tribe Tritons', '92':'Shark Tribe, Shark Riders',
+	'93':'Zotz', '94':'Lava-born', '95':'Ichtyids with Shaman', '96':'Bone Tribe',
+	'97':'Merrow', '98':'Kulullu', '99':'Bronze Hoplites', '100':'Bronze Heavy Infantry',
+	'101':'Bronze Heavy Cavalry, Heavy Infantry', '102':'Bronze Heavy Spear', '103':'Cynocephalians', '104':'Bekrydes',
+	'105':'Wet Ones', '106':'Nexus'
+};
+function popType(v) {
+	return $.map([].concat(v), function(n){ return (POPTYPES[n] || 'unnamed')+' ('+n+')'; }).join(', ');
+}
 
 var aliases = {};
 var formats = {};
 var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 [
 //	dbase key	displayed key		function/dict to format value
-	'rarity', 'rarity', {'0': 'always', '1': 'common bad', '2': 'uncommon bad', '-1': 'common good', '-2': 'uncommon good',
-	                     '10': 'always global', '11': 'common global', '12': 'uncommon global', '13': 'always immediate global' },
+	'rarity', 'rarity', {'0': 'always', '1': 'common bad', '2': 'uncommon bad', '5': 'always', '-1': 'common good', '-2': 'uncommon good',
+	                     '10': 'always global', '11': 'common global', '12': 'uncommon global', '13': 'always immediate global',
+	                     //not in the manual: named after the only events that have them
+	                     '14': 'special (arena)', '15': 'special (seasonal, global)' },
 ]);
 	var requirementkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 [
@@ -33880,31 +34077,31 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_notforally', 'not nation', MEvent.nationArr,
 	'req_maxunrest',	'maximum unrest',
 	'req_minunrest',	'minimum unrest',
-	'req_pop0ok',	'0 pop ok', function(v){ return ' '; },
+	'req_pop0ok',	'population', function(v){ return 'may be none'; },
 	'req_maxtroops',	'maximum troops',
 	'req_mintroops',	'minimum troops',
 	'req_maxdef',	'maximum defence',
 	'req_mindef',	'minimum defence',
-	'req_poptype',	'population type',
-	'req_notpoptype',	'population type',
+	'req_poptype',	'population type', popType,
+	'req_notpoptype',	'not population type', popType,
 	'req_turn',	'minimum turn',
 	'req_playerturn', 'minimum turn (player nations)',
 	'req_maxturn',	'maximum turn',
 	'req_cataclysmturn', 'turn relative to cataclysm',
 	'req_season',	'only happens in', MEvent.seasonArr,
 	'req_noseason',	'cannot happen in', MEvent.seasonArr,
-	'req_luck',	'luck scale',
-	'req_unluck',	'misfortune scale',
-	'req_order',	'order scale',
-	'req_chaos',	'turmoil scale',
-	'req_heat',	'heat scale',
-	'req_cold',	'cold scale',
-	'req_death',	'death scale',
-	'req_growth',	'growth scale',
-	'req_prod',	'production scale',
-	'req_lazy',	'sloth scale',
-	'req_magic',	'magic scale',
-	'req_unmagic',	'drain scale',
+	'req_luck',	'luck scale', scaleNeeded('Luck', 'Misfortune'),
+	'req_unluck',	'misfortune scale', scaleNeeded('Misfortune', 'Luck'),
+	'req_order',	'order scale', scaleNeeded('Order', 'Turmoil'),
+	'req_chaos',	'turmoil scale', scaleNeeded('Turmoil', 'Order'),
+	'req_heat',	'heat scale', scaleNeeded('Heat', 'Cold'),
+	'req_cold',	'cold scale', scaleNeeded('Cold', 'Heat'),
+	'req_death',	'death scale', scaleNeeded('Death', 'Growth'),
+	'req_growth',	'growth scale', scaleNeeded('Growth', 'Death'),
+	'req_prod',	'production scale', scaleNeeded('Productivity', 'Sloth'),
+	'req_lazy',	'sloth scale', scaleNeeded('Sloth', 'Productivity'),
+	'req_magic',	'magic scale', scaleNeeded('Magic', 'Drain'),
+	'req_unmagic',	'drain scale', scaleNeeded('Drain', 'Magic'),
 
 	'req_pathfire', 'fire mage level',
 	'req_pathair', 'air mage level',
@@ -33929,8 +34126,8 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_targnopath2', 'level 0-1 mage', MEvent.magicPathArr,
 	'req_targnopath3', 'level 0-2 mage', MEvent.magicPathArr,
 	'req_targnopath4', 'level 0-3 mage', MEvent.magicPathArr,
-	'req_targnoaff', 'target', function(v) { return 'cannot have '+DMI.MAffliction.lookupByNumber(v)},
-	'req_targaff', 'target', function(v) { return 'must have '+DMI.MAffliction.lookupByNumber(v)},
+	'req_targnoaff', 'target', function(v) { return 'cannot have '+afflictionName(v)},
+	'req_targaff', 'target', function(v) { return 'must have '+afflictionName(v)},
 	'req_targnomnr', 'target', function(v) { return 'cannot be '+Utils.unitRef(v)},
 	'req_targnorealmnr', 'target', function(v) { return 'cannot be '+Utils.unitRef(v)},
 	'req_targmnr', 'target monster', MEvent.monsterArr,
@@ -33942,11 +34139,11 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 
 	'req_era',	'era', {'1': 'early', '2': 'mid', '3': 'late'},
 	'req_noera',	'not era', {'1': 'early', '2': 'mid', '3': 'late'},
-	'req_rare',	'rare', Format.Percent,
+	'req_rare',	'chance', Format.Percent,
 	'req_luckrare', 'luck-adjusted chance', Format.Percent,
 	'req_dominionrare', 'dominion-adjusted chance', Format.Percent,
 	'req_worldunitrare', 'world-unit-adjusted chance', Format.Percent,
-	'req_turnrare', 'rare', Format.Percent,
+	'req_turnrare', 'chance', function(v){ return v+'%, and 1% more each turn'; },
 	'req_freesites', 'free sites available',
 	'req_unique', 'max per game',
 	'req_fullowner', 'full province owner',
@@ -33965,7 +34162,7 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_hostileench', 'enemy enchantment', MEvent.formatReqSpell,
 	'req_enchdom', 'enchant in own dominion', MEvent.formatReqSpell,
 	'req_permonth', 'max per month',
-	'req_indepok', 'happens to independents', MEvent.formatYesNo,
+	'req_indepok', 'independents', {'0': 'does not happen to them', '1': 'can happen to them'},
 
 	'req_owncapital', 'happens in owner\'s capital', MEvent.formatAlwaysNever,
 	'req_nositenbr', 'no site', Utils.siteRef,
@@ -34101,18 +34298,18 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 [
 //	dbase key	displayed key		function/dict to format value
 	'incdom',	'increase dominion',
-	'decscale',	'decrease by 1',
-	'decscale2',	'decrease by 2',
-	'decscale3',	'decrease by 3',
-	'incscale',	'increase by 1',
-	'incscale2',	'increase by 2',
-	'incscale3',	'increase by 3',
-	'worlddecscale',	'world decrease by 1',
-	'worlddecscale2',	'world decrease by 2',
-	'worlddecscale3',	'world decrease by 3',
-	'worldincscale',	'world increase by 1',
-	'worldincscale2',	'world increase by 2',
-	'worldincscale3',	'world increase by 3',
+	'decscale',	'scales', scaleChange('dec', 1),
+	'decscale2',	'scales', scaleChange('dec', 2),
+	'decscale3',	'scales', scaleChange('dec', 3),
+	'incscale',	'scales', scaleChange('inc', 1),
+	'incscale2',	'scales', scaleChange('inc', 2),
+	'incscale3',	'scales', scaleChange('inc', 3),
+	'worlddecscale',	'scales everywhere', scaleChange('dec', 1),
+	'worlddecscale2',	'scales everywhere', scaleChange('dec', 2),
+	'worlddecscale3',	'scales everywhere', scaleChange('dec', 3),
+	'worldincscale',	'scales everywhere', scaleChange('inc', 1),
+	'worldincscale2',	'scales everywhere', scaleChange('inc', 2),
+	'worldincscale3',	'scales everywhere', scaleChange('inc', 3),
 	'worldunrest', 'world unrest',
 	'worlddisease', 'world disease', Format.Percent,
 	'worldcurse', 'world curse', Format.Percent,
@@ -34164,7 +34361,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'revealsite',	'site revealed', function(v){ return ' '; },
 	'banished', 'banished', {'-11': 'The Void', '-12': 'Inferno', '-13': 'Kokytos'},
 	'order', 'order',
-	'notext',	'no effect text', function(v){ return ' '; },
+	'notext',	'message', function(v){ return 'none'; },
 	'pathboost', 'path boost', MEvent.magicPathArr,
 	'gainaff', 'gain affliction', MEvent.gainaffArr,
 	'healaff', 'heal affliction', MEvent.gainaffArr,
@@ -34236,7 +34433,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'linkedCodes', 'triggered events', list_events,
 	'linkedResetCodes', 'reset events', list_events,
 
-	'nolog', 'hidden event', MEvent.formatYesNo,
+	'nolog', 'province history', {'0': 'listed', '1': 'not listed'},
 	'transform', 'transform to unit', MEvent.monsterArr,
 
 	'tempunits', 'units', {'0': 'permanent', '1': 'temporary'},
@@ -34266,9 +34463,9 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'assowner', 'assassins owned by', Utils.nationRef,
 	'assownerench', 'assassins from enchantment', MEvent.formatReqSpell,
 	'claimthrone', 'claim throne', function (v,o) { return ''; },
-	'delay', 'next event in',
-	'delay25', 'next event in (25% chance)',
-	'delay50', 'next event in (50% chance)',
+	'delay', 'next event in', withUnit('turn', 'turns'),
+	'delay25', 'next event in', withUnit('turn', 'turns', ', give or take 25%'),
+	'delay50', 'next event in', withUnit('turn', 'turns', ', give or take 50%'),
 	'delayskip', 'delayed-event skip chance', Format.Percent,
 	'codedelay', 'delay event code',
 	'resetcodedelay', 'reset delayed event code',
@@ -34290,7 +34487,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'code2', 'event code 2',
 	'resolvearena1', 'resolve arena 1',
 	'resolvearena2', 'resolve arena 2',
-	'setpoptype', 'set population type to',
+	'setpoptype', 'set population type to', popType,
 	'setxp', 'set experience',
 	]);
 var flagorder = DMI.Utils.cutDisplayOrder(aliases, formats,
@@ -34318,8 +34515,10 @@ var ignorekeys = {
 
 	//common fields
 	name:1,descr:1,
-	searchable:1, renderOverlay:1, matchProperty:1
+	searchable:1, renderOverlay:1, matchProperty:1, chain:1
 };
+//conditions and effects that only matter to the event engine
+MEvent.NOISE = /^(req_(fornation|voidok|pop0ok|indepok|code|anycode|notanycode|nearbycode|nearowncode|story|pregame|targ\w*)|nation|nolog|notext|header|order|code2?|resetcode|delay\w*|linked\w*|eff_id|tempunits|extramsg)$/;
 MEvent.propLabels = { names: aliases, formats: formats, ignore: ignorekeys };
 
 //{conditions, effects}: lists of [key, label, value as html]
@@ -34345,7 +34544,7 @@ MEvent.renderOverlay = function(o) {
 
 	//header
 	h+='	<div class="overlay-header" title="event id: '+o.id+'"> ';
-	h+='		<div class="h2replace">'+o.name+'</div> ';
+	h+='		<div class="h2replace">'+(o.name || 'Event '+o.id)+'</div> ';
 
 	//mid
 	h+='	</div>';
@@ -34373,6 +34572,7 @@ MEvent.renderOverlay = function(o) {
 	// descr
 	h+='		<div>';
 	h+=	'			<p>'+o.description+'</p>'
+	h+= DMI.EventChain.button(o);
 	h+='		</div>';
 
 	h+='	</div>';
@@ -34391,6 +34591,356 @@ MEvent.renderOverlay = function(o) {
 }
 
 //namespace args
+}( window.DMI = window.DMI || {}, jQuery ));
+
+</script>
+	<script type="text/javascript">
+//what leads to what: events set a numbered code on a province, other events wait for that code.
+//or they put a magic site in the province, or reveal it, and other events need that site.
+//or they wait for an enchantment, which starts with the spell that casts it.
+//all events connected that way are a chain, shown as a tree of steps
+(function( DMI, $, undefined ){
+
+var EventChain = DMI.EventChain = {};
+var Utils = DMI.Utils, modctx = DMI.modctx;
+
+var WAITS = { req_code:'', req_anycode:'anywhere in the world', req_nearbycode:'in or next to the province', req_nearowncode:'in or next to the province, in your lands' };
+var NEEDS_SITE = { req_site:'', req_foundsite:'once the site is found', req_hiddensite:'while the site is hidden', req_nearbysite:'in or next to the province' };
+var ADDS_SITE = ['addsite', 'newsite', 'hiddensite', 'maybeaddsite', 'maybehiddensite'];
+var NEEDS_ENCH = { req_ench:'', req_myench:'for its owner', req_friendlyench:'for its owner and allies', req_hostileench:'for its owner\'s enemies', req_enchdom:'in its owner\'s dominion', req_enchtarget:'where it was cast', req_enchnearby:'in or next to where it was cast' };
+var SMALL = 40; //chains up to this size start unfolded
+var graph = null;
+
+function codes(v) { return (!v ? [] : v.push ? v : [v]).map(function(n){ return parseInt(n); }).filter(function(n){ return n; }); }
+
+function values(v) { return v === undefined || v === null || v === '' ? [] : [].concat(v); }
+//the site in brackets at the end of the message
+function namedSite(o) {
+	var names = (o.description || '').match(/\[[^\]]*\]/g);
+	return names && modctx.sitelookup[$.trim(names[names.length-1].slice(1, -1)).toLowerCase()];
+}
+//a site by number (-1: the one in brackets) or name
+function siteOf(o, v) {
+	var n = parseInt(v);
+	return n == -1 ? namedSite(o) : modctx.sitelookup[isNaN(n) ? $.trim(String(v)).toLowerCase() : n];
+}
+
+//////////////////////////////////////////////////////////////////////////
+// GRAPH
+//////////////////////////////////////////////////////////////////////////
+
+function build() {
+	var waiting = new Map(), needing = new Map(), next = new Map(), group = new Map(), events = modctx.eventdata;
+	graph = { next:next, chains:[], chainOf:new Map(), enchantments:new Map() };
+
+	function rootOf(x) {
+		while (group.get(x) !== x) { group.set(x, group.get(group.get(x))); x = group.get(x); }
+		return x;
+	}
+	function join(a, b) {
+		if (!group.has(a)) group.set(a, a);
+		if (!group.has(b)) group.set(b, b);
+		group.set(rootOf(b), rootOf(a));
+	}
+
+	$.each(events, function(_, o) {
+		$.each(WAITS, function(key, how) {
+			$.each(codes(o[key]), function(_, n) {
+				if (!waiting.has(n)) waiting.set(n, []);
+				var list = waiting.get(n);
+				if (!list.length || list[list.length-1].event != o) list.push({ event:o, how:how });
+			});
+		});
+	});
+	$.each(events, function(_, o) {
+		$.each(NEEDS_SITE, function(key, how) {
+			//0: the site must not be there
+			if (!values(o[key]).some(function(v){ return v != '0'; })) return;
+			var site = namedSite(o);
+			if (!site) return;
+			if (!needing.has(site)) needing.set(site, []);
+			needing.get(site).push({ event:o, how:how, found:key == 'req_foundsite' });
+		});
+	});
+	//an enchantment stands in the graph like an event that leads to all that need it
+	$.each(events, function(_, o) {
+		var needs = {};
+		$.each(NEEDS_ENCH, function(key, how) {
+			$.each(codes(o[key]), function(_, n){ (needs[n] = needs[n] || []).push(how); });
+		});
+		$.each(needs, function(n, how) {
+			var e = graph.enchantments.get('ench'+n);
+			if (!e) {
+				e = DMI.MEvent.enchantment(n);
+				e.id = 'ench'+n;
+				e.ench = parseInt(n);
+				e.description = e.name;
+				graph.enchantments.set(e.id, e);
+				next.set(e, [{ key:'ench '+n, ench:e.ench, events:[] }]);
+			}
+			next.get(e)[0].events.push({ event:o, how:how.filter(function(h){ return h; }).join(', ') });
+			join(e, o);
+		});
+	});
+	//next: the steps an event leads to
+	$.each(events, function(i, o) {
+		var steps = [];
+		$.each(codes(o.code), function(_, n) {
+			if (waiting.has(n)) steps.push({ key:'code '+n, events:waiting.get(n) });
+		});
+		$.each(['delay', 'delay25', 'delay50'], function(_, key) {
+			//a delay is for the event listed after this one
+			if (o[key] !== undefined && events[i+1]) steps.push({ key:key+' '+o.id, turns:parseInt(o[key]), chance:key.slice(5), events:[{ event:events[i+1], how:'' }] });
+		});
+		//the event itself may need the site too: not a step to somewhere
+		function siteStep(kind, site, wanted) {
+			var list = (needing.get(site) || []).filter(wanted);
+			if (list.some(function(e){ return e.event != o; }) && !steps.some(function(s){ return s.site == site; }))
+				steps.push({ key:kind+' '+site.id, site:site, revealed:kind == 'reveal', events:list });
+		}
+		$.each(ADDS_SITE, function(_, key) {
+			$.each(values(o[key]), function(_, v) {
+				var site = siteOf(o, v);
+				if (site) siteStep('site', site, function(){ return true; });
+			});
+		});
+		if (o.revealsite && namedSite(o)) siteStep('reveal', namedSite(o), function(e){ return e.found; });
+		if (!steps.length) return;
+		next.set(o, steps);
+		$.each(steps, function(_, s){ $.each(s.events, function(_, e){ join(o, e.event); }); });
+	});
+
+	var members = new Map();
+	$.each(Array.from(graph.enchantments.values()).concat(events), function(_, o) {
+		if (!group.has(o)) return;
+		var r = rootOf(o);
+		if (!members.has(r)) members.set(r, []);
+		members.get(r).push(o);
+	});
+	members.forEach(function(list) {
+		if (list.length < 2) return;
+		var chain = { events:list, count:list.filter(function(o){ return !o.ench; }).length };
+		graph.chains.push(chain);
+		$.each(list, function(_, o){ graph.chainOf.set(o, chain); });
+	});
+}
+function chainOf(o) {
+	if (!graph) build();
+	return graph.chainOf.get(o);
+}
+//how many events are connected to this one, itself included
+EventChain.size = function(o) { var c = chainOf(o); return c ? c.count : 0; }
+//an event, or an enchantment ("ench12")
+function lookup(id) {
+	if (!graph) build();
+	return modctx.eventlookup[id] || graph.enchantments.get(id);
+}
+
+//every step hangs under one event, the closest to a start. chain.tops: the events nothing leads to
+function arrange(chain) {
+	if (chain.tops) return;
+	var led = new Set(), seen = new Set(), queue = [];
+	chain.tops = [];
+	chain.owner = {}; //step key -> the event it hangs under
+	chain.home = new Map(); //event -> the step it is listed in
+	$.each(chain.events, function(_, o) {
+		$.each(graph.next.get(o) || [], function(_, s){ $.each(s.events, function(_, e){ if (e.event != o) led.add(e.event); }); });
+	});
+	function start(o) { chain.tops.push(o); seen.add(o); queue.push(o); walk(); }
+	function walk() {
+		while (queue.length) {
+			var o = queue.shift();
+			$.each(graph.next.get(o) || [], function(_, s) {
+				if (chain.owner[s.key]) return;
+				chain.owner[s.key] = o;
+				$.each(s.events, function(_, e) {
+					if (seen.has(e.event)) return;
+					seen.add(e.event);
+					chain.home.set(e.event, s.key);
+					queue.push(e.event);
+				});
+			});
+		}
+	}
+	var tops = chain.events.filter(function(o){ return !led.has(o); });
+	//all starts at once, so that steps end up as near to one as they can
+	$.each(tops, function(_, o){ chain.tops.push(o); seen.add(o); queue.push(o); });
+	walk();
+	//what is left goes round in circles
+	$.each(chain.events, function(_, o){ if (!seen.has(o)) start(o); });
+}
+
+//////////////////////////////////////////////////////////////////////////
+// RENDERING
+//////////////////////////////////////////////////////////////////////////
+
+var WORDS = { landname:'the province', godname:'the god', targname:'the commander', fullgodname:'the god', godname2:'the god' };
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+function text(o, max) {
+	var s = (o.description || o.name || '').replace(/\s*\[[^\]]*\]\s*$/, '').replace(/##(\w+?)##/g, function(_, w){ return WORDS[w.toLowerCase()] || '('+w+')'; });
+	s = $.trim(s.replace(/^"/, ''));
+	if (!s) s = 'event '+o.id+' (no message)';
+	s = s.charAt(0).toUpperCase() + s.slice(1);
+	return esc(s.length > max ? s.slice(0, max).replace(/\s+\S*$/, '')+' …' : s);
+}
+var QUIET = /^(linked\w+|req_(code|anycode|nearbycode|nearowncode|notanycode|story|unique|targorder|pop0ok|voidok|indepok|foundsite|hiddensite|nearbysite))$/;
+
+//"luck scale: Luck 2": the value says it all
+var SAYS_ALL = /^(req_(luck|unluck|order|chaos|heat|cold|death|growth|prod|lazy|magic|unmagic|land|capital|coast|mountain|forest|farm|swamp|waste|cave)|(inc|dec)scale[23]?)$/;
+function fact(c) {
+	var value = $.trim(c[2].replace(/<br ?\/?>/g, ''));
+	return SAYS_ALL.test(c[0]) ? value : c[1]+(value ? ': '+value : '');
+}
+
+//the enchantment and the spells that cast it
+function renderEnchantment(chain, o, steps) {
+	var spells = o.spells.filter(function(s, i){ return o.spells.indexOf(s) == i; });
+	return '<div class="ec-event ench'+(o == chain.focus ? ' focus' : '')+'" data-event="'+o.id+'"><div class="ec-box"><div class="ec-text">Enchantment: <b>'+esc(o.name)+'</b></div><div class="ec-facts">'
+		+(spells.length ? 'cast with '+spells.slice(0, 4).map(function(s){ return Utils.spellRef(s.id)+(s.research ? ' ('+s.research+')' : ''); }).join(', ')+(spells.length > 4 ? ' and '+(spells.length-4)+' more' : '') : 'no spell that casts it is listed')
+		+'</div></div>'+renderNext(chain, o, steps)+'</div>';
+}
+function renderNext(chain, o, steps) {
+	return (graph.next.get(o) || []).map(function(s) {
+		if (chain.owner[s.key] == o && !steps[s.key].done) return renderStep(chain, s, steps);
+		return '<div class="ec-jump-line">&rarr; <a class="ec-jump" data-step="'+steps[s.key].n+'">leads to step '+steps[s.key].n+'</a></div>';
+	}).join('');
+}
+
+function renderEvent(chain, o, how, steps, step) {
+	if (o.ench) return renderEnchantment(chain, o, steps);
+	var about = DMI.MEvent.describe(o), rarity = (DMI.MEvent.propLabels.formats.rarity || {})[o.rarity];
+	var conditions = about.conditions.filter(function(c){ return !QUIET.test(c[0]) && !(step && step.site && c[0] == 'req_site')
+			&& !(step && step.ench && NEEDS_ENCH[c[0]] !== undefined && codes(o[c[0]]).every(function(n){ return n == step.ench; })); });
+	var h = '<div class="ec-event'+(/good/.test(rarity) ? ' good' : /bad/.test(rarity) ? ' bad' : '')+(o == chain.focus ? ' focus' : '')+'" data-event="'+o.id+'">';
+	h += '<div class="ec-box"><div class="ec-text">'+Utils.ref('event '+o.id, text(o, 150))+'</div><div class="ec-facts">';
+	var facts = [];
+	if (rarity) facts.push('<b>'+rarity+'</b>');
+	if (how) facts.push(how);
+	$.each(conditions.slice(0, 3), function(_, c){ facts.push(fact(c)); });
+	if (conditions.length > 3) facts.push('+'+(conditions.length-3)+' more');
+	h += facts.join(' &middot; ')+'</div>';
+	//what it does
+	var effects = about.effects.filter(function(e){ return !DMI.MEvent.NOISE.test(e[0]); });
+	if (effects.length) h += '<div class="ec-effects">'+effects.slice(0, 4).map(fact).concat(effects.length > 4 ? '+'+(effects.length-4)+' more' : []).join(' &middot; ')+'</div>';
+	if (o.resetcode || String(o.code) == '0') h += '<div class="ec-end">ends here</div>';
+	h += '</div>';
+
+	return h+renderNext(chain, o, steps)+'</div>';
+}
+function renderStep(chain, s, steps) {
+	var step = steps[s.key], n = s.events.length;
+	step.done = true;
+	var title = s.turns !== undefined ? (s.turns ? 'after '+s.turns+(s.turns == 1 ? ' turn' : ' turns') : 'right after')+(s.chance ? ', give or take '+s.chance+'%' : '')
+		: (s.ench ? 'while it is active, ' : s.site ? 'with '+Utils.siteRef(s.site.id)+(s.revealed ? ' found' : ' in the province')+', ' : 'then ')+(n == 1 ? (s.site || s.ench ? 'this can happen' : '') : (s.ench ? 'any of ' : 'one of ')+n);
+	return '<details class="ec-step" data-step="'+step.n+'"'+(step.open ? ' open' : '')+'><summary><span class="ec-n">step '+step.n+'</span> '+title+'</summary>'
+		+s.events.map(function(e) {
+			if (chain.home.get(e.event) != s.key) //listed somewhere else in the tree
+				return '<div class="ec-event again"><div class="ec-box"><a class="ec-jump" data-to="'+e.event.id+'">'+text(e.event, 80)+'</a> <span class="ec-facts">(shown elsewhere)</span></div></div>';
+			return renderEvent(chain, e.event, e.how, steps, s);
+		}).join('')+'</details>';
+}
+
+function header(title) {
+	return '<div class="event-chain overlay-contents"><div class="overlay-header"><div class="h2replace">'+title+'</div></div>'
+		+'<div class="overlay-main"><input class="overlay-pin" type="image" src="images/PinPageTrns.png" title="unpin" />';
+}
+
+//the tree of the chain an event is in. "all": the list of chains
+EventChain.render = function(id) {
+	if (!graph) build();
+	if (id == 'all') return renderList();
+	var focus = lookup(id), chain = focus && chainOf(focus);
+	if (!chain) return;
+	arrange(chain);
+	chain.focus = focus;
+
+	//number the steps, and unfold the way to the event asked for
+	var steps = {}, n = 0;
+	(function number(list) {
+		$.each(list, function(_, o) {
+			$.each(graph.next.get(o) || [], function(_, s) {
+				if (chain.owner[s.key] != o || steps[s.key]) return;
+				steps[s.key] = { n:++n, open:chain.events.length <= SMALL };
+				number(s.events.map(function(e){ return e.event; }).filter(function(e){ return chain.home.get(e) == s.key; }));
+			});
+		});
+	})(chain.tops);
+	for (var o = focus, key; key = chain.home.get(o); o = chain.owner[key]) steps[key].open = true;
+	$.each(graph.next.get(focus) || [], function(_, s){ steps[s.key].open = true; });
+
+	return header('Event chain')
+		+'<p class="ec-note">'+(chain.count == 1 ? '1 event. ' : chain.count+' connected events. ')+(chain.tops.length == 1 ? 'The one at the top starts it' : 'It can start in '+chain.tops.length+' ways')
+		+(chain.events.length > SMALL ? '. Tap a step to unfold it.' : '.')+(chain.events.some(function(o){ return (graph.next.get(o) || []).some(function(s){ return s.site; }); }) ? ' Steps that need a site can also happen by themselves where that site already exists.' : '')
+		+' <a class="ec-open" data-chain="all">All chains</a></p>'
+		+chain.tops.map(function(o){ return renderEvent(chain, o, '', steps); }).join('')+'</div></div>';
+}
+function renderList() {
+	var chains = graph.chains.slice();
+	$.each(chains, function(_, c){ arrange(c); });
+	chains.sort(function(a, b){ return b.count - a.count; });
+	return header('All event chains')+'<p class="ec-note">'+chains.length+' chains, the longest first. Each is shown by an event it can start with.</p>'
+		+chains.map(function(c) {
+			var top = c.tops.filter(function(o){ return o.description; })[0] || c.tops[0];
+			return '<a class="ec-open ec-row" data-chain="'+top.id+'"><span>'+(top.ench ? 'Enchantment: ' : '')+text(top, 110)+'</span><b>'+c.count+'</b></a>';
+		}).join('')+'</div></div>';
+}
+//for the card of an event
+EventChain.button = function(o) {
+	var n = EventChain.size(o);
+	return n ? '<p><button type="button" class="ec-open" data-chain="'+o.id+'">'+(n == 1 ? 'Show what this event needs' : 'Show event chain ('+n+' events)')+'</button></p>' : '';
+}
+//the events an enchantment brings, and those that follow from them by a code or a delay
+EventChain.eventsOf = function(number) {
+	if (!graph) build();
+	var e = graph.enchantments.get('ench'+parseInt(number)), found = [];
+	function walk(o) {
+		$.each(graph.next.get(o) || [], function(_, s) {
+			if (s.site) return;
+			$.each(s.events, function(_, n) {
+				if (found.indexOf(n.event) != -1) return;
+				found.push(n.event);
+				walk(n.event);
+			});
+		});
+	}
+	if (e) walk(e);
+	return found;
+}
+//for the card of a spell: the events its enchantment brings
+EventChain.spellButton = function(s) {
+	if (!graph) build();
+	var h = '';
+	graph.enchantments.forEach(function(e) {
+		var n = graph.next.get(e)[0].events.length;
+		if (!h && e.spells.indexOf(s) != -1) h = '<p><button type="button" class="ec-open" data-chain="'+e.id+'">Show its '+(n == 1 ? 'event' : n+' events')+'</button></p>';
+	});
+	return h;
+}
+
+function show($pane, $event) {
+	if (!$event.length) return;
+	$event.parents('details').prop('open', true);
+	$event[0].scrollIntoView({ block:'center' });
+}
+EventChain.open = function(id) {
+	var ref = 'chain '+id, $open = PaneManager.getOpenPanes(ref);
+	if ($open.length) return $open.trigger('mousedown');
+	PaneManager.openPane(ref, { top:20, left:Math.max(10, Math.min(360, $(window).width()-780)) });
+	var $pane = PaneManager.getOpenPanes(ref);
+	var o = lookup(id), chain = o && chainOf(o);
+	if (chain && !chain.tops.includes(o)) show($pane, $pane.find('.ec-event.focus > .ec-box'));
+}
+$(document).on('click', '.ec-open', function(e) {
+	e.preventDefault();
+	EventChain.open($(this).data('chain'));
+}).on('click', '.ec-jump', function() {
+	var $pane = $(this).closest('.overlay'), step = $(this).data('step');
+	var $to = step ? $pane.find('details[data-step="'+step+'"]').prop('open', true) : $pane.find('.ec-event[data-event="'+$(this).data('to')+'"] > .ec-box');
+	show($pane, step ? $to.children('summary') : $to);
+	$to.addClass('ec-flash');
+	window.setTimeout(function(){ $to.removeClass('ec-flash'); }, 1500);
+});
+
 }( window.DMI = window.DMI || {}, jQuery ));
 
 </script>
@@ -34560,6 +35110,62 @@ function num(v) { return parseFloat(v) || 0; }
 function byCost(a, b) { return num(b.unit.goldcost) - num(a.unit.goldcost) || (a.unit.name < b.unit.name ? -1 : 1); }
 
 //the whole overview as plain data
+//what a spell brings in a roundabout way. summons: gets .events (creatures from the events of an enchantment),
+//.forms (what somebody turns into) and .kinds (only a kind is known, "Random Animal")
+function lessDirect(o, summons, row, spell) {
+	var effect = DMI.MSpell.getEffect(spell), kind = parseInt(effect.effect_number), what = parseInt(effect.raw_argument);
+	function entry(list, u, name) {
+		var r = list.filter(function(r){ return u ? r.unit == u : r.name == name; })[0];
+		if (!r) list.push(r = { unit:u, name:name || u.name, magic:u ? NationPage.magic(u) : {}, from:[] });
+		var f = r.from.filter(function(f){ return f.row == row; })[0];
+		if (!f) r.from.push(f = { row:row, amounts:[], owners:[] });
+		return f;
+	}
+	function units(v) {
+		v = typeof(v) == 'string' && isNaN(parseInt(v)) ? v.toLowerCase() : parseInt(v);
+		return (v < 0 ? DMI.MSpell.group(v) || [] : [v]).map(function(id){ return modctx.unitlookup[id]; })
+			.filter(function(u, i, all){ return u && all.indexOf(u) == i; });
+	}
+	function kindName(v) { return (modctx.monster_tags_lookup[parseInt(v)] || {}).name; }
+	function add(list, value, change) {
+		var us = units(value);
+		$.each(us, function(_, u){ change(entry(list, u), us.length); });
+		if (!us.length && parseInt(value) < 0 && kindName(value)) change(entry(summons.kinds, null, kindName(value)), 1);
+	}
+
+	//130: the caster, 167: the caster as a lich, 54: somebody else
+	if (kind == 130 || kind == 167 || kind == 54) add(summons.forms, what, function(f, pool) {
+		f.pool = pool;
+		f.note = kind == 54 ? 'what the target becomes' : 'what the caster becomes';
+	});
+	else if (kind == 44) entry(summons.kinds, null, 'Random creature').note = 'what the caster becomes';
+	else if (kind == 68) entry(summons.kinds, null, 'Random animals').count = DMI.MSpell.spellBonus(spell.effects_count, row.spell.pathlevel1);
+	else if (/^(1|21|31|37|38|43|50|119|126)$/.test(kind) && what < 0 && !units(what).length && kindName(what))
+		entry(summons.kinds, null, kindName(what)).count = DMI.MSpell.spellBonus(spell.effects_count, row.spell.pathlevel1);
+	else if (kind >= 81 && kind <= 85 && modctx.eventdata) $.each(DMI.EventChain.eventsOf(what), function(_, e) {
+		var owner = parseInt(e.nation), text = '';
+		if (e.nationench !== undefined || owner == o.id) text = '';
+		else if (owner == -1) text = 'for a random enemy';
+		else if (owner >= 0 && owner < 5) text = 'as independents';
+		else if (owner > 0) text = 'for '+Utils.nationRef(owner);
+		else text = 'for the owner of the province';
+		$.each(e, function(key, v) {
+			var m = /^(?:(com|2com|4com|5com|stealthcom|assassin)|(1|\d+d\d+)units?)$/.exec(key);
+			if (!m) return;
+			var many = m[1] ? { com:'commander', stealthcom:'hidden commander', assassin:'assassin' }[m[1]] || parseInt(m[1])+' commanders' : m[2];
+			$.each([].concat(v), function(_, value) {
+				add(summons.events, value, function(f, pool) {
+					f.chain = 'ench'+what;
+					f.pool = pool;
+					if (f.amounts.indexOf(many) == -1) f.amounts.push(many);
+					if (text && f.owners.indexOf(text) == -1) f.owners.push(text);
+					if (e.tempunits == '1') f.passing = true;
+				});
+			});
+		});
+	});
+}
+
 NationPage.gather = function(o) {
 	var d = { nation:o, mages:[], priests:[], leaders:[], troops:{ sacred:[], ranged:[], mounted:[], infantry:[] } };
 
@@ -34584,32 +35190,57 @@ NationPage.gather = function(o) {
 		});
 	});
 
+	//everything national spells bring, each once with all the spells that do: from: [{row, count}]
+	function addSummon(u, row, summon) {
+		var list = summon.cmdr ? d.summons.commanders : d.summons.units;
+		var r = list.filter(function(r){ return r.unit == u; })[0];
+		if (!r) list.push(r = { unit:u, magic:NationPage.magic(u), from:[] });
+		var count = DMI.MSpell.spellBonus(summon.count, row.spell.pathlevel1);
+		if (!r.from.some(function(f){ return f.row == row; })) r.from.push({ row:row, count:count, pool:summon.pool });
+	}
 	//spells, with who can cast them and what they bring
-	d.rituals = []; d.combat = []; d.otherspells = []; d.summoned = [];
+	d.rituals = []; d.combat = []; d.otherspells = []; d.summoned = []; d.summons = { commanders:[], units:[], events:[], forms:[], kinds:[] };
 	var seen = {};
 	$.each(o.spells || [], function(_, s) {
 		if (!s || seen[s.id]) return;
 		seen[s.id] = 1;
 		var reqs = requirements(s.path1, s.pathlevel1, s.path2, s.pathlevel2);
 		var row = { spell:s, reqs:reqs, summons:[], caster:bestCaster(d.casters, reqs) };
+		var researchable = s.school !== undefined && parseInt(s.school) >= 0;
 		for (var spell = s, steps = 0; spell && steps < 10; spell = spell.nextspell, steps++) {
 			$.each(spell.summonsunits || [], function(_, u) {
-				if (u && row.summons.indexOf(u) == -1) row.summons.push(u);
+				if (!u || row.summons.indexOf(u) != -1) return;
+				row.summons.push(u);
+			});
+			if (researchable) $.each(spell.summons || [], function(_, summon) {
+				//Iron Boars are for Marverni only
+				if (!(summon.unit.id == 1808 && s.id == 859 && o.id != 12)) addSummon(summon.unit, row, summon);
 			});
 			if (spell.nextspell == spell) break;
 		}
-		if (s.school === undefined || parseInt(s.school) < 0) d.otherspells.push(row);
+		if (!researchable) d.otherspells.push(row);
 		else {
 			(s.type == 'Ritual' ? d.rituals : d.combat).push(row);
-			$.each(row.summons, function(_, u) {
-				var m = NationPage.magic(u);
-				if (u.typeclass != 'Unit' && isMage(m)) d.summoned.push({ unit:u, magic:m });
-			});
 		}
 	});
 	$.each([d.rituals, d.combat, d.otherspells], function(_, list) {
 		list.sort(function(a, b) {
 			return num(a.spell.school) - num(b.spell.school) || num(a.spell.researchlevel) - num(b.spell.researchlevel);
+		});
+	});
+
+	$.each(d.rituals.concat(d.combat), function(_, row) {
+		for (var spell = row.spell, steps = 0; spell && steps < 10; spell = spell.nextspell, steps++) {
+			lessDirect(o, d.summons, row, spell);
+			if (spell.nextspell == spell) break;
+		}
+	});
+
+	d.summoned = d.summons.commanders.filter(function(r){ return isMage(r.magic); });
+	$.each(d.summons, function(_, list) {
+		$.each(list, function(_, r){ r.from.sort(function(a, b){ return num(a.row.spell.researchlevel) - num(b.row.spell.researchlevel); }); });
+		list.sort(function(a, b) {
+			return num(a.from[0].row.spell.researchlevel) - num(b.from[0].row.spell.researchlevel) || ((a.name || a.unit.name) < (b.name || b.unit.name) ? -1 : 1);
 		});
 	});
 
@@ -34655,7 +35286,7 @@ NationPage.gather = function(o) {
 
 //what a unit does to the province it is in: [property, value -> text]
 function attracts(suffix) { return function(v){ return 'attracts '+Utils.unitRef(v)+' by dominion'+suffix; }; }
-function spreads(scale) { return function(){ return 'spreads '+scale; }; }
+function spreads(scale) { return function(){ return 'spreads '+Format.Scales(scale); }; }
 var INFLUENCE = [
 	['domsummon', function(v, u) {
 		var rate = /\/(\d+)/.exec(u.n_domsummon || '');
@@ -34667,11 +35298,11 @@ var INFLUENCE = [
 	['spreaddom', function(v){ return 'spreads dominion ('+v+')'; }],
 	['heretic', function(v){ return 'lowers dominion (heretic '+v+')'; }],
 	['inquisitor', function(){ return 'inquisitor, better against enemy dominion'; }],
-	['incscale', function(v){ return 'spreads '+Utils.getScale(v); }, true],
-	['decscale', function(v){ return 'spreads '+Utils.getScaleInverted(v); }, true],
+	['incscale', function(v){ return 'spreads '+Format.Scales(Utils.getScale(v)); }, true],
+	['decscale', function(v){ return 'spreads '+Format.Scales(Utils.getScaleInverted(v)); }, true],
 	['spreadchaos', spreads('Turmoil')], ['spreadorder', spreads('Order')], ['spreaddeath', spreads('Death')], ['spreadgrowth', spreads('Growth')],
-	['turmoilsummon', function(v){ return 'draws '+Utils.unitRef(v)+' under Turmoil'; }],
-	['coldsummon', function(v){ return 'draws '+Utils.unitRef(v)+' under Cold'; }]
+	['turmoilsummon', function(v){ return 'draws '+Utils.unitRef(v)+' under '+Format.Scales('Turmoil'); }],
+	['coldsummon', function(v){ return 'draws '+Utils.unitRef(v)+' under '+Format.Scales('Cold'); }]
 ];
 function influence(d) {
 	var found = [], seen = {};
@@ -34706,8 +35337,7 @@ function allEvents() {
 	}
 	return baseEvents.concat(modctx.unloadedevents);
 }
-//conditions and effects that only matter to the event engine
-var EVENT_NOISE = /^(req_(fornation|voidok|pop0ok|indepok|code|anycode|notanycode|nearbycode|nearowncode|story|targ\w*)|nation|nolog|notext|header|order|code2?|resetcode|delay\w*|linked\w*|eff_id|tempunits|extramsg|req_(pregame))$/;
+var EVENT_NOISE = DMI.MEvent.NOISE;
 var DOMINION_KEYS = /^req_(domchance|mydominion|dominion|maxdominion|domowner|enchdom)$/;
 function nationEvents(o) {
 	var found = { dominion:[], other:[] }, seen = {};
@@ -34760,7 +35390,7 @@ var MECHANICS = [
 		[660, 'syncretism', 'Converts enemy temples', yes, 'Priests take over conquered temples instead of razing them.']
 	]],
 	['Scales', [
-		[705, 'idealcold', 'Preferred temperature', function(v){ return num(v) ? (num(v) > 0 ? 'Cold ' : 'Heat ')+Math.abs(num(v)) : null; }],
+		[705, 'idealcold', 'Preferred temperature', function(v){ return num(v) ? Format.Scales(num(v) > 0 ? 'Cold ' : 'Heat ')+Math.abs(num(v)) : null; }],
 		[640, 'moreorder', 'Order scale limit', signed],
 		[641, 'moreprod', 'Production scale limit', signed],
 		[642, 'moreheat', 'Heat scale limit', signed],
@@ -34948,14 +35578,23 @@ function table(columns, rows) {
 
 function stat(title, key) { return [title, 'num', function(r){ return r.unit[key]; }]; }
 
+//a mounted unit: its own size, then its mount's
+var COL_SIZE = ['Size', 'num', function(r) {
+	var mount = num(r.unit.mountmnr) && modctx.unitlookup[r.unit.mountmnr];
+	return mount ? '<span title="rider '+r.unit.size+', '+mount.name+' '+mount.size+'">'+r.unit.size+' ('+mount.size+')</span>' : r.unit.size;
+}];
 var COL_SPRITE	= ['', 'pic', function(r){ return unitSprite(r.unit); }];
 var COL_NAME	= ['Name', 'name', function(r){ return unitRef(r.unit) + sacred(r.unit); }];
 var COL_PLACE	= ['Where', 'where', function(r){ return placesText(r.places); }];
 var COL_COST	= [stat('Gold', 'goldcost'), ['Res', 'num', function(r){ return r.unit.rcostsort || r.unit.recruitres; }]];
+var COL_POINTS	= ['<span title="commander points">CP</span>', 'num', function(r) {
+	var p = DMI.MUnit.commanderPoints(r.unit);
+	return p.sure ? p.cost : '<span class="nv-guess" title="a guess: the game works this one out and the rule for it is not confirmed">'+p.cost+'?</span>';
+}];
 var COL_MAGIC	= ['Magic', 'magic', function(r){ return magicText(r.magic); }];
 
 var ABILITIES = [
-	['slow_to_recruit', 'slow to recruit'], ['spy', 'spy'], ['assassin', 'assassin'], ['seduce', 'seduction'], ['stealthy', 'stealthy'],
+	['spy', 'spy'], ['assassin', 'assassin'], ['seduce', 'seduction'], ['stealthy', 'stealthy'],
 	['flying', 'flying'], ['amphibian', 'amphibious'], ['aquatic', 'aquatic'], ['adept_research', 'adept researcher'], ['inept_research', 'inept researcher'],
 	['inspirational', 'inspirational'], ['taskmaster', 'taskmaster'], ['autohealer', 'healer'], ['forgebonus', 'forge bonus'],
 	['siegebonus', 'siege bonus'], ['patrolbonus', 'patrol bonus'], ['gemprod', 'makes gems']
@@ -34977,17 +35616,42 @@ var COL_WEAPONS = ['Weapons', 'notes', function(r) {
 	return (r.unit.weapons || []).map(function(w){ return Utils.wpnRef(w.id); }).join(', ');
 }];
 
-var COMMANDER_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [COL_LEADER, COL_ABILITIES]);
-var CASTER_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [COL_MAGIC, COL_RESEARCH, COL_LEADER, COL_ABILITIES]);
+var COMMANDER_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [COL_POINTS, COL_SIZE, COL_LEADER, COL_ABILITIES]);
+var CASTER_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [COL_POINTS, COL_SIZE, COL_MAGIC, COL_RESEARCH, COL_LEADER, COL_ABILITIES]);
 var HERO_COLUMNS = [
 	COL_SPRITE,
 	['Name', 'name', function(r){ return unitRef(r.unit, r.unit.fullname) + sacred(r.unit); }],
 	['Kind', 'where', COL_PLACE[2]],
-	COL_MAGIC, COL_LEADER, COL_ABILITIES
+	COL_SIZE, COL_MAGIC, COL_LEADER, COL_ABILITIES
 ];
-var TROOP_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, [
-	stat('HP', 'hp'), stat('Prot', 'prot'), stat('MR', 'mr'), stat('Mor', 'mor'), stat('Att', 'att'), stat('Def', 'def'), stat('Move', 'mapmove'), COL_WEAPONS
-]);
+var COL_STATS = [COL_SIZE, stat('HP', 'hp'), stat('Prot', 'prot'), stat('MR', 'mr'), stat('Mor', 'mor'), stat('Att', 'att'), stat('Def', 'def'), stat('Move', 'mapmove')];
+var TROOP_COLUMNS = [COL_SPRITE, COL_NAME, COL_PLACE].concat(COL_COST, COL_STATS, [COL_WEAPONS]);
+//the spells that bring it: how many, research, paths and gems
+var COL_SUMMONED = ['Summoned with', 'from', function(r) {
+	//mods make versions of a spell for other paths: one line with all their paths
+	var lines = [];
+	$.each(r.from, function(_, f) {
+		var key = [f.row.spell.name, f.row.spell.research, f.row.spell.gemcost, f.count, f.pool, f.note, f.owners, f.amounts].join('|');
+		var line = lines.filter(function(l){ return l.key == key; })[0], reqs = reqText(f.row.reqs);
+		if (!line) lines.push(line = { key:key, f:f, reqs:[] });
+		if (line.reqs.indexOf(reqs) == -1) line.reqs.push(reqs);
+	});
+	var shown = lines.map(function(line) {
+		var f = line.f, s = f.row.spell, cost = s.gemcost ? Format.Gems(String(s.gemcost)) : '';
+		return '<div class="nv-from">'+Utils.spellRef(s.id)+(f.count && !/^[01]$/.test(f.count) ? ' <b title="how many it brings">&times; '+f.count+'</b>' : '')
+			+(f.amounts && f.amounts.length ? ' <b title="how many an event brings">'+f.amounts.slice(0, 4).join(', ')+(f.amounts.length > 4 ? ' &hellip;' : '')+'</b>' : '')
+			+(f.pool > 1 ? ' <i title="which one comes is random">'+(f.count === undefined || /^[01]$/.test(f.count) ? 'one of ' : 'mix of ')+f.pool+'</i>' : '')
+			+'<span class="nv-how">'+s.research+(s.type == 'Ritual' ? '' : ', in battle')+' '+line.reqs.slice(0, 4).join(' or ')+(line.reqs.length > 4 ? ' or '+(line.reqs.length - 4)+' other paths' : '')+(cost ? ' <span class="nv-cost" title="gem cost">'+cost+'</span>' : '')+'</span>'
+			+(f.chain ? '<span class="nv-how"><a class="ec-open" data-chain="'+f.chain+'">see the events</a>'+(f.passing ? ', temporary' : '')+(f.owners.length ? ', '+f.owners.join(' or ') : '')+'</span>' : '')
+			+(f.note ? '<span class="nv-how">'+f.note+'</span>' : '')+'</div>';
+	});
+	return shown.length > 5 ? shown.slice(0, 4).join('')+'<details><summary>'+(shown.length - 4)+' more spells</summary>'+shown.slice(4).join('')+'</details>' : shown.join('');
+}];
+var SUMMONED_COMMANDER_COLUMNS = [COL_SPRITE, COL_NAME, COL_SUMMONED, COL_MAGIC].concat(COL_STATS, [COL_LEADER, COL_ABILITIES]);
+var SUMMONED_UNIT_COLUMNS = [COL_SPRITE, COL_NAME, COL_SUMMONED].concat(COL_STATS, [COL_WEAPONS, COL_ABILITIES]);
+var EVENT_UNIT_COLUMNS = [COL_SPRITE, COL_NAME, COL_SUMMONED, COL_MAGIC].concat(COL_STATS, [COL_WEAPONS, COL_ABILITIES]);
+var FORM_COLUMNS = [COL_SPRITE, COL_NAME, ['Spell', 'from', COL_SUMMONED[2]], COL_MAGIC].concat(COL_STATS, [COL_ABILITIES]);
+var KIND_COLUMNS = [['Kind', 'name', function(r){ return r.name; }], COL_SUMMONED];
 var SPELL_COLUMNS = [
 	['Spell', 'name', function(r){ return Utils.spellRef(r.spell.id); }],
 	['Research', 'where', function(r){ return r.spell.research; }],
@@ -35036,7 +35700,7 @@ function pathTable(d) {
 
 function siteInfluence(s) {
 	var effects = [];
-	$.each([].concat(s.scales || []), function(_, v){ if (v) effects.push('raises '+String(v).replace('(', ' (')); });
+	$.each([].concat(s.scales || []), function(_, v){ if (v) effects.push('raises '+Format.Scales(String(v).replace('(', ' ('))); });
 	if (num(s.unr)) effects.push(plus(num(s.unr))+' unrest a month');
 	if (num(s.domspread)) effects.push('spreads dominion ('+s.domspread+')');
 	if (num(s.domconflict)) effects.push('dominion conflict bonus '+plus(num(s.domconflict)));
@@ -35058,7 +35722,7 @@ function mechanicsHtml(o, d) {
 			var text = t[3](v);
 			if (text === null || text === undefined) return;
 			var why = typeof(t[4]) == 'function' ? t[4](v) : t[4];
-			items += '<li>'+t[2]+(text !== '' ? ': <b>'+text+'</b>' : '')+(why ? '<span class="nv-why">'+why+'</span>' : '')+'</li>';
+			items += '<li>'+(topic[0] == 'Scales' || / scales?\b/.test(t[2]) ? Format.Scales(t[2]) : t[2])+(text !== '' ? ': <b>'+text+'</b>' : '')+(why ? '<span class="nv-why">'+why+'</span>' : '')+'</li>';
 		});
 		if (n == 0) {
 			var notes = modDominion(o);
@@ -35086,7 +35750,7 @@ function eventFacts(list) {
 	return list.map(function(f) {
 		var value = $.trim(f[2].replace(/<br ?\/?>/g, ''));
 		//"swamp: must be swamp", "land or sea: land": the value says it all
-		var label = value && (f[1] == 'land or sea' || value.indexOf(f[1]+' ') == 0 || / (be|have) /.test(value)) ? '' : f[1]+' ';
+		var label = value && (f[1] == 'land or sea' || / scale$|^scales$/.test(f[1]) || value.indexOf(f[1]+' ') == 0 || / (be|have) /.test(value)) ? '' : f[1]+' ';
 		return '<span class="nv-fact">'+label+(value ? '<b>'+value+'</b>' : '')+'</span>';
 	}).join('');
 }
@@ -35142,8 +35806,23 @@ function plain(s) {
 
 function godTile(p) {
 	return '<span class="nv-god">'+unitSprite(p.unit)+'<span>'+unitRef(p.unit)
-		+(p.discount ? '<br /><b>'+p.discount+' points cheaper</b>' : '')+'</span></span>';
+		+(p.discount ? '<br /><b>'+p.discount+' points cheaper</b>' : '')+godScales(p.unit)+'</span></span>';
 }
+//how a pretender changes the scales: what it may choose, what it spreads
+function godScales(u) {
+	var found = [];
+	$.each(LIMITS, function(key, sides) {
+		var v = num(u[key]);
+		if (v) found.push(Format.Scales(sides[v < 0 ? 1 : 0])+' limit +'+Math.abs(v));
+	});
+	$.each(INFLUENCE, function(_, i) {
+		if (!/^(incscale|decscale|spread(chaos|order|death|growth))$/.test(i[0])) return;
+		var v = u[i[0]];
+		if (v !== undefined && v !== null && v !== '' && (v != '0' || i[2])) found.push(i[1](v, u));
+	});
+	return found.length ? '<span class="nv-god-scales">'+found.join('<br />')+'</span>' : '';
+}
+var LIMITS = { moreorder:['Order', 'Turmoil'], moreprod:['Productivity', 'Sloth'], moreheat:['Heat', 'Cold'], moregrowth:['Growth', 'Death'], moreluck:['Luck', 'Misfortune'], moremagic:['Magic', 'Drain'] };
 
 NationPage.render = function(o) {
 	var d = NationPage.gather(o), t = d.troops;
@@ -35166,6 +35845,9 @@ NationPage.render = function(o) {
 		group('Sacred', t.sacred, TROOP_COLUMNS) + group('Infantry', t.infantry, TROOP_COLUMNS)
 		+ group('Ranged', t.ranged, TROOP_COLUMNS) + group('Mounted', t.mounted, TROOP_COLUMNS));
 	section('heroes', 'Heroes', d.heroes.length, list(d.heroes, HERO_COLUMNS));
+	section('summons', 'National summons', d.summons.commanders.length + d.summons.units.length + d.summons.events.length + d.summons.forms.length + d.summons.kinds.length,
+		group('Commanders', d.summons.commanders, SUMMONED_COMMANDER_COLUMNS) + group('Units', d.summons.units, SUMMONED_UNIT_COLUMNS)
+		+ group('Through events', d.summons.events, EVENT_UNIT_COLUMNS) + group('Transformations', d.summons.forms, FORM_COLUMNS) + group('Only the kind is known', d.summons.kinds, KIND_COLUMNS));
 	section('spells', 'National spells', d.rituals.length + d.combat.length + d.otherspells.length,
 		group('Rituals', d.rituals, SPELL_COLUMNS) + group('Combat spells', d.combat, SPELL_COLUMNS) + group('Not researchable', d.otherspells, SPELL_COLUMNS));
 	section('items', 'National items', d.items.length, list(d.items, ITEM_COLUMNS));
@@ -35239,6 +35921,16 @@ NationPage.renderPicker = function(era) {
 // PAGE (same interface as the grid pages)
 //////////////////////////////////////////////////////////////////////////
 
+//the last nations looked at: [[id, name]]. ids mean other nations in other mods, so the name must fit too
+var RECENT = 'dmi-recent-nations';
+function recentNations() {
+	try { return JSON.parse(window.localStorage.getItem(RECENT)) || []; } catch (e) { return []; }
+}
+function rememberNation(o) {
+	var list = [[o.id, o.name]].concat(recentNations().filter(function(r){ return !(r[0] == o.id && r[1] == o.name); })).slice(0, 12);
+	try { window.localStorage.setItem(RECENT, JSON.stringify(list)); } catch (e) {}
+}
+
 NationPage.CGrid = Utils.Class(function() {
 	var page = this;
 	var domsel = '#nation-page', domselp = 'div.panel.nationview';
@@ -35258,6 +35950,7 @@ NationPage.CGrid = Utils.Class(function() {
 		var key = o ? 'nation '+o.id : 'era '+era;
 		if (key == shown) return;
 		shown = key;
+		if (o) rememberNation(o);
 		hovered = null;
 		$card.hide().empty();
 		$view.html(o ? NationPage.render(o) : NationPage.renderPicker(era))
@@ -35273,6 +35966,28 @@ NationPage.CGrid = Utils.Class(function() {
 		window.setTimeout(update, 0);
 	});
 	$(domselp+' input.clear-filters-btn').click(function(){ choose('any nation'); });
+
+	//recently viewed nations on top of the opened list, until something is typed
+	$('#nation').on('select2:open', function() {
+		$('.nation-recent').remove();
+		if (!visible) return;
+		var now = $(this).val(), list = recentNations().map(function(r) {
+			var o = modctx.nationlookup[r[0]];
+			return o && o.name == r[1] && o.eracode && String(o.id) != now ? o : null;
+		}).filter(Boolean).slice(0, 5);
+		if (!list.length) return;
+		var $recent = $('<div class="nation-recent"><h5>Recently viewed</h5></div>');
+		$.each(list, function(_, o) {
+			$('<button type="button" data-nation="'+o.id+'">').attr('title', o.name+(o.epithet ? ', '+o.epithet : ''))
+				.append(DMI.MNation.flag(o), $('<span>').text(o.name), $('<i>').text(o.eracode)).appendTo($recent);
+		});
+		$recent.insertBefore('.select2-container--open .select2-results');
+	});
+	$(document).on('click', '.nation-recent button', function() {
+		var id = String($(this).data('nation'));
+		$('#nation').select2('close');
+		choose(id);
+	}).on('input', '.select2-search__field', function(){ $('.nation-recent').toggle(!this.value); });
 
 	$view.on('click', '.nv-tile', function(){ choose(String($(this).data('nation'))); })
 	.on('click', '.nv-nav a', function() {
@@ -35374,7 +36089,7 @@ if (!console) var console={ log:function(){} };
 //read options from querystring (ignore cookie)$('#showmodcmds:checked').prop('checked'
 //DMI.Options['Show mod cmds'] = (window.__EMB_Q().indexOf('showids')!=-1 && window.__EMB_Q().indexOf('showmodcmds=1')!=-1);
 DMI.Options['Ignore mods'] = (window.__EMB_Q().indexOf('showids=1')!=-1 && window.__EMB_Q().indexOf('ignoremods=1')!=-1);
-DMI.Options['Load events'] = window.__EMB_Q().indexOf('loadEvents=1')!=-1;
+DMI.Options['Load events'] = window.__EMB_Q().indexOf('loadEvents=0') == -1; //on unless turned off
 
 //on page load
 $(function() {
@@ -35891,8 +36606,9 @@ DMI.initGrids = function() {
 			search Events: <input type="text" class="search-box" title="filter by name or find id" id="eventq" />
 			<br/>
 			
-			<label for="loadEvents"><input class="load-events" type='checkbox' value='loadEvents' id='loadEvents' onclick='if (this.checked) insertParam("loadEvents","1"); else insertParam("loadEvents","0");'
+			<label for="loadEvents"><input class="load-events" type='checkbox' value='loadEvents' id='loadEvents' onclick='DMI.Utils.reloadWith({ loadEvents: this.checked ? null : "0" })'
         	/>Load Events</label>
+			<button type="button" class="ec-open" data-chain="all">Event chains</button>
 			
 		</div>
 		<script>

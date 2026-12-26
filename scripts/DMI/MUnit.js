@@ -144,7 +144,7 @@ MUnit.initUnit = function(o) {
 	o.foot = '1';
 	o.misc = '2';
 
-	o.leader = '40';
+	o.leader = '50';
 	o.sprite = { unitid: o.id };
 }
 
@@ -317,21 +317,8 @@ MUnit.prepareData_PostMod = function() {
 		//searchable string
 		o.searchable = o.fullname.toLowerCase();
 
-		o.events = [];
-		for (var evti=0, evt;  evt= modctx.eventdata[evti];  evti++) {
-			if (evt.req_monster) {
-				if (evt.req_monster.push) {
-					if (evt.req_monster.indexOf(''+o.id) != -1) {
-						o.events.push(evt.id);
-					}
-				} else if (evt.req_monster == o.id) {
-					o.events.push(evt.id);
-				}
-			}
-		}
-		if (o.events.length == 0) {
-			delete o.events;
-		}
+		var events = DMI.MEvent.mentions('monster', o.id);
+		if (events) o.events = events;
 
 
 		//localise useful functions
@@ -570,6 +557,82 @@ MUnit.isRecruit = function(o) {
 	return /^(unit|commander)$|\((cap only|future cap only|foreign|forest|mountain|swamp|waste|cave|coast|plains|land|u-water|Magic site)\)$/.test(o.typechar || '');
 }
 
+//commander points, {cost, sure}. a small #rpcost is the cost itself, from 10 the game works it out (Oni Shugo: 10 -> 2):
+//2 with a magic path or holy 2 and up, otherwise 1, and slow to recruit doubles it.
+//checked in the game with LA Marignon and Mekone, where a 20% chance of magic does not make a mage.
+//slow to recruit does not double a set cost (Starspawn Dreamer in DE: 4).
+//not sure: those with a bigger chance of magic
+MUnit.commanderPoints = function(u) {
+	var set = intval(u.rpcost), slow = !!u.slow_to_recruit;
+	if (set > 0 && set < 10) return { cost:set, sure:true };
+	var chance = 0;
+	$.each(u.randompaths || [], function(_, r) {
+		if (/[FAWESDNGB]/.test(r.paths)) chance = Math.max(chance, intval(r.chance));
+	});
+	var mage = intval(u.H) >= 2 || chance >= 100 || 'FAWESDNGB'.split('').some(function(p){ return intval(u[p]) > 0; });
+	var cost = mage || chance >= 50 ? 2 : 1;
+	return { cost:slow ? cost * 2 : cost, sure:mage || chance <= 20 };
+}
+
+//what the recruitment screen asks for: {cost, sure}, {auto} when the game works it out in a way we don't know,
+//or nothing when nobody recruits this version of the unit. a mount's own set cost comes on top (Temple Charioteer in DE: 41 + 15 = 56)
+MUnit.recPoints = function(o) {
+	if (!MUnit.isRecruit(o)) return null;
+	if (/^(cmdr|commander)/.test(o.typechar)) return MUnit.commanderPoints(o);
+	var cost = intval(o.rpcost), mount = intval(o.mountmnr) > 0 && modctx.unitlookup[o.mountmnr];
+	if (!cost && !mount) return null;
+	if (mount && intval(mount.rpcost) >= 1000) return { auto:true };
+	var sure = true;
+	if (cost >= 1000) {
+		var p = MUnit.autoRecPoints(o);
+		if (!p) return { auto:true };
+		cost = p.cost;
+		sure = p.sure;
+	}
+	return { cost:cost + (mount ? intval(mount.rpcost) : 0), sure:sure };
+}
+
+//Recruitment points the game works out itself: from the base gold cost against the usual price of the race
+//(#rpcost / 1000, what is left over is added on top) and how long the race lives. Slaves and undisciplined troops are
+//cheaper. Armor, stats and being sacred don't matter.
+//Costs seen in the game, by lifespan/usual price/base cost, with s for slaves and u for undisciplined:
+var SEEN_POINTS = {
+	'50/10/8':5, '50/10/10':9, '50/10/14':18, '50/10/15':21, '50/10/20':31,	//LA Marignon
+	'50/10/7s':3, '50/10/4s':2, '125/10/13s':16, '100/10/35s':25,	//MA R'lyeh, MA Ashdod
+	'50/10/7u':2, '50/9/9u':6,	//MA Nazca, EA Pangaea
+	'200/30/30':17, '200/30/40':24, '200/30/50':31, '1000/100/130':43	//EA Niefelheim and Muspelheim
+};
+//the same for humans by base cost, to read the costs in between from. 4 and 7 are worked back from slaves
+var HUMAN_POINTS = [[4,2], [7,4], [8,5], [10,9], [14,18], [15,21], [20,31]];
+
+//{cost, sure}, or nothing when it is too far from what we have seen. The formula was fitted to those costs
+//and to the "Cost n RP" notes in DE
+MUnit.autoRecPoints = function(o) {
+	var usual = Math.round(intval(o.rpcost) / 1000), extra = intval(o.rpcost) - usual*1000;
+	var base = intval(o.basecost), slave = intval(o.slave) > 0, wild = intval(o.undisciplined) > 0;
+	if (base >= 5000) base -= 10000;
+	//some slaves are listed as living to 500 but start, and are priced, like humans (22 of 50 years)
+	var age = Math.round(Math.min(intval(o.maxage), intval(o.startage) * 50/22));
+
+	var seen = SEEN_POINTS[age+'/'+usual+'/'+base+(slave ? 's' : '')+(wild ? 'u' : '')];
+	if (seen) return { cost:Math.max(seen + extra, 1), sure:!extra };
+
+	var ratio = base / usual, cost;
+	if (!(ratio >= 0.4) || age < 50 || age > 1000) return null;
+	if (age == 50 && usual == 10) {
+		cost = 31;	//it stops going up at twice the usual price
+		for (var i=1; i<HUMAN_POINTS.length; i++) {
+			var a = HUMAN_POINTS[i-1], b = HUMAN_POINTS[i];
+			if (base >= a[0] && base <= b[0]) cost = a[1] + (b[1] - a[1]) * (base - a[0]) / (b[0] - a[0]);
+		}
+	} else {
+		cost = 1.1*Math.sqrt(age) + 2 + 26.5*(Math.pow(Math.min(ratio, 2), 0.85) - 1);
+	}
+	if (slave) cost *= 0.75;
+	if (wild) cost *= 0.65;
+	return { cost:Math.max(Math.max(Math.floor(cost + 1e-6), 2) + extra, 1), sure:false };
+}
+
 MUnit.autocalc = function (o) {
 	o.goldcost = MUnit.goldCost(o, o.type == 'c');
 }
@@ -631,7 +694,10 @@ MUnit.monsterGoldCost = function (o, isCommander, randomCase) {
 		var leaderclass = intval(o.leader) - intval(o.leaderbonus);
 		var ldr_cost = 10;
 		if (leaderclass > 0) {
-			ldr_cost = leadership[leaderclass] || 30;
+			//in between, such as the Oni Shugo's 35 (275 gold in the game), is priced as the class below it
+			var classes = [200, 150, 100, 50, 10];
+			for (var c=0; c<classes.length; c++) if (leaderclass >= classes[c]) break;
+			ldr_cost = leadership[classes[c]] || 10;
 			ldr_cost += Math.max(intval(o.inspirational), -2) * 10;
 		}
 		if (intval(o.sailingshipsize) > 0) {
@@ -1027,6 +1093,9 @@ MUnit.prepareData_PostSiteData = function(o) {
 			o.mapmove = mm;
 		}
 
+		var points = MUnit.recPoints(o);
+		if (points && points.cost) o.recpoints = String(points.cost);	//to search by
+
 		o.unprep = true;
 	}
 }
@@ -1131,13 +1200,6 @@ MUnit.prepareForRender = function(o) {
 					bonus('fire magic', 'maxage', mult(o.F, -2));
 				else if (parseInt(o.maxage))
 					bonus('fire magic', 'maxage', mult(o.F, -1));
-			}
-		}
-
-		// Old leaders get bonus?
-		if (parseInt(o.startage) > parseInt(o.maxage)) {
-			if (parseInt(o.leader) == 80 && parseInt(o.goldcost) > 30) {
-				o.goldcost -=30;
 			}
 		}
 
@@ -1810,11 +1872,10 @@ var displayorder3 = Utils.cutDisplayOrder(aliases, formats,
 		[
 			//	dbase key	displayed key		function/dict to format value
 			'rpcost',	'rec points', function(v,o){
-				//if (parseInt(o.rpcost) > 1000) {
-					//return (parseInt(o.rpcost)/1000);
-				//	return '1';
-				//}
-				return o.rpcost;
+				var p = MUnit.recPoints(o);
+				if (!p) return '0';	//not shown
+				if (p.auto) return '<span title="worked out by the game from the unit\'s stats ('+o.rpcost+' in the data)">auto</span>';
+				return p.sure ? p.cost : '<span title="a guess: the rule for this one is not confirmed">'+p.cost+'?</span>';
 			},
 			'mapmove',	'map move',	function(v,o){ return (parseInt(o.mapmove)); },
 			'enc',	'encumbrance',	{'0':'0 '},
@@ -2210,8 +2271,8 @@ var displayorder_other = Utils.cutDisplayOrder(aliases, formats,
 
 	'xploss',	'lose XP on transform',	Format.Percent,
 	'xpshapeloss', 'lose XP on transform', Format.Percent,
-	'incscale',	'increase scale', function(v,o){ return Utils.getScale(v); },
-	'decscale',	'increase scale', function(v,o){ return Utils.getScaleInverted(v); },
+	'incscale',	'increase scale', function(v,o){ return DMI.Format.Scales(Utils.getScale(v)); },
+	'decscale',	'increase scale', function(v,o){ return DMI.Format.Scales(Utils.getScaleInverted(v)); },
 	'domrec',	'domrec (?)',
 	'homeshape', 'shape in home province', function(v,o){	return twinUnitRef(o, 'homeshape', 'foreignshape');	},
 	'foreignshape', 'shape outside home province', function(v,o){	return twinUnitRef(o, 'foreignshape', 'homeshape');	},
@@ -2331,54 +2392,12 @@ var displayorder_other = Utils.cutDisplayOrder(aliases, formats,
 		return Utils.unitRef(v) + ' x 1d3';
 	},
 	'erastartageincrease', 'start age increase',
-	'moreorder', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Turmoil scale limit +' + Math.abs(val);
-		} else {
-			return 'Order scale limit +' + val;
-		}
-	},
-	'moreprod', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Sloth scale limit +' + Math.abs(val);
-		} else {
-			return 'Productivity scale limit +' + val;
-		}
-	},
-	'moreheat', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Cold scale limit +' + Math.abs(val);
-		} else {
-			return 'Heat scale limit +' + val;
-		}
-	},
-	'moregrowth', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Death scale limit +' + Math.abs(val);
-		} else {
-			return 'Growth scale limit +' + val;
-		}
-	},
-	'moreluck', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Misfortune scale limit +' + Math.abs(val);
-		} else {
-			return 'Luck scale limit +' + val;
-		}
-	},
-	'moremagic', 'scale limit', function(v,o){
-		val = parseInt(v);
-		if (val < 0) {
-			return 'Drain scale limit +' + Math.abs(val);
-		} else {
-			return 'Magic scale limit +' + val;
-		}
-	},
+	'moreorder', 'scale limit', Utils.scaleLimit('Order', 'Turmoil'),
+	'moreprod', 'scale limit', Utils.scaleLimit('Productivity', 'Sloth'),
+	'moreheat', 'scale limit', Utils.scaleLimit('Heat', 'Cold'),
+	'moregrowth', 'scale limit', Utils.scaleLimit('Growth', 'Death'),
+	'moreluck', 'scale limit', Utils.scaleLimit('Luck', 'Misfortune'),
+	'moremagic', 'scale limit', Utils.scaleLimit('Magic', 'Drain'),
 	'falsedamagerecovery', 'false damage recovery',
 	'uwpathboost', 'underwater path boost',
 	'randomitems', 'random items',
@@ -2406,12 +2425,12 @@ var displayorder_other = Utils.cutDisplayOrder(aliases, formats,
 	'bugswarmshape', 'bug swarm', Utils.unitRef,
 	'bugswarmuwshape', 'bug swarm (underwater)', Utils.unitRef,
 	'buguwshape', 'soul bug shape (underwater)', Utils.unitRef,
-	'chaosrecscale', 'required chaos scale',
-	'coldrecscale', 'required cold scale',
-	'deathrecscale', 'required death scale',
-	'growthrecscale', 'required growth scale',
-	'heatrecscale', 'required heat scale',
-	'orderrecscale', 'required order scale',
+	'chaosrecscale', 'required scale', function(v){ return DMI.Format.Scales('Turmoil')+' '+v; },
+	'coldrecscale', 'required scale', function(v){ return DMI.Format.Scales('Cold')+' '+v; },
+	'deathrecscale', 'required scale', function(v){ return DMI.Format.Scales('Death')+' '+v; },
+	'growthrecscale', 'required scale', function(v){ return DMI.Format.Scales('Growth')+' '+v; },
+	'heatrecscale', 'required scale', function(v){ return DMI.Format.Scales('Heat')+' '+v; },
+	'orderrecscale', 'required scale', function(v){ return DMI.Format.Scales('Order')+' '+v; },
 	'extralives', 'extra lives = dominion *', Format.Percent,
 	'falseregen', 'false damage regeneration / turn',
 	'falsesupply', 'false supplies',
@@ -2498,10 +2517,10 @@ var flagorder = Utils.cutDisplayOrder(aliases, formats,
 	'deathcurse',	'death curse',
 	'float',	'floating',
 	'hpoverflow',	'hp overflow',
-	'spreadchaos',	'spreads chaos',
-	'spreaddeath',	'spreads death',
-	'spreadorder',	'spreads order',
-	'spreadgrowth',	'spreads growth',
+	'spreadchaos',	'spreads scale', function(v){ return DMI.Format.Scales('Turmoil')+' '+v; },
+	'spreaddeath',	'spreads scale', function(v){ return DMI.Format.Scales('Death')+' '+v; },
+	'spreadorder',	'spreads scale', function(v){ return DMI.Format.Scales('Order')+' '+v; },
+	'spreadgrowth',	'spreads scale', function(v){ return DMI.Format.Scales('Growth')+' '+v; },
 	'deathslimeexpl', 'slime explosion on death',
 	'deathslime', 'slime explosion on death',
 	'deathpoisonexpl', 'poison explosion on death',
@@ -2584,6 +2603,7 @@ var ignorekeys = {
 	pathcostsort:1, startdomsort:1,
 	modded:1,
 	leaderbonus:1,	// part of leader
+	recpoints:1,	// shown as rpcost
 	mountgoldcost:1,	// part of goldcost
 	dupes:1,
 	sorttype:1,
@@ -2647,7 +2667,7 @@ var ignorekeys = {
 	nofriders:1, nofmounts:1, unmountedspr:1,
 	
 	//common fields
-	name:1,linkname:1,descr:1,
+	name:1,linkname:1,descr:1,descrfrom:1,
 	searchable:1, renderOverlay:1, matchProperty:1,
 
 	_ressizeExplicitlySet:1,
@@ -2738,9 +2758,9 @@ MUnit.renderOverlay = function(o, isPopup) {
 	h+=' 		</td></table></tr> ';
 	h+=' 		</table> ';
 
-	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle attack sprite" src="'+o.sprite.url1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.url1+'\') != -1) {this.src = \''+o.sprite.url2+'\';} else { this.src = \''+o.sprite.url1+'\';}"/>';
+	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle attack sprite" src="'+o.sprite.url1+'"'+(o.sprite.url2 ? ' onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.url1+'\') != -1) {this.src = \''+o.sprite.url2+'\';} else { this.src = \''+o.sprite.url1+'\';}"' : '')+'/>';
 	if (o.unmountedspr) {
-	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle rider sprite" src="'+o.sprite.unmountedurl1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.unmountedurl1+'\') != -1) {this.src = \''+o.sprite.unmountedurl2+'\';} else { this.src = \''+o.sprite.unmountedurl1+'\';}"/>';
+	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle rider sprite" src="'+o.sprite.unmountedurl1+'"'+(o.sprite.unmountedurl2 ? ' onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.unmountedurl1+'\') != -1) {this.src = \''+o.sprite.unmountedurl2+'\';} else { this.src = \''+o.sprite.unmountedurl1+'\';}"' : '')+'/>';
 	}	
 
 
@@ -2849,10 +2869,14 @@ MUnit.renderOverlay = function(o, isPopup) {
 	uid = uid.replace('.','');
 	h+='		<div class="overlay-descr pane-extension '+uid+'"></div>';
 
-	if (o.descr)
-			Utils.insertContent( '<p>'+o.descr+'</p>', 'div.'+uid );
-	else {
-			 var url = descrpath + Utils.paddedNum(o.id, 4) + '.txt';
+	//ids from 5000 are new units from a mod: without a text of their own, show that of the unit they were copied from
+	var isnew = parseInt(o.id) >= 5000;
+	var source = isnew && !o.descr && modctx.unitlookup[o.descrfrom];
+	var descr = o.descr || (source && source.descr);
+	if (descr)
+			Utils.insertContent( '<p>'+descr+'</p>', 'div.'+uid );
+	else if (!isnew || source) {
+			 var url = descrpath + Utils.paddedNum(source ? source.id : o.id, 4) + '.txt';
 			 Utils.loadContent( url, 'div.'+uid );
 	}
 

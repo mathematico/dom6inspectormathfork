@@ -186,45 +186,9 @@ MSite.prepareData_PostMod = function() {
 			}
 		}
 
-		o.events = [];
-		for (var evti=0, evt;  evt= modctx.eventdata[evti];  evti++) {
-			if (evt.req_site || evt.req_foundsite || evt.req_hiddensite || evt.req_nearbysite) {
-				var sitename = evt.description.match(/\[(.*?)\]/);
-				if (sitename && sitename.length > 1) {
-					if (sitename[1] == o.name) {
-						o.events.push(evt.id);
-					}
-				} else if (evt.req_site == o.id) {
-					o.events.push(evt.id);
-				} else if (evt.req_foundsite == o.id) {
-					o.events.push(evt.id);
-				} else if (evt.req_hiddensite == o.id) {
-					o.events.push(evt.id);
-				} else if (evt.req_nearbysite == o.id) {
-					o.events.push(evt.id);
-				}
-			}
-		}
-		if (o.events.length == 0) {
-			delete o.events;
-		}
-
-		o.newsiteevents = [];
-		for (var evti=0, evt;  evt= modctx.eventdata[evti];  evti++) {
-			if (evt.newsite) {
-				var sitename = evt.description.match(/\[(.*?)\]/);
-				if (sitename && sitename.length > 1) {
-					if (sitename[1] == o.name) {
-						o.newsiteevents.push(evt.id);
-					}
-				} else if (evt.newsite == o.id) {
-					o.newsiteevents.push(evt.id);
-				}
-			}
-		}
-		if (o.newsiteevents.length == 0) {
-			delete o.newsiteevents;
-		}
+		var events = DMI.MEvent.mentions('site', o.id, o.name), newsiteevents = DMI.MEvent.mentions('newsite', o.id, o.name);
+		if (events) o.events = events;
+		if (newsiteevents) o.newsiteevents = newsiteevents;
 
 		o.nations = [];
 		for (var nati=0, nat;  nat= modctx.nationdata[nati];  nati++) {
@@ -451,7 +415,12 @@ function getSummonCounts(summon_ids) {
 //////////////////////////////////////////////////////////////////////////
 // DEFINE GRID
 //////////////////////////////////////////////////////////////////////////
-function formatScale(_,__,v){ return v=='z' ? "" : v; }
+function formatScale(_,__,v){
+	if (!v || v=='z') return "";
+	v = [].concat(v);
+	var h = Format.Scales(v.join(' '));
+	return v.length > 1 ? h.replace(/<\/span>\w+/g, '</span>') : h; //only room for the icons
+}
 
 MSite.CGrid = Utils.Class( DMI.CGrid, function() {
 	//grid columns
@@ -728,7 +697,7 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'unr', 'unrest',
 	'exp', 'enter to gain xp',
 	'fort', 'creates fort',
-	'scales', 'increases',
+	'scales', 'increases', function(v){ return $.map([].concat(v), function(s){ return Format.Scales(String(s).replace('(', ' (')); }).join(', '); },
 	'voidgate', 'summon void creatures', Format.Percent,
 	'conj', 'conjuration bonus', Format.Percent,
 	'alter', 'alteration bonus', Format.Percent,
@@ -752,44 +721,44 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	},
 	'turmoil', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Turmoil +' + v;
+			return Format.Scales('Turmoil +' + v);
 		} else {
-			return 'Order +' + -v;
+			return Format.Scales('Order +' + -v);
 		}
 	},
 	'sloth', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Sloth +' + v;
+			return Format.Scales('Sloth +' + v);
 		} else {
-			return 'Productivity +' + -v;
+			return Format.Scales('Productivity +' + -v);
 		}
 	},
 	'cold', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Cold +' + v;
+			return Format.Scales('Cold +' + v);
 		} else {
-			return 'Heat +' + -v;
+			return Format.Scales('Heat +' + -v);
 		}
 	},
 	'death', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Death +' + v;
+			return Format.Scales('Death +' + v);
 		} else {
-			return 'Growth +' + -v;
+			return Format.Scales('Growth +' + -v);
 		}
 	},
 	'misfortune', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Misfortune +' + v;
+			return Format.Scales('Misfortune +' + v);
 		} else {
-			return 'Luck +' + -v;
+			return Format.Scales('Luck +' + -v);
 		}
 	},
 	'drain', 'dominion gets', function(v,o) {
 		if (v > 0) {
-			return 'Drain +' + v;
+			return Format.Scales('Drain +' + v);
 		} else {
-			return 'Magic +' + -v;
+			return Format.Scales('Magic +' + -v);
 		}
 	},
 	'fireres', 'fire resistence', Format.Signed,
@@ -941,7 +910,9 @@ MSite.renderOverlay = function(o) {
 	//modded
 	if (o.modded) {
 		h+='		<tr class="modded hidden-row"><td colspan="2">' + Utils.renderModded(o) +'</td></tr>';
-	}		h+='	<img style="float:right; clear:right; vertical-align:top;background: #000000;" src="'+o.url+'"/>';
+	}
+	//mods add sites without a picture
+	if (o.url) h+='	<img style="float:right; clear:right; vertical-align:top;background: #000000;" src="'+o.url+'"/>';
 
 	h+='		</table> ';
 

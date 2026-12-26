@@ -84,6 +84,18 @@ GridFormat.OrderedGems = function(row, cell, value, columnDef, dataContext) {
 	return value.replace(/([A-W])/g, '<span class="gemicon Gem_$1">$1</span>').slice(1);
 }
 
+//scale icons, in the order of images/scaleicons.png
+var SCALES = ['order', 'turmoil', 'productivity', 'sloth', 'heat', 'cold', 'growth', 'death', 'luck', 'misfortune', 'magic', 'drain'];
+var SCALE_WORD = /\b(Order|Turmoil|Production|Productivity|Sloth|Heat|Cold|Growth|Death|Luck|Misfortune|Magic|Drain)\b/gi;
+preload( "images/scaleicons.png" );
+//puts the icon in front of every scale named in a text
+Format.Scales = function(text) {
+	return String(text).replace(SCALE_WORD, function(word) {
+		var n = SCALES.indexOf(word.toLowerCase().replace(/^production$/, 'productivity'));
+		return '<span class="scaleicon" title="'+word+'" style="background-position:-'+n*16+'px 0">&nbsp;</span>'+word;
+	});
+}
+
 //render a named ability icon
 Format.AbilityIcon = function(name, title) {
 	return '<span class="abilityicon '+name+'" title="'+title+'">&nbsp;</span>';
