@@ -2676,7 +2676,7 @@ MUnit.renderOverlay = function(o, isPopup) {
 
 	//template
 	var h=''
-	h+='<div class="unit overlay-contents">';
+	h+='<div class="unit overlay-contents"'+DMI.CardTheme.unit(o)+'>';
 
 	//header
 	h+='	<div class="overlay-header" title="unit id:'+o.id+'"> ';

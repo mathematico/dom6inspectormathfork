@@ -122,12 +122,12 @@ payload = json.dumps(files, ensure_ascii=False).replace("</", "<\\/")
 subprocess.run([sys.executable, str(INSP / "pack_mods.py")], check=True)
 
 bar_css = (
-    "#__emb_modbar{clear:both;margin:0 5px;background:rgba(20,16,10,.86);"
-    "color:#fff;font:11px/1.9 sans-serif;padding:2px 6px;border-radius:4px}"
+    "#__emb_modbar{clear:both;margin:0 5px;background:var(--bar, var(--head));"
+    "color:var(--bar-text, var(--head-text));font:11px/1.9 sans-serif;padding:2px 6px;border-radius:4px}"
     "#__emb_modbar b{font-weight:600;margin-right:4px;letter-spacing:.04em}"
-    "#__emb_modbar button{margin-left:3px;font:inherit;padding:1px 6px;border:1px solid #7c6a4e;"
-    "background:#3a2f22;color:#e8dcc4;border-radius:3px;cursor:pointer}"
-    "#__emb_modbar button.active{background:#a8862f;border-color:#d8b45a;color:#1a1409;font-weight:700}"
+    "#__emb_modbar button{margin-left:3px;font:inherit;padding:1px 6px;border:1px solid var(--bar-line, var(--card-line));"
+    "background:var(--bar-btn, color-mix(in srgb, var(--head-text) 12%, var(--head)));color:var(--bar-btn-text, var(--head-text));border-radius:3px;cursor:pointer}"
+    "#__emb_modbar button.active{background:var(--bar-pick, var(--pick));border-color:var(--bar-pick-line, var(--rule));color:var(--bar-pick-text, var(--pick-text));font-weight:700}"
 )
 
 shim = r"""

@@ -868,7 +868,7 @@ MSpell.renderOverlay = function(o) {
 
 	//template
 	var h='';
-	h+='<div class="spell overlay-contents"> ';
+	h+='<div class="spell overlay-contents"'+DMI.CardTheme.required(o)+'> ';
 
 	//header
 	h+='	<div class="overlay-header" title="spell id:'+o.id+'"> ';

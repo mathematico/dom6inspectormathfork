@@ -1,39 +1,75 @@
-//colour theme and light/dark mode. runs before the page is drawn, so nothing flashes
+//classic look, element themes and light/dark mode. runs before the page is drawn, so nothing flashes
 (function(){
 	var root = document.documentElement;
+	var elements = ['holy', 'fire', 'air', 'water', 'earth', 'astral', 'death', 'nature', 'glamour', 'blood'];
+	//the first of each is the default
 	var choices = {
-		theme: ['classic', 'steel', 'crimson'],
-		mode: ['light', 'dark', 'auto']
+		theme: ['classic'].concat(elements),
+		accent: ['same'].concat(elements),
+		mode: ['auto', 'light', 'dark'],
+		pattern: ['on', 'off'],
+		cards: ['on', 'off'] //auto theme, see CardTheme.js
 	};
+	var renamed = { steel: 'water', crimson: 'blood' };
 	var chosen = {};
 	var system = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
 
 	function read(name) {
 		var v = null;
 		try { v = window.localStorage.getItem('dmi-'+name); } catch (e) {} //storage can be blocked
+		v = renamed[v] || v;
 		return choices[name].indexOf(v) != -1 ? v : choices[name][0];
+	}
+	function choose(name, value) {
+		chosen[name] = value;
+		try { window.localStorage.setItem('dmi-'+name, value); } catch (e) {}
+		apply();
 	}
 	function apply() {
 		var dark = chosen.mode == 'dark' || (chosen.mode == 'auto' && system && system.matches);
 		root.setAttribute('data-theme', chosen.theme);
+		root.setAttribute('data-accent', chosen.accent == 'same' ? chosen.theme : chosen.accent);
 		root.setAttribute('data-mode', dark ? 'dark' : 'light');
+		root.setAttribute('data-pattern', chosen.pattern);
+		root.setAttribute('data-cards', chosen.cards);
 	}
 
-	chosen.theme = read('theme');
-	chosen.mode = read('mode');
+	for (var name in choices) chosen[name] = read(name);
 	apply();
 	if (system && system.addEventListener) system.addEventListener('change', apply);
 
 	document.addEventListener('DOMContentLoaded', function() {
-		['theme', 'mode'].forEach(function(name) {
-			Array.prototype.forEach.call(document.getElementsByName(name+'-choice'), function(radio) {
-				radio.checked = radio.value == chosen[name];
-				radio.addEventListener('change', function() {
-					chosen[name] = radio.value;
-					try { window.localStorage.setItem('dmi-'+name, radio.value); } catch (e) {}
-					apply();
-				});
+		var pattern = document.getElementById('pattern-choice'), cards = document.getElementById('cards-choice');
+		function radios(name) { return Array.prototype.slice.call(document.getElementsByName(name+'-choice')); }
+		function show() {
+			['theme', 'accent', 'mode'].forEach(function(name) {
+				radios(name).forEach(function(radio) { radio.checked = radio.value == chosen[name]; });
+			});
+			pattern.checked = chosen.pattern == 'on';
+			cards.checked = chosen.cards == 'on';
+		}
+		['theme', 'accent', 'mode'].forEach(function(name) {
+			radios(name).forEach(function(radio) {
+				radio.addEventListener('change', function() { choose(name, radio.value); });
 			});
 		});
+		pattern.addEventListener('change', function() { choose('pattern', pattern.checked ? 'on' : 'off'); });
+		cards.addEventListener('change', function() {
+			choose('cards', cards.checked ? 'on' : 'off');
+			document.dispatchEvent(new Event('dmi-cards'));
+		});
+
+		//two different elements, and never the mix already showing
+		document.getElementById('surprise').addEventListener('click', function() {
+			function pick(not) {
+				var rest = elements.filter(function(e) { return not.indexOf(e) == -1; });
+				return rest[Math.floor(Math.random() * rest.length)];
+			}
+			var main = pick([chosen.theme]);
+			choose('theme', main);
+			choose('accent', pick([main, chosen.accent]));
+			show();
+		});
+		show();
 	});
 })();

@@ -725,7 +725,7 @@ MNation.nationUnitRefs = function(hsh) {
 MNation.renderOverlay = function(o) {
 	//template
 	var h=''
-	h+='<div class="nation overlay-contents"> ';
+	h+='<div class="nation overlay-contents"'+(o.eracode ? DMI.CardTheme.nation(o) : '')+'> ';
 
 	//header
 	h+='	<div class="overlay-header" title="nation id: '+o.id+'"> ';

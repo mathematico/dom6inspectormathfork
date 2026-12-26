@@ -82,6 +82,7 @@ $.fn.attachRefMouseEvents = function() {
 			
 			//render in the spare floating overlay
 			var $fchild = $('#floating-overlay-child').empty().append(PM.renderPane(ref)).stop(true,true).show();
+			DMI.CardTheme.paint($fchild);
 			
 			//position alongside this overlay (below > right > left)
 			var pos0 =  $pane.offset();
@@ -163,6 +164,7 @@ PM.openPane = function(ref, position) {
 	
 	//create dom element
 	var $p = $('<div class="overlay popup">'+html+'</div>').css('zIndex', ++maxZIndex);
+	DMI.CardTheme.paint($p);
 	
 	//explicit position
 	if (position) {
