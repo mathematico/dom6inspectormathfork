@@ -972,7 +972,7 @@ NationPage.renderPicker = function(era) {
 					+'</span><span class="nv-tilepaths">'+nationPaths(o)+'</span></button>';
 			}).join('')+'</div>';
 	}
-	return '<div class="nv-head"><h1>Choose a nation</h1><p class="nv-facts">Icons show the highest level in each path that at least 20% of some recruitable commander have, counting random paths.</p></div>'+h;
+	return '<div class="nv-head"><h1>Choose a nation</h1></div>'+h;
 }
 
 
