@@ -101,6 +101,9 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		if (lastScrollPos)
 			$(this.domsel+' div.slick-viewport').scrollTop(lastScrollPos);
 
+		fitRows();
+		applyColumns();
+
 		//slap
 		this.grid.resizeCanvas();
 
@@ -111,7 +114,13 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		checkGlobalClearFilters();
 	}
 
+	//columns left out on a narrow screen (the card has them)
+	var LESS = { unit:['sorttype', 'rcostsort', 'sacredsort'], item:['boosterssort'], spell:['type', 'fatiguecost'], site:['rarirt', 'scalesheader'] };
+	var NARROW_WIDTHS = { name:135, nation:70, goldcost:46, listed_mpath:112, constlevel:62, type:56, research:80, mpath:70, gemcost:48, level:44, minpaysort:58, eramask:40 };
+	var fittedTo = 'wide'; //the narrow layout sets its widths again for every window size
 	var baseColumns = columns.slice(), extraColumns = [], baseWidth = null, extraWidth = 0;
+
+	columns.forEach(function(c){ c.wideWidth = c.width; }); //the grid stretches them, also on a phone
 
 	//swap the columns shown (keeps the id column, if on). does nothing if already right
 	this.setColumns = function(wanted) {
@@ -125,6 +134,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	}
 	//as wide as its columns want, but the added ones don't push it off the window
 	function fitTable() {
+		if (DMI.isNarrow()) return; //full width, see mobile.css
 		var $table = $(that.domsel+' .grid-container');
 		if (baseWidth === null) baseWidth = parseInt($table[0].style.width) || $table.width();
 		var room = $(window).width() - (parseInt($table.css('left')) || 0) - 60; //the settings button is in the corner
@@ -133,8 +143,22 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	function applyColumns() {
 		var current = that.grid.getColumns(), ids = current.filter(function(c){ return c.id == 'id'; });
 		var extra = extraColumns.filter(function(e){ return !baseColumns.some(function(b){ return b.field == e.field; }); });
-		var next = ids.concat(baseColumns.filter(function(c){ return c.id != 'id'; }), extra), key = function(c){ return c.id; };
-		if (current.map(key).join() == next.map(key).join()) return;
+		var less = [];
+		if (DMI.isNarrow()) {
+			less = LESS[domname] || [];
+			extra = extra.slice(0, 2);
+			if (extra.length) less = less.concat('nation');
+		}
+		var next = ids.concat(baseColumns.filter(function(c){ return c.id != 'id' && less.indexOf(c.id) == -1; }), extra), key = function(c){ return c.id; };
+		var size = DMI.isNarrow() ? $(window).width() : 'wide';
+		if (size == fittedTo && current.map(key).join() == next.map(key).join()) return;
+		if (size == 'wide' && fittedTo != 'wide') next.forEach(function(c){ if (c.wideWidth) c.width = c.wideWidth; });
+		fittedTo = size;
+
+		if (DMI.isNarrow()) next = next.map(function(c) {
+			var w = NARROW_WIDTHS[c.id];
+			return w ? $.extend({}, c, { width:w, minWidth:c.id == 'name' ? 90 : w - 8 }) : $.extend({}, c);
+		});
 
 		extraWidth = extra.reduce(function(w, e){ return w + e.width; }, 0);
 		fitTable();
@@ -171,6 +195,21 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 	// closure scope
 	var that = this;
+
+	//taller rows on a phone, with room for a finger (heights are in mobile.css)
+	function fitRows() {
+		var height = DMI.isNarrow() ? 38 : 25;
+		if (that.grid.getOptions().rowHeight == height) return;
+		that.grid.setOptions({ rowHeight:height });
+		that.grid.invalidate();
+	}
+	//the window changed (mobile.js)
+	document.addEventListener('dmi-layout', function() {
+		if (!isVisible) return;
+		fitRows();
+		applyColumns();
+		that.grid.resizeCanvas();
+	});
 
 	var h_runsearchfilters = null;
 
@@ -250,7 +289,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		checkGlobalClearFilters();
 		that.doSearch();
 
-		$panel.find(" input[type=text]").first().focus();
+		$panel.find(" input[type=text]").first().focusForTyping();
 	});
 	$(that.domselp+" input.zero-levels-btn").click(function(e) {
 		$panel = $(this).parents('.panel');
@@ -261,7 +300,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		checkGlobalClearFilters();
 		that.doSearch();
 
-		$panel.find(" input[type=text]").first().focus();
+		$panel.find(" input[type=text]").first().focusForTyping();
 	});
 	//grid navigation
 	$(that.domselp+' input[type=text],'+that.domselp+' textarea').keydown(function(e){
@@ -352,7 +391,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		if (PaneManager.getOpenPanes(domname+' '+o.id).focusAndHighlight().length)
 			return;
 
-		if (isUserUsingMobile())
+		if (isUserUsingMobile() && !DMI.isNarrow())
 		{
 			// The viewport is less than 768 pixels wide
 		} else {

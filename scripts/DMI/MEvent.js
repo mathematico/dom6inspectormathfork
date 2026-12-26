@@ -170,9 +170,6 @@ MEvent.CGrid = Utils.Class( DMI.CGrid, function() {
 
 	//reads search boxes
 	this.getSearchArgs = function() {
-		var args = Utils.merge(this.getPropertyMatchArgs(), {
-			str: $(that.domselp+" input.search-box").val().toLowerCase().trim()
-		});
 		var args = {properties: this.getPropertyMatchArgs(),
 			str: $(that.domselp+" input.search-box").val().toLowerCase().trim(),
 		};

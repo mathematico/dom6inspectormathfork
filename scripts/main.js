@@ -173,6 +173,8 @@ DMI.initGrids = function() {
 	//wire up page selection buttons
 	//grid creation is deferred
 
+	DMI.initMobile();
+
 	var grids = {};
 	var pages = {
 		item: DMI.MItem, spell: DMI.MSpell, unit: DMI.MUnit, site: DMI.MSite, merc: DMI.MMerc,
@@ -192,8 +194,10 @@ DMI.initGrids = function() {
 			$(".page-button").prop('disabled', false).removeClass('disabled');
 			$("#"+name+"-page-button").prop('disabled', true).addClass('disabled');
 
+			DMI.onPage(name);
+
 			//focus search box
-			$("div.filters-text."+name+"view input.search-box").focus();
+			$("div.filters-text."+name+"view input.search-box").focusForTyping();
 
 			DMI.Utils.saveState();
 		});
@@ -213,6 +217,8 @@ DMI.initGrids = function() {
 
 		//open first result on enter
 		if (e.which == 13) {
+			//on a phone that is the search key: put the keyboard away
+			if (DMI.isNarrow()) { if (document.activeElement) document.activeElement.blur(); return; }
 			eachGrid(function(g){ g.detachShowingDetails(); });
 		}
 		//remove last popup on escape
@@ -228,11 +234,11 @@ DMI.initGrids = function() {
 			});
 			if (highest) {
 				$(highest).find('.overlay-pin').trigger('click');
-				$('input.search-box:visible').focus();
+				$('input.search-box:visible').focusForTyping();
 			}
 			else {
 				$('input#global-clear-filters-btn').trigger('click');
-				$('input.search-box:visible').focus();
+				$('input.search-box:visible').focusForTyping();
 			}
 		}
 		//ctrl+left/right changes tab
@@ -248,7 +254,7 @@ DMI.initGrids = function() {
 	$("#global-unpin-all-btn").click(function(e) {
 		//trigger click on every pin
 		$('input.overlay-pin:visible').trigger('click');
-		$('input.search-box:visible').focus();
+		$('input.search-box:visible').focusForTyping();
 	});
 	//show or hide unpin all button on pane changes
 	PaneManager.onUpdate( function() {

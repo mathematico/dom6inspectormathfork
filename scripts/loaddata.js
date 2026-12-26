@@ -54,6 +54,7 @@ DMI.continueLoading = function() {
 
 		g_data.status = 'Finalising Mods';
 		if (location.search.indexOf('selectmods=1') != -1) {
+			document.documentElement.classList.add('selecting-mods'); //mobile.css
 			selectMods( g_data );
 			return;
 		}

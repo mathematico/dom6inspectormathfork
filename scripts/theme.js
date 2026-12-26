@@ -8,7 +8,8 @@
 		accent: ['same'].concat(elements),
 		mode: ['auto', 'light', 'dark'],
 		pattern: ['on', 'off'],
-		cards: ['on', 'off'] //auto theme, see CardTheme.js
+		cards: ['on', 'off'], //auto theme, see CardTheme.js
+		layout: ['auto', 'desktop', 'phone']
 	};
 	var renamed = { steel: 'water', crimson: 'blood' };
 	var chosen = {};
@@ -34,23 +35,37 @@
 		root.setAttribute('data-cards', chosen.cards);
 	}
 
+	//html.narrow turns on the phone layout (mobile.css, mobile.js)
+	var small = window.matchMedia('(max-width: 900px), (pointer: coarse) and (max-height: 500px)');
+	function applyLayout() {
+		//a phone shows the desktop layout zoomed out, as if it had a wide screen
+		var viewport = document.querySelector('meta[name=viewport]'), size = chosen.layout == 'desktop' ? 'width=1100' : 'width=device-width, initial-scale=1';
+		if (viewport.content != size) viewport.content = size;
+		var narrow = chosen.layout == 'phone' || (chosen.layout == 'auto' && small.matches);
+		if (narrow == root.classList.contains('narrow')) return;
+		root.classList.toggle('narrow', narrow);
+		document.dispatchEvent(new Event('dmi-narrow'));
+	}
+
 	for (var name in choices) chosen[name] = read(name);
 	apply();
+	applyLayout();
+	if (small.addEventListener) small.addEventListener('change', applyLayout);
 	if (system && system.addEventListener) system.addEventListener('change', apply);
 
 	document.addEventListener('DOMContentLoaded', function() {
 		var pattern = document.getElementById('pattern-choice'), cards = document.getElementById('cards-choice');
 		function radios(name) { return Array.prototype.slice.call(document.getElementsByName(name+'-choice')); }
 		function show() {
-			['theme', 'accent', 'mode'].forEach(function(name) {
+			['theme', 'accent', 'mode', 'layout'].forEach(function(name) {
 				radios(name).forEach(function(radio) { radio.checked = radio.value == chosen[name]; });
 			});
 			pattern.checked = chosen.pattern == 'on';
 			cards.checked = chosen.cards == 'on';
 		}
-		['theme', 'accent', 'mode'].forEach(function(name) {
+		['theme', 'accent', 'mode', 'layout'].forEach(function(name) {
 			radios(name).forEach(function(radio) {
-				radio.addEventListener('change', function() { choose(name, radio.value); });
+				radio.addEventListener('change', function() { choose(name, radio.value); if (name == 'layout') applyLayout(); });
 			});
 		});
 		pattern.addEventListener('change', function() { choose('pattern', pattern.checked ? 'on' : 'off'); });

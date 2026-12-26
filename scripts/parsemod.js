@@ -22,6 +22,11 @@ function _str(c,a,t) {
 	modctx[t][c] = argstr(a);
 }
 
+//<red> <green> <blue>, as in the file names of images/flags
+function _color(c,a,t) {
+	modctx[t][c] = [a.n1, a.n2, a.n3].join('-');
+}
+
 function argnum(a) {
 	if (a.n1) return a.n1;
 	if (a.s) {
@@ -2424,11 +2429,11 @@ var modctx = DMI.modctx = {
 		brief: _bool,//_str,
 
 		//fx
-		color: _ignore, //<red> <green> <blue>
-		flag: _ignore, //"<imgfile>"
+		color: _color, //<red> <green> <blue>
+		flag: _str, //"<imgfile>"
 		templepic: _ignore, //Table 26 for some pic nbr values.
 		mapbackground: _ignore, // "<imgfile>"
-		secondarycolor: _ignore,
+		secondarycolor: _color,
 
 		labcost: _bool,//_num,
 		templecost: _bool,//_num,
