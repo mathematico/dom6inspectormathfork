@@ -26,10 +26,10 @@
 [data-theme=fire] { --surface: #e8641c; --deep: #6a2408; }
 [data-theme=air] { --surface: #8fb8dc; --deep: #34506e; }
 [data-theme=earth] { --surface: #a8733c; --deep: #4a2f16; }
-[data-theme=astral] { --surface: #6a58e0; --deep: #261c66; }
-[data-theme=death] { --surface: #7d8468; --deep: #2a2e24; }
+[data-theme=astral] { --surface: #5a6ee8; --deep: #1d2a70; }
+[data-theme=death] { --surface: #8a3a9c; --deep: #34103f; }
 [data-theme=nature] { --surface: #58a03c; --deep: #1f4a16; }
-[data-theme=glamour] { --surface: #d860c0; --deep: #5c1850; }
+[data-theme=glamour] { --surface: #e86cae; --deep: #661a45; }
 [data-theme] {
 	--page: color-mix(in srgb, var(--surface) 9%, #fff); --text: color-mix(in srgb, var(--deep) 45%, #0c0c0c); --muted: color-mix(in srgb, var(--deep) 50%, #585858); --side: color-mix(in srgb, var(--surface) 26%, #eee);
 	--side-low: color-mix(in srgb, var(--surface) 32%, #e6e6e6); --side-line: color-mix(in srgb, var(--surface) 45%, #c4c4c4); --card: color-mix(in srgb, var(--surface) 4%, #fff); --details: color-mix(in srgb, var(--surface) 22%, #fffdf0);
@@ -112,14 +112,14 @@
 [data-accent=water][data-mode=dark], [data-mode=dark] [data-accent=water] { --accent: #46a0b4; --rule: #2f7a8c; --link: #82c0ee; --pick: #2f7a8c; --national: #2f7a8c; --card-line: #476173; }
 [data-accent=earth] { --accent: #8a5a2b; --rule: #c9a173; --link: #6c3c12; --pick: #80522a; }
 [data-accent=earth][data-mode=dark], [data-mode=dark] [data-accent=earth] { --accent: #cf9a5c; --rule: #86592c; --link: #e6bd8c; --pick: #85562a; }
-[data-accent=astral] { --accent: #5a48c0; --rule: #a79be8; --link: #4a35b0; --pick: #5a48c0; }
-[data-accent=astral][data-mode=dark], [data-mode=dark] [data-accent=astral] { --accent: #9b8cff; --rule: #5a48c0; --link: #bdb2ff; --pick: #5a48c0; }
-[data-accent=death] { --accent: #66705a; --rule: #b3b99c; --link: #434d38; --pick: #5e6852; }
-[data-accent=death][data-mode=dark], [data-mode=dark] [data-accent=death] { --accent: #b9bf9f; --rule: #6d735a; --link: #d0d6b4; --pick: #606850; }
+[data-accent=astral] { --accent: #4357c4; --rule: #a3aeea; --link: #3243a3; --pick: #4357c4; }
+[data-accent=astral][data-mode=dark], [data-mode=dark] [data-accent=astral] { --accent: #8a9cff; --rule: #4c5fc8; --link: #b6c1ff; --pick: #4c5fc8; }
+[data-accent=death] { --accent: #7b2c8c; --rule: #cfa3d9; --link: #64207a; --pick: #7b2c8c; }
+[data-accent=death][data-mode=dark], [data-mode=dark] [data-accent=death] { --accent: #b968d0; --rule: #7d3d92; --link: #dba6ea; --pick: #7d3d92; }
 [data-accent=nature] { --accent: #3f7d2c; --rule: #a2cc8b; --link: #255c18; --pick: #3f7d2c; }
 [data-accent=nature][data-mode=dark], [data-mode=dark] [data-accent=nature] { --accent: #7cc45c; --rule: #467a30; --link: #a5dd8a; --pick: #3f7a2c; }
-[data-accent=glamour] { --accent: #b0419a; --rule: #e5a5d8; --link: #83216e; --pick: #a83b92; }
-[data-accent=glamour][data-mode=dark], [data-mode=dark] [data-accent=glamour] { --accent: #ec7fd6; --rule: #9a3b86; --link: #ffb0ec; --pick: #a0398a; }
+[data-accent=glamour] { --accent: #bd3b84; --rule: #eba6c9; --link: #8c1f5c; --pick: #b03578; }
+[data-accent=glamour][data-mode=dark], [data-mode=dark] [data-accent=glamour] { --accent: #ff8ac6; --rule: #a83f78; --link: #ffb5da; --pick: #a83f78; }
 [data-accent=blood] { --accent: #a3283a; --rule: #d59a92; --link: #83204b; --pick: #a3283a; --national: #a3283a; --card-line: #7d3a40; }
 [data-accent=blood][data-mode=dark], [data-mode=dark] [data-accent=blood] { --accent: #cb4a5b; --rule: #8f3340; --link: #f29ab0; --pick: #a3283a; --national: #a3283a; --card-line: #80404a; }
 [data-accent=holy] { --accent: #ac8400; --rule: #ffbf20; --link: #28528b; --pick: #3f74c4; --national: #6190cd; --card-line: #485562; }
@@ -190,8 +190,8 @@ body [data-theme] { color: var(--text); }
 #nation-page .nation-view[data-theme] { background: var(--page); }
 
 /* list rows with the auto theme (CardTheme.markRows): edges and lines in the colours of their two elements */
-:root { --el-fire: #c8500a; --el-air: #5b7fa8; --el-water: #2f7a8c; --el-earth: #8a5a2b; --el-astral: #5a48c0; --el-death: #66705a; --el-nature: #3f7d2c; --el-glamour: #b0419a; --el-blood: #a3283a; --el-holy: #ac8400; }
-:root[data-mode=dark] { --el-fire: #f0803a; --el-air: #9fc3e6; --el-water: #46a0b4; --el-earth: #cf9a5c; --el-astral: #9b8cff; --el-death: #b9bf9f; --el-nature: #7cc45c; --el-glamour: #ec7fd6; --el-blood: #cb4a5b; --el-holy: #b8923a; }
+:root { --el-fire: #c8500a; --el-air: #5b7fa8; --el-water: #2f7a8c; --el-earth: #8a5a2b; --el-astral: #4357c4; --el-death: #7b2c8c; --el-nature: #3f7d2c; --el-glamour: #bd3b84; --el-blood: #a3283a; --el-holy: #ac8400; }
+:root[data-mode=dark] { --el-fire: #f0803a; --el-air: #9fc3e6; --el-water: #46a0b4; --el-earth: #cf9a5c; --el-astral: #8a9cff; --el-death: #b968d0; --el-nature: #7cc45c; --el-glamour: #ff8ac6; --el-blood: #cb4a5b; --el-holy: #b8923a; }
 .el-fire { --el: var(--el-fire); } .el2-fire { --el2: var(--el-fire); }
 .el-air { --el: var(--el-air); } .el2-air { --el2: var(--el-air); }
 .el-water { --el: var(--el-water); } .el2-water { --el2: var(--el-water); }
@@ -212,3 +212,15 @@ body [data-theme] { color: var(--text); }
 }
 [data-cards=on] .slick-row[class*=el-] .slick-cell { border-bottom-color: transparent; }
 [data-cards=on] .slick-row[class*=el-] .slick-cell:first-child { padding-left: 7px; }
+
+/* the frame of an auto themed card shows its main element, the lines and links inside its second */
+.overlay[data-theme=fire] { border-color: var(--el-fire); }
+.overlay[data-theme=air] { border-color: var(--el-air); }
+.overlay[data-theme=water] { border-color: var(--el-water); }
+.overlay[data-theme=earth] { border-color: var(--el-earth); }
+.overlay[data-theme=astral] { border-color: var(--el-astral); }
+.overlay[data-theme=death] { border-color: var(--el-death); }
+.overlay[data-theme=nature] { border-color: var(--el-nature); }
+.overlay[data-theme=glamour] { border-color: var(--el-glamour); }
+.overlay[data-theme=blood] { border-color: var(--el-blood); }
+.overlay[data-theme=holy] { border-color: var(--el-holy); }
