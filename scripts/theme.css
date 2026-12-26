@@ -335,3 +335,4 @@ div.slick-cell .scaleicon { vertical-align: middle; margin: -3px 3px 0 0; }
 :root:not(.narrow) div#page-tabs button { padding-left: 4px; padding-right: 4px; margin-right: -1px; }
 /* room for the picture before it has loaded, so that rows do not jump */
 .pc-gods .nv-sprite, .pc-chosen .nv-sprite { width: 44px; min-width: 44px; height: 40px; object-fit: contain; }
+.pc-solved { margin: 6px 0; }

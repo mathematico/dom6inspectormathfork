@@ -20,6 +20,8 @@ var SCALES = [
 var WAKE = [['Awake', 0], ['Dormant', 150], ['Imprisoned', 350]];
 var CHASSIS = { 4:'Immobile', 3:'Titans', 2:'Monsters', 1:'Humans' };
 var POINTS = 450, PER_SCALE = 40, TOP = 10;
+//how often the same bless can be taken, for those that can be repeated
+var REPEATS = 5;
 
 function num(v) { return parseInt(v) || 0; }
 function esc(text) { return $('<i>').text(text).html().replace(/"/g, '&quot;'); }
@@ -146,7 +148,45 @@ function godsOf(o) {
 	});
 }
 
-PretenderPage.rules = { nation:nationRules, gods:godsOf, price:price, range:scaleRange };
+//what all chosen blesses need together
+function blessTotal(rules, design) {
+	var total = { paths:{}, points:0 };
+	$.each(rules.blesses, function(_, b) {
+		var n = design.blesses[b.id];
+		if (!n) return;
+		var needs = DMI.blessNeeds(b);
+		total.points += needs.points * n;
+		$.each(needs.paths, function(p, v){ total.paths[p] = Math.max(total.paths[p] || 0, v); });
+	});
+	return total;
+}
+
+//the cheapest levels that carry the chosen blesses on this pretender: { F:4, N:4 }, or null if it cannot.
+//goes path by path, keeping the lowest price for every number of bless points so far
+function cheapestPaths(rules, god, total) {
+	var bonus = rules.pathbless, need = total.points - rules.bless;
+	//points that a path can take away are added on both sides, so that the count never falls
+	$.each(PATHS, function(_, p){ need += Math.max(0, -num(bonus[p])); });
+	need = Math.max(0, need);
+	var best = [{ cost:0, paths:{} }];
+	$.each(PATHS, function(_, p) {
+		var base = num(god.base[p]), least = Math.max(base, num(total.paths[p])), lift = Math.max(0, -num(bonus[p])), next = [];
+		for (var points=0; points<best.length; points++) {
+			if (!best[points]) continue;
+			for (var n=least; n<=TOP; n++) {
+				var got = Math.min(need, points + lift + (n ? n - 1 + num(bonus[p]) : 0)), cost = best[points].cost + pathCost(god.unit, base, n);
+				if (next[got] && next[got].cost <= cost) continue;
+				var paths = $.extend({}, best[points].paths);
+				if (n > base) paths[p] = n;
+				next[got] = { cost:cost, paths:paths };
+			}
+		}
+		best = next;
+	});
+	return best[need] ? best[need].paths : null;
+}
+
+PretenderPage.rules = { nation:nationRules, gods:godsOf, price:price, range:scaleRange, total:blessTotal, cheapest:cheapestPaths };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -178,6 +218,41 @@ function stepper(kind, key, label, name, value, lo, hi, note) {
 		+'<span class="pc-note">'+note+'</span></div>';
 }
 
+//the design as this pretender would carry it: with the button on, everyone gets its own cheapest paths
+function designFor(view, god) {
+	if (!view.auto) return view.design;
+	var paths = cheapestPaths(view.rules, god, blessTotal(view.rules, view.design));
+	return paths && $.extend({}, view.design, { paths:paths });
+}
+function priceFor(view, god) {
+	if (god.cost === undefined) return null;
+	var d = designFor(view, god), p = price(view.rules, d || view.design, god);
+	p.levels = {};
+	$.each(PATHS, function(_, path){ p.levels[path] = level(d || view.design, god, path); });
+	if (!d) p.why.push('needs a path above '+TOP);
+	return p;
+}
+function chassisOf(god) { return clamp(god.start, 1, 4); }
+
+//after a change with the button on: the cheapest pretender again, unless one was chosen by hand
+function solve(view) {
+	if (!view.auto) return;
+	if (!blessTotal(view.rules, view.design).points) { view.auto = null; return; }
+	if (view.auto == 'all') {
+		var best = null, left = 0;
+		$.each(view.gods, function(_, g) {
+			if (view.chassis && chassisOf(g) != view.chassis) return;
+			var p = priceFor(view, g);
+			if (!p || p.why.length || best && p.left <= left) return;
+			best = g;
+			left = p.left;
+		});
+		view.design.god = best ? best.id : null;
+	}
+	var god = view.god(), d = god && designFor(view, god);
+	if (d) view.design.paths = d.paths;
+}
+
 function render(o, view) {
 	var rules = view.rules, d = view.design, god = view.god(), now = price(rules, d, god);
 	var picked = rules.blesses.filter(function(b){ return d.blesses[b.id]; });
@@ -196,7 +271,11 @@ function render(o, view) {
 	h += '<div class="pc-sum"><span class="pc-total'+(now.left < 0 ? ' pc-bad' : '')+'"><b>'+(unknown ? '?' : signed(now.left).replace('+', ''))+'</b> design points '+(god ? 'left' : 'before the pretender')+'</span>'
 		+'<span class="pc-total'+(used > now.bless ? ' pc-bad' : '')+'"><b>'+used+' / '+now.bless+'</b> bless points</span>'
 		+'<span class="pc-chosen">'+(god ? sprite(god.unit)+Utils.ref('unit '+god.unit.id, god.unit.name)+' '+button('god', '', 'Clear', 'Choose no pretender') : 'No pretender chosen')+'</span>'
+		+button('auto', '', 'Find cheapest pretender', picked.length ? 'The pretender and paths that carry these blesses for the fewest points' : 'Choose some blesses first', !picked.length, view.auto == 'all' ? 'pc-on' : '')
 		+button('reset', '', 'Start over', 'Clear this design')+'</div>';
+	if (view.auto) h += '<p class="pc-solved">'+(view.auto == 'god' ? 'Cheapest paths for your blesses on '+esc(god ? god.unit.name : 'this pretender')+'.'
+		: god ? 'Cheapest '+(view.chassis ? 'of the '+CHASSIS[view.chassis].toLowerCase() : 'pretender')+' for your blesses, with these scales, dominion and arrival. The list shows what every other one would leave.'
+		: 'No pretender can carry these blesses with these scales and this arrival.')+' Changing a path by hand turns this off.</p>';
 	var warn = (god ? now.why : []).map(function(w){ return god.unit.name+': '+w; });
 	if (unmet.length) warn.push('Not met yet: '+esc(unmet.join(', ')));
 	if (god && !god.sure) warn.push(unknown ? 'The game works out the cost of '+god.unit.name+' itself and it is not known here.' : 'The game works out the cost of '+god.unit.name+' itself. '+god.cost+' is a best guess.');
@@ -228,9 +307,9 @@ function render(o, view) {
 	//pretenders
 	var chassis = {};
 	var rows = view.gods.map(function(g) {
-		var c = clamp(g.start, 1, 4);
+		var c = chassisOf(g);
 		chassis[c] = (chassis[c] || 0) + 1;
-		return { god:g, chassis:c, price:g.cost === undefined ? null : price(rules, d, g) };
+		return { god:g, chassis:c, price:priceFor(view, g) };
 	});
 	var count = rows.length;
 	rows = rows.filter(function(r){ return (!view.chassis || r.chassis == view.chassis) && (!view.fits || r.price && r.price.left >= 0 && !r.price.why.length); });
@@ -243,13 +322,13 @@ function render(o, view) {
 		+[4, 3, 2, 1].filter(function(c){ return chassis[c]; }).map(function(c){ return button('chassis', c, CHASSIS[c]+' '+chassis[c], CHASSIS[c]+' only', false, view.chassis == c ? 'pc-on' : ''); }).join('')
 		+button('fits', '', 'Only what I can afford', 'Hide the ones this design is too expensive for', false, view.fits ? 'pc-on' : '')+'</div>';
 	h += rows.length ? '<div class="nv-scroll"><table class="nv-table pc-gods"><thead><tr><th class="pc-take"></th><th class="pic"></th><th class="name">Name</th><th class="num" title="Design points left with this pretender">Left</th><th class="num" title="Design points of the pretender itself">Cost</th><th class="num" title="Price of a path it does not have yet">New path</th>'
-		+'<th class="num" title="Starting dominion strength">Dom</th><th class="magic">Magic</th><th class="num" title="Bless points of this design">Bless</th><th class="notes">Scales</th></tr></thead><tbody>'
+		+'<th class="num" title="Starting dominion strength">Dom</th><th class="magic">'+(view.auto ? 'Cheapest paths' : 'Magic')+'</th><th class="num" title="Bless points of this design">Bless</th><th class="notes">Scales</th></tr></thead><tbody>'
 		+rows.map(function(r) {
 			var g = r.god, p = r.price, on = god == g;
 			return '<tr class="'+(on ? 'pc-picked' : '')+(!p || p.left < 0 || p.why.length ? ' pc-off' : '')+'"><td class="pc-take">'+(on ? '<b>Chosen</b>' : button('god', g.id, 'Choose', 'Choose '+esc(g.unit.name)))+'</td><td class="pic">'+sprite(g.unit)+'</td><td class="name">'+Utils.ref('unit '+g.unit.id, g.unit.name)
 				+(p && p.why.length ? '<span class="nv-why">'+p.why.join(', ')+'</span>' : '')+'</td><td class="num"><b>'+(p ? signed(p.left).replace('+', '') : '?')+'</b></td><td class="num"'+(g.discount ? ' title="'+g.discount+' cheaper for this nation"' : '')+'>'
-				+(p ? (g.discount ? '<b>'+(g.cost - g.discount)+'</b>' : g.cost)+(g.sure ? '' : '?') : '?')+'</td><td class="num">'+num(g.unit.pathcost)+'</td><td class="num">'+g.start+'</td><td class="magic">'+pathText(g.base)
-				+'</td><td class="num">'+blessPoints(rules, d, g)+'</td><td class="notes">'+limits(g.unit)+'</td></tr>';
+				+(p ? (g.discount ? '<b>'+(g.cost - g.discount)+'</b>' : g.cost)+(g.sure ? '' : '?') : '?')+'</td><td class="num">'+num(g.unit.pathcost)+'</td><td class="num">'+g.start+'</td><td class="magic">'+pathText(p && view.auto ? p.levels : g.base)
+				+'</td><td class="num">'+(p ? p.bless : blessPoints(rules, d, g))+'</td><td class="notes">'+limits(g.unit)+'</td></tr>';
 		}).join('')+'</tbody></table></div>' : '<p class="nv-note">Nothing fits. Lower the magic, dominion or scales, or let the pretender arrive later.</p>';
 
 	//blesses
@@ -265,7 +344,7 @@ function render(o, view) {
 	h += list.length ? '<div class="nv-scroll"><table class="nv-table pc-blesses"><thead><tr><th class="pc-take"></th><th class="magic">Needs</th><th class="num">Points</th><th class="name">Bless</th><th>Effect</th></tr></thead><tbody>'+list.map(function(r) {
 		var b = r.bless, scales = $.map(r.needs.scales, function(v, key){ return v ? '<span class="nv-path">'+scaleName(key, v)+'</span>' : ''; }).join('');
 		var take = (r.n ? button('bless', b.id+' -1', '&minus;', 'Remove '+esc(b.name))+' <b>'+r.n+'</b> ' : '')
-			+(!r.n || b.multi ? button('bless', b.id+' 1', r.n ? '+' : 'Add', 'Add '+esc(b.name)) : '');
+			+(!r.n || b.multi ? button('bless', b.id+' 1', r.n ? '+' : 'Add', r.n >= REPEATS ? 'At most '+REPEATS+' times' : 'Add '+esc(b.name), r.n >= REPEATS) : '');
 		return '<tr class="'+(r.n ? 'pc-picked' : '')+(!r.met || !r.n && !r.room ? ' pc-off' : '')+'"><td class="pc-take">'+take+'</td><td class="magic">'+pathText(r.needs.paths)+scales+'</td><td class="num">'+r.needs.points+'</td><td class="name">'+esc(b.name)
 			+(b.modded ? ' <span class="nv-count" title="Changed by the mod">mod</span>' : '')+'</td><td>'+esc(b.effect || '')+(b.incarnate ? '<span class="nv-why">Only while the pretender is in the world</span>' : '')+'</td></tr>';
 	}).join('')+'</tbody></table></div>' : '<p class="nv-note">'+(view.mine ? 'No bless chosen yet.' : 'No bless fits yet. Raise a path above 1.')+'</p>';
@@ -287,7 +366,7 @@ function limits(u) {
 var views = {};
 function viewOf(o) {
 	if (views[o.id]) return views[o.id];
-	var v = views[o.id] = { rules:nationRules(o), gods:godsOf(o), chassis:null, fits:false, open:false, mine:false };
+	var v = views[o.id] = { auto:null, rules:nationRules(o), gods:godsOf(o), chassis:null, fits:false, open:false, mine:false };
 	v.design = newDesign(v.rules);
 	v.god = function(){ return v.gods.filter(function(g){ return g.id === v.design.god; })[0] || null; };
 	return v;
@@ -303,19 +382,20 @@ function tidy(v) {
 }
 
 var ACTIONS = {
-	path: function(v, p, by) { v.design.paths[p] = clamp(level(v.design, v.god(), p) + num(by), 0, TOP); },
+	path: function(v, p, by) { v.auto = null; v.design.paths[p] = clamp(level(v.design, v.god(), p) + num(by), 0, TOP); },
 	dominion: function(v, _, by) { v.design.dominion = clamp(dominion(v.design, v.god()) + num(by), 1, TOP); },
 	scale: function(v, key, by) { v.design.scales[key] += num(by); },
 	wake: function(v, i) { v.design.wake = num(i); },
-	god: function(v, id) { v.design.god = id ? num(id) : null; tidy(v); },
-	reset: function(v) { v.design = newDesign(v.rules); },
+	god: function(v, id) { v.design.god = id ? num(id) : null; if (v.auto) v.auto = id ? 'god' : null; tidy(v); },
+	auto: function(v) { v.auto = v.auto == 'all' ? null : 'all'; },
+	reset: function(v) { v.auto = null; v.design = newDesign(v.rules); },
 	chassis: function(v, c) { v.chassis = c || null; },
 	fits: function(v) { v.fits = !v.fits; },
 	open: function(v) { v.open = !v.open; v.mine = false; },
 	mine: function(v) { v.mine = !v.mine; v.open = false; },
 	bless: function(v, id, by) {
 		var d = v.design, god = v.god();
-		d.blesses[id] = Math.max(0, (d.blesses[id] || 0) + num(by));
+		d.blesses[id] = clamp((d.blesses[id] || 0) + num(by), 0, REPEATS);
 		if (by < 0) return;
 		var needs = DMI.blessNeeds(modctx.blessdata.filter(function(b){ return b.id == id; })[0]);
 		$.each(needs.paths, function(p, n){ if (level(d, god, p) < n) d.paths[p] = Math.min(TOP, n); });
@@ -370,6 +450,7 @@ PretenderPage.CGrid = Utils.Class(function() {
 		var o = nation(), key = $(this).attr('data-do'), arg = $(this).attr('data-arg'), args = arg.split(' ');
 		if (!o) return;
 		ACTIONS[key](viewOf(o), args[0], args[1]);
+		solve(viewOf(o));
 		//the same row stays under the pointer, the same button keeps the focus
 		var same = function(){ return $view.find('.pc-btn').filter(function(){ return $(this).attr('data-do') == key && $(this).attr('data-arg') == arg; }).first(); };
 		var top = $view.scrollTop(), at = $(this).offset().top;
