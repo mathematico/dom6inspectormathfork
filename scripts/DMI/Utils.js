@@ -24,16 +24,29 @@ Utils.wikiLink = function(name, subname, cssclass) {
 
 	name = (name || '').replace(/ /g, '_');
 
-	var url = "http://dom3.servegame.com/wiki/"+name
+	var url = "https://illwiki.com/dom6/start?do=search&q="+encodeURIComponent(name.replace(/_/g, ' '));
 	var linktext = '[wiki]';
 	var cssclass = cssclass ? ' class="'+cssclass+'"' : '';
-	var title = "..wiki/"+name;
+	var title = "search the Illwiki for this";
 
 	return '<a href="'+url+'" title="'+title+'"'+cssclass+'>'+linktext+'</a>';
 }
 //strips non basic-alphanumeric chars (including spaces)
 Utils.descrFilename = function(name) {
 	return name.replace(/[^a-zA-Z1-9]/g,'')+'.txt';
+}
+
+//true if every word typed appears in the text, in any order. ignores accents and apostrophes
+Utils.plainText = function(s) {
+	return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'\u2018\u2019"\u201c\u201d]/g, '');
+}
+Utils.matchesText = function(text, search) {
+	text = Utils.plainText(text);
+	var words = Utils.plainText(search).split(/\s+/);
+	for (var i=0; i<words.length; i++) {
+		if (text.indexOf(words[i]) == -1) return false;
+	}
+	return true;
 }
 
 //display error on page
@@ -254,6 +267,15 @@ Utils.cutDisplayOrder = function(aliases, formats, arr) {
 	return keyorder;
 }
 
+//display name of an entry in attribute_keys.csv, without its {mod command} suffix
+Utils.attributeName = function(id) {
+	var key = DMI.modctx.attribute_keys_lookup[id];
+	var name = key ? $.trim(key.name.replace(/{(.*?)}|<|>/g, "")) : '';
+	if (!name || name == 'Unknown Attribute')
+		return 'Unknown Attribute (' + id + ')';
+	return name;
+}
+
 Utils.renderDetailsRows = function(o, displayorder, aliases, formats, cssClass) {
 	if (!cssClass) cssClass = '';
 	var h='';
@@ -328,14 +350,59 @@ Utils.renderDetailsFlags = function(o, flagorder, aliases, formats, cssClass) {
 	return h;
 }
 
-Utils.renderStrangeDetailsRows = function(o, ignorekeys, aliases, cssClass) {
-	var displayorder = [];
+//names for properties a page has no entry of its own for
+//Utils.sharedLabels: units and items share most properties, so each can use the other's names
+Utils.sharedLabels = [];
+//mod commands no page has a name for: [name, value formatter]
+function yes() { return 'yes'; }
+Utils.extraLabels = {
+	springshape:	['shape in spring', function(v){ return Utils.unitRef(v); }],
+	summershape:	['shape in summer', function(v){ return Utils.unitRef(v); }],
+	autumnshape:	['shape in autumn', function(v){ return Utils.unitRef(v); }],
+	wintershape:	['shape in winter', function(v){ return Utils.unitRef(v); }],
+	domshape:		['shape in own dominion', function(v){ return Utils.unitRef(v); }],
+	notdomshape:	['shape outside own dominion', function(v){ return Utils.unitRef(v); }],
+	springimmortal:	['immortal in spring', yes],
+	notsacred:		['not sacred', yes],
+	onlyatsite:		['only castable at', function(v){ return Utils.siteRef(v); }],
+	onlymnr:		['only castable by', function(v){ return Utils.unitRef(v); }],
+	notmnr:			['not castable by', function(v){ return Utils.unitRef(v); }],
+	farsumcom:		['summons commander', function(v){ return Utils.unitRef(v); }],
+	reqspellsinger:	['needs a spell singer', yes],
+	reqplant:		['needs a plant caster', yes],
+	nocastmindless:	['not castable by mindless', yes],
+	portent:		['announcement'],
+	wallunit:		['wall defender', function(v){ return Utils.unitRef(v); }],
+	wallcom:		['wall commander', function(v){ return Utils.unitRef(v); }],
+	uwwallcom:		['underwater wall commander', function(v){ return Utils.unitRef(v); }],
+	wallmult:		['wall defenders'],
+	nat:			['nation', function(v){ return Utils.nationRef(v); }],
+	prot:			['protection']
+};
+//plumbing that means nothing to a reader
+var hiddenStrangeKeys = { 'false':1, skip:1, xspr1:1, xspr2:1, humanoid:1, mountedhumanoid:1, itemdrawsize:1, strikesound:1, dt_normal:1 };
+
+Utils.renderStrangeDetailsRows = function(o, ignorekeys, aliases, cssClass, useShared) {
+	var named = [], strange = [], names = {}, formats = {};
 	//populate lineorder (ensures no property is missed)
 	for (var k in o) {
-		if (!ignorekeys[k] && !aliases[k])
-			displayorder.push(k);
+		if (ignorekeys[k] || aliases[k] || hiddenStrangeKeys[k]) continue;
+
+		if (Utils.extraLabels[k]) {
+			names[k] = Utils.extraLabels[k][0];
+			if (Utils.extraLabels[k][1]) formats[k] = Utils.extraLabels[k][1];
+		}
+		for (var i=0; useShared && !names[k] && i<Utils.sharedLabels.length; i++) {
+			var shared = Utils.sharedLabels[i];
+			if (shared.aliases[k] && shared.aliases[k].charAt(0) != '#') {
+				names[k] = shared.aliases[k];
+				if (shared.formats[k]) formats[k] = shared.formats[k];
+			}
+		}
+		(names[k] ? named : strange).push(k);
 	}
-	return Utils.renderDetailsRows(o, displayorder, aliases, {}, cssClass)
+	return Utils.renderDetailsRows(o, named, names, formats, cssClass.replace('strange', ''))
+		+ Utils.renderDetailsRows(o, strange, aliases, {}, cssClass);
 }
 
 Utils.renderModded = function(o) {
@@ -575,9 +642,14 @@ function serializeState(ignoreMods) {
 		for (var i=0, m; m=DMI.loaded_mod_files[i]; i++)
 			args.push( 'mod='+m );
 
-		for (var i=0, m; m=DMI.loaded_local_mod_files[i]; i++)
-			args.push( 'localmod='+m );
+		//a bundled mod is named by embmod, which is what loads it when the link is opened
+		var bundled = window.__EMB_SELECT_MOD;
+		for (var i=0, m; m=DMI.loaded_local_mod_files[i]; i++) {
+			if (m != bundled+'.dm') args.push( 'localmod='+m );
+		}
+		if (bundled) args.push( 'embmod='+encodeURIComponent(bundled) );
 	}
+	if (DMI.Options['Load events']) args.push('loadEvents=1');
 
 	if (s= $('div.page').filter(':visible').attr('id'))
 		args.push( 'page='+ (s.replace('-page','')) );
@@ -586,9 +658,23 @@ function serializeState(ignoreMods) {
 		args.push( 'panes='+s );
 
 	for (var k in g_controlState)
-		args.push( k+'='+g_controlState[k] );
+		if (k != 'loadEvents') args.push( k+'='+g_controlState[k] );
 
 	return '?'+args.join('&');
+}
+
+//reload with some options changed ({name: value}, null removes) keeping page, search and filters
+Utils.reloadWith = function(changes) {
+	var args = serializeState().substr(1).split('&');
+	args = args.filter(function(a){ return a && !(a.split('=')[0] in changes); });
+	for (var k in changes) {
+		if (changes[k] !== null) args.push(k+'='+encodeURIComponent(changes[k]));
+	}
+	if (window.__EMB_Q) { //standalone page carries its options in the hash
+		window.location.hash = '#?'+args.join('&');
+		window.location.reload();
+	}
+	else window.location.href = window.location.pathname+'?'+args.join('&');
 }
 
 var g_controlState = {};
@@ -612,6 +698,13 @@ function deSerializeState(qs) {
 					//set element value
 					if (tag == 'INPUT' && $el.attr('type') == 'checkbox')
 						$el.prop('checked', v);
+					else if (tag == 'SELECT' && /^id/.test(v)) {
+						$el.val(String(v).substr(2));
+						if (!$el.val()) { //not in this mod
+							$el.val('any nation');
+							continue;
+						}
+					}
 					else if (tag == 'SELECT')
 						$el.prop('selectedIndex', v );
 					else
@@ -654,6 +747,10 @@ $.fn.saveState = function() {
 			//ignore default option
 			if (tag =='SELECT' && $el.find('option.default').val() == val)
 				val = null;
+
+			//the list of nations depends on the mod, so a position in it means nothing elsewhere
+			else if (key == 'nation')
+				val = (!val || val == 'any nation') ? null : 'id'+val;
 
 			else if (tag =='SELECT')
 				val = $el.prop('selectedIndex');

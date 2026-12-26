@@ -25,6 +25,18 @@ DMI.isFirefoxBrowser = function()
 };
 
 
+//a missing sprite leaves a gap instead of a broken image. if only the attack sprite is missing, keep the first
+document.addEventListener('load', function(e) {
+	if (e.target.tagName == 'IMG') e.target.lastGoodSrc = e.target.src;
+}, true);
+document.addEventListener('error', function(e) {
+	var img = e.target;
+	if (img.tagName != 'IMG' || !/(images\/(sprites|items)|mods)\//.test(img.src)) return;
+	if (img.lastGoodSrc && img.lastGoodSrc != img.src) img.src = img.lastGoodSrc;
+	else img.style.display = 'none';
+}, true);
+
+
 //called from loaddata.js once all data is loaded
 DMI.initGrids = function() {
 	if (!DMI.Options['Custom js'])
@@ -56,14 +68,7 @@ DMI.initGrids = function() {
 				$("div.static-overlay-container").css({width:'375px'})
 			}
 
-			if (itemgrid) itemgrid.showIds(1);
-			if (spellgrid) spellgrid.showIds(1);
-			if (unitgrid) unitgrid.showIds(1);
-			if (wpngrid) wpngrid.showIds(1);
-			if (armorgrid) armorgrid.showIds(1);
-			if (sitegrid) sitegrid.showIds(1);
-			if (mercgrid) mercgrid.showIds(1);
-			if (eventgrid) eventgrid.showIds(1);
+			eachGrid(function(g){ g.showIds(1); });
 
 			DMI.Options['Show ids'] = 1;
 			PaneManager.option_drag_anywhere = 0;
@@ -79,14 +84,7 @@ DMI.initGrids = function() {
 				$("div.static-overlay-container").css({width:'343px'})
 			}
 
-			if (itemgrid) itemgrid.showIds(0);
-			if (spellgrid) spellgrid.showIds(0);
-			if (unitgrid) unitgrid.showIds(0);
-			if (wpngrid) wpngrid.showIds(0);
-			if (armorgrid) armorgrid.showIds(0);
-			if (sitegrid) sitegrid.showIds(0);
-			if (mercgrid) mercgrid.showIds(0);
-			if (eventgrid) eventgrid.showIds(0);
+			eachGrid(function(g){ g.showIds(0); });
 
 			DMI.Options['Show ids'] = 0;
 			PaneManager.option_drag_anywhere = 1;
@@ -179,206 +177,39 @@ DMI.initGrids = function() {
 	//wire up page selection buttons
 	//grid creation is deferred
 
-	var itemgrid = null;
-	$("#item-page-button").click(function(e){
+	var grids = {};
+	var pages = {
+		item: DMI.MItem, spell: DMI.MSpell, unit: DMI.MUnit, site: DMI.MSite, merc: DMI.MMerc,
+		event: DMI.MEvent, wpn: DMI.MWpn, armor: DMI.MArmor, nation: DMI.NationPage
+	};
+	function eachGrid(fn) {
+		for (var k in grids) fn(grids[k]);
+	}
+	$.each(pages, function(name, page) {
+		$("#"+name+"-page-button").click(function(e){
+			for (var k in grids) if (k != name) grids[k].hide();
 
-		//if (itemgrid) itemgrid.hide();
-		if (sitegrid) sitegrid.hide();
-		if (spellgrid) spellgrid.hide();
-		if (unitgrid) unitgrid.hide();
-		if (wpngrid) wpngrid.hide();
-		if (armorgrid) armorgrid.hide();
-		if (mercgrid) mercgrid.hide();
-		if (eventgrid) eventgrid.hide();
+			if (!grids[name])
+				grids[name] = new page.CGrid();
 
-		if (!itemgrid)
-			itemgrid = new DMI.MItem.CGrid();
+			grids[name].show();
+			$(".page-button").prop('disabled', false).removeClass('disabled');
+			$("#"+name+"-page-button").prop('disabled', true).addClass('disabled');
 
-		itemgrid.show();
-		$(".page-button").prop('disabled', false).removeClass('disabled');
-		$("#item-page-button").prop('disabled', true).addClass('disabled');
+			//focus search box
+			$("div.filters-text."+name+"view input.search-box").focus();
 
-		//focus search box
-		$("div.filters-text.itemview input.search-box").focus();
-
-		DMI.Utils.saveState();
+			DMI.Utils.saveState();
+		});
 	});
 
-	var sitegrid = null;
-	$("#site-page-button").click(function(e){
-
-//		if (sitegrid) sitegrid.hide();
-		if (itemgrid) itemgrid.hide();
-		if (spellgrid) spellgrid.hide();
-		if (unitgrid) unitgrid.hide();
-		if (wpngrid) wpngrid.hide();
-		if (armorgrid) armorgrid.hide();
-		if (mercgrid) mercgrid.hide();
-		if (eventgrid) eventgrid.hide();
-
-		if (!sitegrid)
-			sitegrid = new DMI.MSite.CGrid();
-
-		sitegrid.show();
-		$(".page-button").prop('disabled', false).removeClass('disabled');
-		$("#site-page-button").prop('disabled', true).addClass('disabled');
-
-		//focus search box
-		$("div.filters-text.siteview input.search-box").focus();
-
-		DMI.Utils.saveState();
-	});
-
-	var mercgrid = null;
-	$("#merc-page-button").click(function(e){
-
-		if (sitegrid) sitegrid.hide();
-		if (itemgrid) itemgrid.hide();
-		if (spellgrid) spellgrid.hide();
-		if (unitgrid) unitgrid.hide();
-		if (wpngrid) wpngrid.hide();
-		if (armorgrid) armorgrid.hide();
-		if (mercgrid) mercgrid.hide();
-		if (eventgrid) eventgrid.hide();
-
-		if (!mercgrid)
-			mercgrid = new DMI.MMerc.CGrid();
-
-		mercgrid.show();
-		$(".page-button").prop('disabled', false).removeClass('disabled');
-		$("#merc-page-button").prop('disabled', true).addClass('disabled');
-
-		//focus search box
-		$("div.filters-text.mercview input.search-box").focus();
-
-		DMI.Utils.saveState();
-	});
-
-	var eventgrid = null;
-	$("#event-page-button").click(function(e){
-
-		if (sitegrid) sitegrid.hide();
-		if (itemgrid) itemgrid.hide();
-		if (spellgrid) spellgrid.hide();
-		if (unitgrid) unitgrid.hide();
-		if (wpngrid) wpngrid.hide();
-		if (armorgrid) armorgrid.hide();
-		if (mercgrid) mercgrid.hide();
-		if (eventgrid) eventgrid.hide();
-
-		if (!eventgrid)
-			eventgrid = new DMI.MEvent.CGrid();
-
-		eventgrid.show();
-		$(".page-button").prop('disabled', false).removeClass('disabled');
-		$("#event-page-button").prop('disabled', true).addClass('disabled');
-
-		//focus search box
-		$("div.filters-text.eventview input.search-box").focus();
-
-		DMI.Utils.saveState();
-	});
-
-	var spellgrid = null;
-	$("#spell-page-button").click(function(e){
-
-		if (itemgrid) itemgrid.hide();
-		if (sitegrid) sitegrid.hide();
-		//if (spellgrid) spellgrid.hide();
-		if (unitgrid) unitgrid.hide();
-		if (wpngrid) wpngrid.hide();
-		if (armorgrid) armorgrid.hide();
-		if (mercgrid) mercgrid.hide();
-		if (eventgrid) eventgrid.hide();
-
-		if (!spellgrid)
-			spellgrid = new DMI.MSpell.CGrid();
-
-		spellgrid.show();
-		$(".page-button").prop('disabled', false).removeClass('disabled');
-		$("#spell-page-button").prop('disabled', true).addClass('disabled');
-
-		//focus search box
-		$("div.filters-text.spellview input.search-box").focus();
-
-		DMI.Utils.saveState();
-	});
-
-	var unitgrid = null;
-	$("#unit-page-button").click(function(e){
-
-		if (spellgrid) spellgrid.hide();
-		if (sitegrid) sitegrid.hide();
-		if (itemgrid) itemgrid.hide();
-		//if (unitgrid) unitgrid.hide();
-		if (wpngrid) wpngrid.hide();
-		if (armorgrid) armorgrid.hide();
-		if (mercgrid) mercgrid.hide();
-		if (eventgrid) eventgrid.hide();
-
-		if (!unitgrid)
-			unitgrid = new DMI.MUnit.CGrid();
-
-		unitgrid.show();
-		$(".page-button").prop('disabled', false).removeClass('disabled');
-		$("#unit-page-button").prop('disabled', true).addClass('disabled');
-
-		//focus search box
-		$("div.filters-text.unitview input.search-box").focus();
-
-		DMI.Utils.saveState();
-	});
-
-
-	var wpngrid = null;
-	$("#wpn-page-button").click(function(e){
-
-		if (spellgrid) spellgrid.hide();
-		if (sitegrid) sitegrid.hide();
-		if (itemgrid) itemgrid.hide();
-		if (unitgrid) unitgrid.hide();
-		//if (wpngrid) wpngrid.hide();
-		if (armorgrid) armorgrid.hide();
-		if (mercgrid) mercgrid.hide();
-		if (eventgrid) eventgrid.hide();
-
-		if (!wpngrid)
-			wpngrid = new DMI.MWpn.CGrid();
-
-		wpngrid.show();
-		$(".page-button").prop('disabled', false).removeClass('disabled');
-		$("#wpn-page-button").prop('disabled', true).addClass('disabled');
-
-		//focus search box
-		$("div.filters-text.wpnview input.search-box").focus();
-
-		DMI.Utils.saveState();
-	});
-
-
-	var armorgrid = null;
-	$("#armor-page-button").click(function(e){
-
-		if (spellgrid) spellgrid.hide();
-		if (sitegrid) sitegrid.hide();
-		if (itemgrid) itemgrid.hide();
-		if (unitgrid) unitgrid.hide();
-		if (wpngrid) wpngrid.hide();
-		//if (armorgrid) armorgrid.hide();
-		if (mercgrid) mercgrid.hide();
-		if (eventgrid) eventgrid.hide();
-
-		if (!armorgrid)
-			armorgrid = new DMI.MArmor.CGrid();
-
-		armorgrid.show();
-		$(".page-button").prop('disabled', false).removeClass('disabled');
-		$("#armor-page-button").prop('disabled', true).addClass('disabled');
-
-		//focus search box
-		$("div.filters-text.armorview input.search-box").focus();
-
-		DMI.Utils.saveState();
+	//any nation card can open that nation's overview
+	$(document).on('click', 'a.nation-overview-link', function() {
+		$(this).closest('div.overlay.popup').find('.overlay-pin').trigger('click');
+		PaneManager.closePopups();
+		$('#nation').val(String($(this).data('nation'))).trigger('change');
+		$('#nation').saveState();
+		$('#nation-page-button').trigger('click');
 	});
 
 	DMI.onKeyDown = function(e){
@@ -386,14 +217,7 @@ DMI.initGrids = function() {
 
 		//open first result on enter
 		if (e.which == 13) {
-			if (spellgrid) spellgrid.detachShowingDetails();
-			if (itemgrid) itemgrid.detachShowingDetails();
-			if (unitgrid) unitgrid.detachShowingDetails();
-			if (sitegrid) sitegrid.detachShowingDetails();
-			if (wpngrid) wpngrid.detachShowingDetails();
-			if (armorgrid) armorgrid.detachShowingDetails();
-			if (mercgrid) mercgrid.detachShowingDetails();
-			if (eventgrid) eventgrid.detachShowingDetails();
+			eachGrid(function(g){ g.detachShowingDetails(); });
 		}
 		//remove last popup on escape
 		//or clear filters if all closed
@@ -416,51 +240,10 @@ DMI.initGrids = function() {
 			}
 		}
 		//ctrl+left/right changes tab
-		else if (e.ctrlKey) {
-			if (e.which == 37) {
-				if ($("#item-page:visible").length) {
-					if ($("#armor-page-button:visible").length)
-						$("#armor-page-button").trigger('click');
-					else
-						$("#unit-page-button").trigger('click');
-				}
-				else if ($("#spell-page:visible").length)
-					$("#item-page-button").trigger('click');
-
-				else if ($("#unit-page:visible").length) {
-					$("#spell-page-button").trigger('click');
-				}
-				else if ($("#site-page:visible").length) {
-					$("#unit-page-button").trigger('click');
-				}
-				else if ($("#wpn-page:visible").length)
-					$("#site-page-button").trigger('click');
-
-				else if ($("#armor-page:visible").length)
-					$("#wpn-page-button").trigger('click');
-			}
-			else if (e.which == 39) {
-				if ($("#item-page:visible").length)
-					$("#spell-page-button").trigger('click');
-
-				else if ($("#spell-page:visible").length)
-					$("#unit-page-button").trigger('click');
-
-				else if ($("#unit-page:visible").length)
-					$("#site-page-button").trigger('click');
-
-				else if ($("#site-page:visible").length) {
-					if ($("#wpn-page-button:visible").length)
-						$("#wpn-page-button").trigger('click');
-					else
-						$("#item-page-button").trigger('click');
-				}
-				else if ($("#wpn-page:visible").length)
-					$("#armor-page-button").trigger('click');
-
-				else if ($("#armor-page:visible").length)
-					$("#item-page-button").trigger('click');
-			}
+		else if (e.ctrlKey && (e.which == 37 || e.which == 39)) {
+			var $tabs = $('.page-button:visible');
+			var next = $tabs.index($tabs.filter('.disabled')) + (e.which == 39 ? 1 : -1);
+			$tabs.eq(next % $tabs.length).trigger('click');
 		}
 	}
 	$('html').on('keydown', DMI.onKeyDown);
@@ -479,6 +262,9 @@ DMI.initGrids = function() {
 			$('#global-unpin-all-btn').hide();
 	});
 
+
+	if (DMI.modctx.loadedmods.length)
+		document.title = DMI.modctx.loadedmods.join(', ') + ' - ' + document.title;
 
 	//display shared panels (hidden while loading)
 	$("div.primary-panel").show();

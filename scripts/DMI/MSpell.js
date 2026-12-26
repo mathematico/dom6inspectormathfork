@@ -143,7 +143,7 @@ MSpell.prepareData_PostMod = function() {
 			delete o.nextspell;
 		} else if (o.nextspell) {
 			var e2;
-			if (e2 = modctx.spelllookup[o.nextspell])
+			if (e2 = modctx.spelllookup[o.nextspell] || modctx.spelllookup[$.trim(o.nextspell)])
 				o.nextspell = e2;
 			else {
 				console.log('spell "'+o.nextspell+'" not found (nextspell on spell '+o.id+')');
@@ -188,7 +188,7 @@ MSpell.prepareData_PostMod = function() {
 			}
 			o.rng_bat = effects.range_base;
 			if (effects.range_per_level && effects.range_per_level != "0") {
-				o.rng_bat = parseInt(o.rng_bat) + (parseInt(o.pathlevel1) * parseInt(effects.range_per_level));
+				o.rng_bat = parseInt(o.rng_bat) + ((parseInt(o.pathlevel1) || 0) * parseInt(effects.range_per_level));
 				o.rng_bat = o.rng_bat + "+ [" + effects.range_per_level + "/lvl]";
 			}
 			if (o.rng_bat == "0") {
@@ -727,7 +727,7 @@ MSpell.CGrid = DMI.Utils.Class( DMI.CGrid, function() {
 		}
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//magic levels
@@ -1001,7 +1001,6 @@ MSpell.renderSpellTable = function(o, original_effect) {
 				if (attr.attribute != "278" &&
 						attr.attribute != "700" &&
 						attr.attribute != "787") {
-					var specflags = modctx.attribute_keys_lookup[attr.attribute].name;
 
 					var val;
 					if (attr.attribute == '701') {
@@ -1027,6 +1026,8 @@ MSpell.renderSpellTable = function(o, original_effect) {
 						val = modctx.enchantments_lookup[attr.raw_value].name;
 					} else if (attr.attribute == '790') {
 						val = Utils.unitRef(attr.raw_value);
+					} else if (attr.attribute == '279') {
+						val = Utils.nationRef(attr.raw_value);
 					} else if (attr.attribute == '1700') {
 						val = Utils.unitRef(attr.raw_value);
 					} else if (attr.attribute == '1701') {
@@ -1035,7 +1036,7 @@ MSpell.renderSpellTable = function(o, original_effect) {
 						val = attr.raw_value;
 					}
 
-					h+= '<tr class="'+attr.attribute+'"><th>'+modctx.attribute_keys_lookup[attr.attribute].name.replace(/{(.*?)}|<|>/g, "")+':</th><td>'+val+'</td></tr>'
+					h+= '<tr class="'+attr.attribute+'"><th>'+Utils.attributeName(attr.attribute)+':</th><td>'+val+'</td></tr>'
 				}
 			}
 		}
@@ -1058,7 +1059,7 @@ MSpell.renderSpellTable = function(o, original_effect) {
 		h+=' <h4 class="hidden-block nextspell">'+o.nextspell.name+'</h4>';
 		//detect recursion
 		if (o.nextspell == o)
-			throw 'Error, spell 2nd effect as itself: '+o.id+': '+o.name;
+			console.log('spell 2nd effect is itself: '+o.id+': '+o.name);
 		else {
 			h+= MSpell.renderSpellTable(o.nextspell, original_effect || o);
 		}
@@ -1095,6 +1096,9 @@ function renderEffect(o, effects) {
 	}
 	//if its a function then run it
 	if (typeof(res) == 'function')	res = res(o, effects);
+	//no name for this value. mods use -1 for a ritual that only exists for its next spell
+	if (res && typeof(res) == 'object')
+		res = effects.raw_argument == '-1' ? 'nothing' : 'unknown ('+effects.raw_argument+')';
 	return '<tr><th width="10px">'+modctx.effects_info_lookup[effects.effect_number].name.replace(/{(.*?)}|(\(Type.*?\))|(\(\?\))/g, "").trim()+':</th><td>'+res+'</td></tr>'
 }
 

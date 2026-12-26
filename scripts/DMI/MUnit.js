@@ -745,9 +745,9 @@ MUnit.round = function (num) {
 MUnit.getWpnLen = function (o, w) {
 	if (o.weapons[w].wpnclass == 'melee') {
 		if (parseInt(o.size) > 5 && !o.weapons[w].bonus) {
-			return parseInt(o.weapons[w].len)+1;
+			return (parseInt(o.weapons[w].len) || 0)+1;
 		}
-		len = parseInt(o.weapons[w].len);
+		len = parseInt(o.weapons[w].len) || 0; //mods may leave it out
 		if (len < 0) {
 			len = 0;
 		}
@@ -781,6 +781,8 @@ MUnit.getWpnAtt = function (o, w) {
 	}
 }
 MUnit.getWpnDmg = function (o, w) {
+	//an effect such as "burn" rather than an amount of damage
+	if (isNaN(parseInt(o.weapons[w].dmg || '0'))) return o.weapons[w].dmg;
 	if (o.weapons[w].wpnclass == 'melee') {
 		if (o.weapons[w].nostr) {
 			return o.weapons[w].dmg;
@@ -936,11 +938,30 @@ MUnit.prepareData_PostSiteData = function(o) {
 				? [String(tleader), String(tleader + 1), String(tleader + 2)]
 				: null;
 			o.trinityprimary = tleader !== null ? String(tleader) : null;
-		} else {
+
+			//nations only list the primary: the other parts are pretenders of the same nations
+			var tprimary = modctx.unitlookup[tleader];
+			if (tprimary && tprimary !== o && tprimary.typechar == 'Pretender' && !o.nations) {
+				o.typechar = 'Pretender';
+				o.sorttype = MUnit.unitSortableTypes[o.typechar];
+				o.nations = tprimary.nations;
+				o.eracodes = tprimary.eracodes;
+				o.nationname = tprimary.nationname;
+				delete o.rcost;
+				delete o.rcostsort;
+				delete o.goldcost;
+			}
+		}
+		//only means something for a pretender a nation can actually pick
+		if (o.typechar != 'Pretender' || !(parseInt(o.triplegod) > 0)) {
 			o.trinity = '';
 			o.trinitysort = 0;
 			o.trinityparts = null;
 			o.trinityprimary = null;
+		}
+		if (o.typechar == 'Pretender') {
+			o.pathcostsort = parseInt(o.pathcost) || 0;
+			o.startdomsort = parseInt(o.startdom) || 1;
 		}
 
 		//show magic paths on grid for commanders only
@@ -1024,14 +1045,14 @@ MUnit.prepareForRender = function(o) {
 		
 		//set unmounted sprite
 		if (o.sprite.unmountedspr1) {
-			o.sprite.unmountedspr1 = 'mods/' + o.sprite.unmountedspr1.replace('.tga', '.png').replace(/^.\//, '');
+			o.sprite.unmountedurl1 = 'mods/' + o.sprite.unmountedspr1.replace('.tga', '.png').replace(/^.\//, '');
 		    if (o.sprite.unmountedspr2) {
-		    	o.sprite.unmountedspr2 = 'mods/' + o.sprite.unmountedspr2.replace('.tga', '.png').replace(/^.\//, '');
+		    	o.sprite.unmountedurl2 = 'mods/' + o.sprite.unmountedspr2.replace('.tga', '.png').replace(/^.\//, '');
 		    }
 		} else {
 			if (o.unmountedspr) {
-				o.sprite.unmountedspr1 = 'images/sprites/' + Utils.paddedNum(o.sprite.unitid,4)+'_rider_1.png';
-				o.sprite.unmountedspr2 = 'images/sprites/' + Utils.paddedNum(o.sprite.unitid,4)+'_rider_2.png';
+				o.sprite.unmountedurl1 = 'images/sprites/' + Utils.paddedNum(o.sprite.unitid,4)+'_rider_1.png';
+				o.sprite.unmountedurl2 = 'images/sprites/' + Utils.paddedNum(o.sprite.unitid,4)+'_rider_2.png';
 			}
 		}
 		
@@ -1415,10 +1436,10 @@ MUnit.prepareForRender = function(o) {
  function formatType(_,__,v,___,o){ return o.typechar; }
  function formatHoly(_,__,v,___,o){  return (v ?  Format.AbilityIcon('holy', 'sacred')  :  '') + (o.holycost ? 'x2':''); }
  function formatTrinity(_,__,v,___,o){
-	if (!o.triplegod || !(parseInt(o.triplegod) > 0)) return '';
-	var different = o.triple3mon && parseInt(o.triple3mon) > 0;
+	if (!o.trinity) return '';
+	var different = !!o.trinityparts;
 	var tip = 'trinity pretender: three chassis share one pretender slot';
-	tip += different ? ' (each a different monster: ids ' + o.id + '–' + (parseInt(o.id) + 2) + ')'
+	tip += different ? ' (each a different monster: ids ' + o.trinityparts.join(', ') + ')'
 	                 : ' (three copies of this chassis)';
 	var rule = DMI.MUnit.trinityRule ? DMI.MUnit.trinityRule(o.triplegod) : '';
 	if (rule) tip += ' — path split: ' + rule;
@@ -1432,7 +1453,6 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		{ id: "name",     width: 100, name: "Unit Name", field: "name", sortable: true },
 		{ id: "nation",   width: 60, name: "Nation", field: "nationname", sortable: true },
 		{ id: "sorttype",     width: 80, name: "Type", field: "sorttype", sortable: true, formatter: formatType },
-		{ id: "trinity",     width: 34, name: "Trin", field: "trinitysort", sortable: true, cssClass: "numeric", formatter: formatTrinity },
 		{ id: "goldcost",     width: 32, name: "Gold", field: "goldcost", sortable: true, cssClass: "numeric", formatter: formatGold },
 //		{ id: "gcom",     width: 32, name: "gcom", field: "gcom", sortable: true, cssClass: "numeric", formatter: formatGold },
 //		{ id: "diff",     width: 32, name: "diff", field: "diffsort", sortable: true, cssClass: "numeric", formatter: formatGold },
@@ -1441,15 +1461,32 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		{ id: "listed_mpath",     width: 120, name: "Magic", field: "listed_mpath", sortable: true, formatter: DMI.GridFormat.OrderedPaths }
 	];
 
-	this.superClass.call(this, 'unit', modctx.unitdata, columns); //superconstructor
+	//pretenders cost design points, not gold and resources
+	var pretenderColumns = columns.slice(0, 3).concat([
+		{ id: "trinity",     width: 34, name: "Trin", toolTip: "trinity: one pretender in three parts", field: "trinitysort", sortable: true, cssClass: "numeric", formatter: formatTrinity },
+		{ id: "pathcost",    width: 36, name: "Path", toolTip: "design points per new magic path", field: "pathcostsort", sortable: true, cssClass: "numeric", formatter: formatGold },
+		{ id: "startdom",    width: 32, name: "Dom", toolTip: "starting dominion", field: "startdomsort", sortable: true, cssClass: "numeric", formatter: formatGold }
+	], columns.filter(function(c){ return c.id == 'listed_mpath'; }));
+
+	this.superClass.call(this, 'unit', modctx.unitdata, columns.slice()); //superconstructor
 
 	//closure scope
 	var that = this;
 
 	//replace text with holy icon (synchronous call won't work in chrome)
-	setTimeout(function(){
+	function showHolyIcon() {
 		$(that.domsel+" div.slick-header-column[id*=sacred] span.slick-column-name").replaceWith(Format.AbilityIcon('holy'));
-	},50);
+	}
+	setTimeout(showHolyIcon, 50);
+
+	//trinity filter and pretender columns only appear while pretenders are selected
+	function checkPretenderView() {
+		var on = $(that.domselp+" select.typechar").val() == 'Pretender';
+		$(that.domselp+" label.pretender-only").toggle(on);
+		if (!on) $(that.domselp+" input.trinity").filter(':checked').prop('checked', false).saveState();
+		that.setColumns(on ? pretenderColumns : columns);
+		showHolyIcon();
+	}
 
 	//selecting a nation
 	$(that.domselp+" select.nation").bind('change', function(e) {
@@ -1478,9 +1515,11 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 
 	//reads search boxes
 	this.getSearchArgs = function(domsel) {
+		checkPretenderView();
 		var args = {properties: this.getPropertyMatchArgs(),
 			str: $(that.domselp+" input.search-box").val().toLowerCase().trim(),
 			nation: $(that.domselp+" select.nation").val(),
+			trinity: $(that.domselp+" input.trinity:checked").val(),
 			types: Utils.splitToLookup( $(that.domselp+" select.typechar").val(), ','),
 			generic: $(that.domselp+" input.generic:checked").val(),
 			national: $(that.domselp+" input.national:checked").val()
@@ -1509,11 +1548,15 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//type
 		if (args.types && !args.types[o.typechar])
+			return false;
+
+		//trinity pretenders only
+		if (args.trinity && !o.trinity)
 			return false;
 
 		//national (national units only)
@@ -1747,8 +1790,8 @@ var displayorder = Utils.cutDisplayOrder(aliases, formats,
 	'hp',	'hit points',
 	'size', 'size', function(v,o) {
 		if (o.mountmnr) {
-			mount = modctx.unitlookup[o.mountmnr];
-			return o.size + '(' + mount.size + ')';
+			var mount = modctx.unitlookup[o.mountmnr];
+			if (mount) return o.size + '(' + mount.size + ')';
 		}
 		return o.size;
 	},
@@ -2542,7 +2585,10 @@ var modderkeys = Utils.cutDisplayOrder(aliases, formats,
 	'montag',	'#montag',
 	'montagweight',	'#montagweight'
 ]);
+Utils.sharedLabels.push({ aliases:aliases, formats:formats });
+
 var ignorekeys = {
+	pathcostsort:1, startdomsort:1,
 	modded:1,
 	leaderbonus:1,	// part of leader
 	mountgoldcost:1,	// part of goldcost
@@ -2674,9 +2720,9 @@ MUnit.renderOverlay = function(o, isPopup) {
 		h+='	<p class="firstline" style="margin-bottom:2px"><b>Trinity</b> — one pretender in 3 parts: ' +
 			tparts.join(', ') + '</p>';
 		var tinfo = [];
-		if (o.triplegodmag) {
+		if (parseInt(o.triplegodmag) > 0) {
 			var tmag = parseInt(o.triplegodmag);
-			tinfo.push('apart: −' + tmag + ' magic when alone, −' + (tmag - 1) + ' with two together');
+			tinfo.push('apart: −' + tmag + ' magic when alone' + (tmag > 1 ? ', −' + (tmag - 1) + ' with two together' : ''));
 		}
 		if (o.unify) tinfo.push('can unify (calls the other parts to it)');
 		if (tinfo.length) h+='	<p style="margin:0 0 2px 0">' + tinfo.join(' · ') + '</p>';
@@ -2700,7 +2746,7 @@ MUnit.renderOverlay = function(o, isPopup) {
 
 	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle attack sprite" src="'+o.sprite.url1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.url1+'\') != -1) {this.src = \''+o.sprite.url2+'\';} else { this.src = \''+o.sprite.url1+'\';}"/>';
 	if (o.unmountedspr) {
-	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle rider sprite" src="'+o.sprite.unmountedspr1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.unmountedspr1+'\') != -1) {this.src = \''+o.sprite.unmountedspr2+'\';} else { this.src = \''+o.sprite.unmountedspr1+'\';}"/>';
+	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle rider sprite" src="'+o.sprite.unmountedurl1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.unmountedurl1+'\') != -1) {this.src = \''+o.sprite.unmountedurl2+'\';} else { this.src = \''+o.sprite.unmountedurl1+'\';}"/>';
 	}	
 
 
@@ -2708,9 +2754,9 @@ MUnit.renderOverlay = function(o, isPopup) {
 	for (var i=0; i<o.weapons.length; i++)
 		tags.push(Utils.wpnRef(o.weapons[i].id));
 	if (tags.length > 0)
-	h+='		<table class="overlay-table"><tr style="background: #c7b7a5;"><td>Weapon</td><td>Len</td><td>Att</td><td>Dmg</td></tr>';
+	h+='		<table class="overlay-table"><tr class="row-head"><td>Weapon</td><td>Len</td><td>Att</td><td>Dmg</td></tr>';
 	for (var w=0; w<tags.length; w++)
-		h+='<tr style="background: #e5e0cc;"><td>'+tags[w]+'</td><td>'+MUnit.getWpnLen(o,w)+'</td><td>'+MUnit.getWpnAtt(o,w)+'</td><td>'+MUnit.getWpnDmg(o,w)+'</td></tr>';
+		h+='<tr class="row-plain"><td>'+tags[w]+'</td><td>'+MUnit.getWpnLen(o,w)+'</td><td>'+MUnit.getWpnAtt(o,w)+'</td><td>'+MUnit.getWpnDmg(o,w)+'</td></tr>';
 
 	h+=' 		</table> ';
 
@@ -2718,15 +2764,15 @@ MUnit.renderOverlay = function(o, isPopup) {
 	for (var i=0; i<o.armor.length; i++)
 		tags.push(Utils.armorRef(o.armor[i].id));
 	if (tags.length > 0)
-	h+='		<table class="overlay-table"><tr style="background: #c7b7a5;"><td>Armor</td><td>Prt</td><td>Def</td><td>Par</td><td>Enc</td></tr>';
+	h+='		<table class="overlay-table"><tr class="row-head"><td>Armor</td><td>Prt</td><td>Def</td><td>Par</td><td>Enc</td></tr>';
 	for (var a=0; a<tags.length; a++)
-		h+='<tr style="background: #e5e0cc;"><td>'+tags[a]+'</td><td>'+MUnit.getArmorProt(o,a)+'</td><td>'+o.armor[a].def+'</td><td>'+MUnit.getArmorParry(o,a)+'</td><td>'+o.armor[a].enc+'</td></tr>';
+		h+='<tr class="row-plain"><td>'+tags[a]+'</td><td>'+MUnit.getArmorProt(o,a)+'</td><td>'+(o.armor[a].def || '0')+'</td><td>'+MUnit.getArmorParry(o,a)+'</td><td>'+(o.armor[a].enc || '0')+'</td></tr>';
 
 	h+=' 		</table> ';
 
 	h+='		<table class="overlay-table" style="margin-top:0px"> ';
 	h+= 			Utils.renderDetailsRows(o, displayorder_other, aliases, formats);
-	h+= 			Utils.renderStrangeDetailsRows(o, ignorekeys, aliases, 'strange');
+	h+= 			Utils.renderStrangeDetailsRows(o, ignorekeys, aliases, 'strange', true);
 	h+=' 		</table> ';
 
 	var flagrows =		Utils.renderDetailsFlags(o, flagorder, aliases, formats);

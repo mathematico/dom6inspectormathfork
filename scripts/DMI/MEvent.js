@@ -18,8 +18,8 @@ MEvent.initEvent = function(o) {
 	o.description = "";
 };
 
-MEvent.prepareData_PreMod = function() {
-	for (var oi=0, o;  o= modctx.eventdata[oi];  oi++) {
+//spread the requirements and effects columns over properties of their own
+MEvent.readColumns = function(o) {
 		if (o.requirements) {
 			var reqs = o.requirements.split('|');
 			for (var reqnum=0, req; req = reqs[reqnum];  reqnum++) {
@@ -64,7 +64,9 @@ MEvent.prepareData_PreMod = function() {
 				}
 			}
 		}
-	}
+}
+MEvent.prepareData_PreMod = function() {
+	for (var oi=0, o;  o= modctx.eventdata[oi];  oi++) MEvent.readColumns(o);
 }
 
 MEvent.prepareData_PostMod = function() {
@@ -184,7 +186,7 @@ MEvent.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//properties
@@ -256,7 +258,7 @@ MEvent.formatNewSite = function(v,o) {
 		ret = Utils.siteRef(sitename[1]);
 		break;
 	default:
-		return Utils.siteRef(parseInt(v));
+		return Utils.siteRef( refId(v, "site") );
 	}
 	return ret;
 }
@@ -325,7 +327,12 @@ MEvent.formatGainaff = function(v,o) {
 		if (ench) {
 			return ench.name;
 		}
-		return "Undefined (" + v + ")";
+		//an enchantment a mod added goes by the name of the spell that casts it
+		for (var i=0, s; s= modctx.spelldata[i]; i++) {
+			var effect = parseInt(s.effect_number);
+			if (effect >= 81 && effect <= 86 && s.damage == v) return s.name;
+		}
+		return 'enchantment #'+v;
 	}
 	MEvent.formatYesNo = function(v,o) {
 		switch(parseInt(v)) {
@@ -355,17 +362,23 @@ MEvent.gainaffArr = function(v,o) {
 		return MEvent.formatGainaff( v, o );
 	}
 }
+//mods may name a monster or site instead of giving its number
+function refId(v, type) {
+	if (/^\s*-?\d+\s*$/.test(v)) return parseInt(v);
+	var o = modctx[type+'lookup'][$.trim(String(v).toLowerCase())];
+	return o ? o.id : v;
+}
 MEvent.monsterArr = function(v,o,str) {
 	if (v.push) {
 		//create array of refs
 		var tokens = [];
 		for (var i=0, uid; uid= v[i];  i++)
-			tokens.push( Utils.unitRef( parseInt(uid) ) + (str ? str : ''));
+			tokens.push( Utils.unitRef( refId(uid, "unit") ) + (str ? str : ''));
 
 		//comma separated & one per line
 		return tokens.join(', <br />');
 	} else {
-		return Utils.unitRef(parseInt(v)) + (str ? str : '');
+		return Utils.unitRef( refId(v, "unit") ) + (str ? str : '');
 	}
 }
 MEvent.nationArr = function(v,o) {
@@ -512,7 +525,7 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_humanoidres',	'humanoid researcher', function(v){ return ' '; },
 	'req_dominion',	'dominion',
 	'req_maxdominion',	'max dominion',
-	'req_domowner',	'dominion owner',
+	'req_domowner',	'dominion owner', Utils.nationRef,
 	'req_land',	'land or sea', {'0': 'sea', '1': 'land'},
 	'req_coast',	'coastal', {'0': 'cannot be coast', '1': 'must be coast'},
 	'req_mountain', 'mountain', {'0': 'cannot be mountain', '1': 'must be mountain'},
@@ -981,6 +994,22 @@ var ignorekeys = {
 	name:1,descr:1,
 	searchable:1, renderOverlay:1, matchProperty:1
 };
+
+//{conditions, effects}: lists of [key, label, value as html]
+MEvent.describe = function(o) {
+	function list(keys) {
+		var found = [];
+		$.each(keys, function(_, k) {
+			var v = o[k];
+			if (!v) return;
+			if (typeof(formats[k]) == 'function') v = formats[k](v, o);
+			else if (formats[k] && formats[k][v]) v = formats[k][v];
+			if (v || v === 0) found.push([k, aliases[k] || k, $.isArray(v) ? v.join(', ') : String(v)]);
+		});
+		return found;
+	}
+	return { conditions:list(requirementkeys), effects:list(effectkeys) };
+}
 
 MEvent.renderOverlay = function(o) {
 	//template

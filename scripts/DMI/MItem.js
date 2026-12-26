@@ -97,20 +97,29 @@ MItem.prepareData_PostMod = function() {
 
 		//sprite
 		if (o.copyspr) {
-			o.sprite = 'images/items/item'+o.copyspr.id+'.png';
+			//the copied item may itself have a modded sprite
+			var from = o.copyspr.id ? o.copyspr : (modctx.itemlookup[o.copyspr] || { id:o.copyspr });
+			if (from.spr && from !== o)
+				o.sprite = 'mods/' + from.spr.replace('.tga', '.png').replace(/^.\//, '');
+			else
+				o.sprite = 'images/items/item'+(from.spriteid || from.id)+'.png';
 		} else if (o.spr) {
 			o.sprite = 'mods/' + o.spr.replace('.tga', '.png').replace(/^.\//, '');
 		} else {
-			o.sprite = 'images/items/item'+o.id+'.png';
+			o.sprite = 'images/items/item'+(o.spriteid || o.id)+'.png';
 		}
 
+		//#weapon 0 and #armor 0 mean none
+		if (o.weapon == '0') delete o.weapon;
+		if (o.armor == '0') delete o.armor;
+
 		//combine linked armor stats
+		if (o.armor && !modctx.armorlookup[o.armor]) {
+			console.log( 'armor "'+o.armor+'" not found (item '+o.id+')');
+			delete o.armor;
+		}
 		if (o.armor) {
 			var a = modctx.armorlookup[o.armor];
-			if (!a) {
-				console.log( 'armor "'+o.armor+'" not found (item '+o.id+')');
-				continue;
-			}
 			//backlink on armor
 			a.used_by.push( Utils.itemRef(o.id) + '(item)' );
 			o.armor = a;
@@ -317,7 +326,7 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 			return false;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//magic levels
@@ -792,6 +801,20 @@ var displayorder2 = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'lesserhorrorattackchance', 'attack by lesser horrors', Format.Percent,
 	'falsesupplies', 'false supplies',
 	'dreamenhancer', 'dream enhancer', Format.Signed,
+	'elementgems',	'elemental gems per month',
+	'homesick',	'homesickness',	Format.Percent,
+	'sleepaura',	'sleep aura',
+	'battlesumwarm',	'summons in battle (warm lands)',	Utils.unitRef,
+	'battlesum1d2',	'summons 1d2 in battle',	Utils.unitRef,
+	'battlesum1d3',	'summons 1d3 in battle',	Utils.unitRef,
+	'batstartsum1d6',	'summons 1d6 at battle start',	Utils.unitRef,
+	'meleeguardian',	'summons a guardian in melee',	Utils.unitRef,
+	'roundeffect',	'area effect each round',
+	'roundeffectarea',	'squares affected each round',
+	'domestrbonus',	'dome strength bonus',
+	'extrabodyguards',	'extra bodyguards',
+	'corpsehealer',	'corpse stitcher',
+	'loseeye',	'costs eyes',
 	'eatforyouth', 'eat for youth', function(v,o){
 		return '-' + v +' years';
 	}
@@ -876,6 +899,10 @@ var flagorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'blur', 'blur',
 	'heavy', 'heavy',
 	'unseen', 'unseen',
+	'pairedartifact',	'paired artifact',
+	'autobless',	'auto bless',
+	'unique',	'unique',
+	'flagstomount',	'special abilities affect mount too',
 	
 	'champprize', 'Arena championship prize'
 ]);
@@ -886,10 +913,13 @@ var hiddenkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 ]);
 var modderkeys = Utils.cutDisplayOrder(aliases, formats,
 [
-	'copyspr',	'copyspr', function(v,o){ return v && v.id!=o.id && v.id; },
+	'copyspr',	'copyspr', function(v,o){ return (v && v.id!=o.id && v.id) || v; },
 	'notes',	'notes'
 ]);
+DMI.Utils.sharedLabels.push({ aliases:aliases, formats:formats });
+
 var ignorekeys = {
+	spriteid:1,
 	modded:1,
 	mpath:1, boosterssort:1,
 	type:1,
@@ -902,6 +932,7 @@ var ignorekeys = {
 	eracodes:1,
 
 	gemcost:1,
+	itemcost1:1, itemcost2:1,
 	wpnclass:1,
 	alch:1,
 	protb:1,
@@ -950,7 +981,7 @@ MItem.renderOverlay = function(o) {
 	h+='	<div class="overlay-header" title="item id:'+o.id+'"> ';
 	h+='		<div class="item-image"><img style="float:right; clear:right; vertical-align:top; margin-right:25px" src="'+o.sprite+'";}"/>&nbsp;</div>';
 	h+='		<div class="h2replace">'+o.name+'</div> ';
-	h+='		<p>'+formatItemType[o.type]+' '+formatItemCon[o.constlevel]+'</p>';
+	h+='		<p>'+(formatItemType[o.type] || '')+' '+(formatItemCon[o.constlevel] || '')+'</p>';
 
 	//mid
 	h+='	</div>';
@@ -969,7 +1000,7 @@ MItem.renderOverlay = function(o) {
 	h+= 			Utils.renderDetailsRows(o, displayorder2, aliases, formats);
 	h+= 			Utils.renderDetailsRows(o, modderkeys, aliases, formats, 'modding-row');
 	h+= 			Utils.renderDetailsFlags(o, flagorder, aliases, formats);
-	h+= 			Utils.renderStrangeDetailsRows(o, ignorekeys, aliases, 'strange');
+	h+= 			Utils.renderStrangeDetailsRows(o, ignorekeys, aliases, 'strange', true);
 
 	//modded
 	if (o.modded) {

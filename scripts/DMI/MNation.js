@@ -96,7 +96,99 @@ MNation.prepareData_PreMod = function() {
 	}
 }
 
+//mod commands that name a kind of fort or terrain: [list it belongs to, what to call it]
+var recruitLists = {
+	forestfortrec: ['forestrec', 'Forest fort'],		forestfortcom: ['forestcom', 'Forest fort'],
+	mountainfortrec: ['mountainrec', 'Mountain fort'],	mountainfortcom: ['mountaincom', 'Mountain fort'],
+	swampfortrec: ['swamprec', 'Swamp fort'],			swampfortcom: ['swampcom', 'Swamp fort'],
+	wastefortrec: ['wasterec', 'Waste fort'],			wastefortcom: ['wastecom', 'Waste fort'],
+	cavefortrec: ['caverec', 'Cave fort'],				cavefortcom: ['cavecom', 'Cave fort'],
+	driprec: ['caverec', 'Drip cave'],					dripcom: ['cavecom', 'Drip cave'],
+	dripfortrec: ['caverec', 'Drip cave fort'],			dripfortcom: ['cavecom', 'Drip cave fort'],
+	coastfortrec: ['coastrec', 'Coastal fort'],			coastfortcom: ['coastcom', 'Coastal fort'],
+	plainrec: ['plainsrec', 'Plains'],					plaincom: ['plainscom', 'Plains'],
+	plainfortrec: ['plainsrec', 'Plains fort'],			plainfortcom: ['plainscom', 'Plains fort'],
+	farmrec: ['plainsrec', 'Farmland'],					farmcom: ['plainscom', 'Farmland'],
+	farmfortrec: ['plainsrec', 'Farmland fort'],		farmfortcom: ['plainscom', 'Farmland fort'],
+	searec: ['uwunit', 'Sea'],							seacom: ['uwcom', 'Sea'],
+	deeprec: ['uwunit', 'Deep sea'],					deepcom: ['uwcom', 'Deep sea'],
+	kelprec: ['uwunit', 'Kelp forest'],					kelpcom: ['uwcom', 'Kelp forest'],
+	foreignfortrec: ['units', 'Fort outside capital'],	foreignfortcom: ['commanders', 'Fort outside capital'],
+	hero7: ['heroes'], hero8: ['heroes'], hero9: ['heroes'], hero10: ['heroes'],
+	multihero3: ['multiheroes'], multihero4: ['multiheroes'], multihero5: ['multiheroes'], multihero6: ['multiheroes'], multihero7: ['multiheroes']
+};
+//adds a unit to one of the nation's lists, remembering the exact place for the overview
+MNation.addRecruit = function(o, list, ref, place) {
+	var u = modctx.unitlookup[ref];
+	if (place && u) {
+		o.recruitplaces = o.recruitplaces || {};
+		var key = list+' '+Math.floor(u.id);
+		//also in the general list: no single exact place
+		if (Utils.inArray(ref, o[list]) && !o.recruitplaces[key]) return;
+		(o.recruitplaces[key] = o.recruitplaces[key] || []).push(place);
+	}
+	o[list].push(ref);
+}
+
+//pretenders by home realm {realm: [ids]}, counting the ones mods add or move
+var godsByRealm = null;
+function indexRealms() {
+	var base = {};
+	$.each(modctx.realms, function(_, r){ base[r.monster_number] = 1; });
+	godsByRealm = {};
+	$.each(modctx.unitdata, function(_, u) {
+		//a few base game units have a realm but are not offered as pretenders
+		if (!u.modded && !base[u.id]) return;
+		$.each(u.realms || [], function(_, realm) {
+			var k = parseInt(realm);
+			(godsByRealm[k] = godsByRealm[k] || []).push(String(Math.floor(u.id)));
+		});
+	});
+}
+
+//who a nation can pick: gods of its home realms, minus removed ones, plus those named for the nation
+function pretendersOf(o) {
+	function ids(refs) { //mods can use names
+		return $.map(refs || [], function(ref) {
+			var u = modctx.unitlookup[ref];
+			return u ? String(Math.floor(u.id)) : null;
+		});
+	}
+	function fromTable(table) {
+		return $.map(o.cleargods || o.clearednation ? [] : table, function(row) {
+			return parseInt(row.nation_number) == o.id ? row.monster_number : null;
+		});
+	}
+	function without(list, gone) {
+		return list.filter(function(id){ return gone.indexOf(id) == -1; });
+	}
+	var gone = fromTable(modctx.unpretender_types_by_nation);
+	var modgone = ids(o.delgod);
+
+	var gods = [];
+	$.each(o.homerealm || [], function(_, realm){ gods = gods.concat(godsByRealm[parseInt(realm)] || []); });
+	gods = without(without(gods, gone), modgone);
+
+	var noundead = o.noundeadgods || (!o.clearednation && modctx.attributes_by_nation.some(function(a) {
+		return a.attribute == '361' && parseInt(a.nation_number) == o.id;
+	}));
+	if (noundead) gods = gods.filter(function(id){ return !parseInt(modctx.unitlookup[id].undead); });
+
+	//the game keeps its own additions even when a mod uses #delgod on them (seen with the Earth Serpent of EA R'lyeh)
+	var own = without(fromTable(modctx.pretender_types_by_nation), gone.concat('134')); //134: royal guard, not a god
+	gods = gods.concat(own, without(ids(o.addgod), modgone)).filter(function(id, i, all){ return all.indexOf(id) == i; });
+
+	//a god with two shapes, like the dragons and their human forms, is offered once: as the first of the two
+	return gods.filter(function(id) {
+		var u = modctx.unitlookup[id], other = modctx.unitlookup[u.shapechange];
+		if (!other || other === u) return true;
+		var back = modctx.unitlookup[other.shapechange], otherid = Math.floor(other.id);
+		return !(back && Math.floor(back.id) == id && otherid < id && gods.indexOf(String(otherid)) != -1);
+	});
+}
+
 MNation.prepareData_PostMod = function() {
+	indexRealms();
 	var disableold = modctx.disableoldnations;
 	if (!disableold) {
 		for (var oi=0, o;  o= modctx.nationdata[oi];  oi++) {
@@ -123,66 +215,14 @@ MNation.prepareData_PostMod = function() {
 		o.renderOverlay = MNation.renderOverlay;
 
 		o.eracode = modconstants.eracodes[o.era];
-		o.shortname = o.eracode+' '+o.name;
-		o.fullname = o.eracode+' '+o.name+' - '+o.epithet;
+		o.shortname = (o.eracode ? o.eracode+' ' : '')+o.name; //disabled nations have no era
+		o.fullname = (o.eracode ? o.eracode+' ' : '')+o.name+' - '+o.epithet;
 
-		// Get realms of nation
-		var realms = [];
-		for (var oj=0, attr; attr = modctx.attributes_by_nation[oj];  oj++) {
-			if (parseInt(attr.nation_number) == o.id) {
-				if (attr.attribute == "289") {
-					realms.push(attr.raw_value);
-				}
-			}
-		}
-		if (o.homerealm) {
-			realms = realms.concat(o.homerealm);
-		}
-
-		// get monsters in realm
-		for (var oj=0, attr; attr = modctx.realms[oj];  oj++) {
-			for (var ok=0, realm; realm = realms[ok]; ok++) {
-				if (parseInt(attr.realm) == parseInt(realm)) {
-					o.pretenders.push(attr.monster_number);
-				}
-			}
-		}
-		o.homerealm = realms;
-
-		// look for added pretenders
-		if (!o.cleargods) {
-			for (var oj=0, attr; attr = modctx.pretender_types_by_nation[oj];  oj++) {
-				if (parseInt(attr.nation_number) == o.id) {
-					if (attr.monster_number != 134) { // Why is royal guard marked as pretender?
-						o.pretenders.push(attr.monster_number);
-					}
-				}
-			}
-		}
-		if (o.addgod) {
-			o.pretenders = o.pretenders.concat(o.addgod);
-		}
-
-		// look for deleted pretenders
-		for (var oj=0, attr; attr = modctx.unpretender_types_by_nation[oj];  oj++) {
-			if (parseInt(attr.nation_number) == o.id) {
-				for (var ok=0, pret; pret = o.pretenders[ok]; ok++) {
-					if (parseInt(pret) == parseInt(attr.monster_number)) {
-						o.pretenders.splice(ok, 1);
-						ok--;
-					}
-				}
-			}
-		}
-		if (o.delgod) {
-			o.pretenders = o.pretenders.filter(function(item) {
-			    return o.delgod.indexOf(item) === -1;
-			});
-		}
+		o.pretenders = pretendersOf(o);
 
 		// look for commanders
 		for (var oj=0, attr; attr = modctx.fort_leader_types_by_nation[oj];  oj++) {
-			if (parseInt(attr.nation_number) == o.id) {
+			if (!o.clearedrec && parseInt(attr.nation_number) == o.id) {
 				o.commanders.push(attr.monster_number);
 			}
 		}
@@ -196,7 +236,7 @@ MNation.prepareData_PostMod = function() {
 
 		// look for units
 		for (var oj=0, attr; attr = modctx.fort_troop_types_by_nation[oj];  oj++) {
-			if (parseInt(attr.nation_number) == o.id) {
+			if (!o.clearedrec && parseInt(attr.nation_number) == o.id) {
 				o.units.push(attr.monster_number);
 			}
 		}
@@ -234,7 +274,12 @@ MNation.prepareData_PostMod = function() {
 
 		for (var oj=0, attr; attr = modctx.attributes_by_nation[oj];  oj++) {
 			if (parseInt(attr.nation_number) == o.id) {
-				if (attr.attribute == "52" || attr.attribute == "100" || attr.attribute == "25") {
+				if (o.clearednation) break;
+				if (attr.attribute == "690") MNation.addRecruit(o, 'mountainrec', attr.raw_value, 'Mountain fort');
+				if (attr.attribute == "691") MNation.addRecruit(o, 'mountaincom', attr.raw_value, 'Mountain fort');
+				if (attr.attribute == "692") MNation.addRecruit(o, 'forestrec', attr.raw_value, 'Forest fort');
+				if (attr.attribute == "693") MNation.addRecruit(o, 'forestcom', attr.raw_value, 'Forest fort');
+				if (!o.clearedsites && (attr.attribute == "52" || attr.attribute == "100" || attr.attribute == "25")) {
 					o.sites.push(parseInt(attr.raw_value));
 				}
 				if (attr.attribute == "631") {
@@ -338,6 +383,13 @@ MNation.prepareData_PostMod = function() {
 			}
 		}
 
+		//mods can name the exact terrain or fort. each joins the nearest general list
+		for (var key in recruitLists) {
+			var to = recruitLists[key];
+			for (var i=0, arr=o[key] || []; i<arr.length; i++)
+				MNation.addRecruit(o, to[0], arr[i], to[1]);
+		}
+
 		//associate spells
 		//national spells already listed themselves in o.spells
 		//now we need to set nation details on the spells
@@ -430,6 +482,16 @@ MNation.prepareData_PostMod = function() {
 			u.nations[o.id] = o;
 			u.eracodes = u.eracodes || {};
 			u.eracodes[o.eracode] = true;
+
+			//discounts given by a mod
+			$.each(['cheapgod20', 'cheapgod40'], function(_, key) {
+				$.each(o[key] || [], function(_, ref) {
+					var god = modctx.unitlookup[ref];
+					if (!god || Math.floor(god.id) != Math.floor(u.id)) return;
+					u[key] = u[key] || [];
+					if (u[key].indexOf(o) == -1) u[key].push(o);
+				});
+			});
 
 			for (var oj=0, attr; attr = modctx.attributes_by_nation[oj];  oj++) {
 				if (parseInt(attr.nation_number) == o.id) {
@@ -639,7 +701,7 @@ MNation.nationUnitRefs = function(hsh) {
 
 	var k;
 	for (k in hsh) {
-		refs.push( Utils.ref('nation '+hsh[k].id, hsh[k].eracode) );
+		refs.push( Utils.ref('nation '+hsh[k].id, hsh[k].eracode || hsh[k].name) );
 		longRefs.push( Utils.ref('nation '+hsh[k].id, hsh[k].shortname) );
 
 		var name = hsh[k].name;
@@ -675,6 +737,7 @@ MNation.renderOverlay = function(o) {
 	h+='	<div class="overlay-main">';
 	h+='		<div class="hidden-block">Nation #:'+o.id+'</div>';
 	h+='		<div> '+Format.Gems(o.gems)+'</div>';
+	if (o.eracode) h+='	<p style="margin:0.4em 0 0 0"><a class="nation-overview-link" data-nation="'+o.id+'">open nation overview</a></p>';
 
 	//wikilink
 	h+='		<div class="overlay-wiki-link non-content" style="clear:both;">' + Utils.wikiLink(o.epithet) + '</div>';

@@ -77,6 +77,17 @@ function argref(a) {
 function _ref(c,a,t) {
 	modctx[t][c] = argref(a);
 }
+//#copyspr and unit clones share one sprite object: take a private copy before changing it,
+//otherwise the original unit gets the new picture as well
+function ownSprite(o) {
+	return o.sprite = $.extend({}, o.sprite);
+}
+//command that may be repeated: collect every value
+function _ref_list(c,a,t) {
+	var o = modctx[t];
+	if (!$.isArray(o[c])) o[c] = [];
+	o[c].push(argref(a));
+}
 function _ref_optional(c,a,t) {
 	if (a.n1 || a.s) {
 		modctx[t][c] = a.n1 || $.trim(a.s.toLowerCase());
@@ -130,8 +141,19 @@ function validCmdContexts(cmd) {
 	return ctxs;
 }
 
+//forgets a monster that #selectmonster created for an unused id
+function dropPlaceholder(id) {
+	var o = modctx.unitplaceholders[id];
+	delete modctx.unitplaceholders[id];
+	modctx.unitdata.splice(modctx.unitdata.indexOf(o), 1);
+	for (var k in modctx.unitlookup)
+		if (modctx.unitlookup[k] === o) delete modctx.unitlookup[k];
+}
+
 //base data object
 var modctx = DMI.modctx = {
+	unitplaceholders: {},
+	unloadedevents: [],
 
 	//main mod command switch
 	processCommand: function(cmd, args, warningFn) {
@@ -199,7 +221,7 @@ var modctx = DMI.modctx = {
 
 		var o;
 		if (args.s)
-			o = modctx[tname+'lookup'][$.trim(args.s.toLowerCase())];
+			o = modctx[tname+'lookup'][args.s.toLowerCase()] || modctx[tname+'lookup'][$.trim(args.s.toLowerCase())];
 		else if (args.n1)
 			o = modctx[tname+'lookup'][args.n1];
 		else throw 'missing argument (id/name expected)';
@@ -311,11 +333,16 @@ var modctx = DMI.modctx = {
 			DMI.MItem.initItem(modctx.item);
 		},
 		selectitem: function(c,a,t,fnw){
-			if (a.n1>499 && a.n1<1000)  {
-				modctx._new(c, a,'item', fnw);
-				DMI.MItem.initItem(modctx.item);
-			} else {
+			try {
 				modctx._select(c,a,'item',fnw);
+			}
+			catch(e) {
+				//selecting an unused id creates the item
+				if (e == 'data not found' && a.n1) {
+					modctx._new(c,a,'item',fnw);
+					DMI.MItem.initItem(modctx.item);
+				}
+				else throw e;
 			}
 		},
 
@@ -362,6 +389,8 @@ var modctx = DMI.modctx = {
 				while (modctx.unitlookup[id]) id++;
 				a.n1 = id;
 			}
+			//selected before it was defined: the definition replaces the placeholder
+			if (modctx.unitplaceholders[a.n1]) dropPlaceholder(a.n1);
 			modctx._new(c,a ,'unit',fnw);
 
 			// Utils.merge( modctx.unit, {
@@ -382,7 +411,19 @@ var modctx = DMI.modctx = {
 
 			//if (a.n1<3001 || a.n1>6999) throw 'invalid id';
 		},
-		selectmonster: function(c,a,t,fnw){ modctx._select(c,a,'unit',fnw); },
+		selectmonster: function(c,a,t,fnw){
+			try {
+				modctx._select(c,a,'unit',fnw);
+			}
+			catch(e) {
+				//selecting an unused id creates the monster
+				if (e == 'data not found' && a.n1) {
+					modctx.commands.newmonster(c,a,t,fnw);
+					modctx.unitplaceholders[a.n1] = modctx.unit;
+				}
+				else throw e;
+			}
+		},
 
 		newspell: function(c,a,t,fnw) {
 			//get first unused id
@@ -474,6 +515,13 @@ var modctx = DMI.modctx = {
 		},
 
 		newevent: function(c,a,t,fnw) {
+			if (!DMI.Options['Load events']) {
+				//not in the event tables, but the nation overview lists the ones made for a nation
+				modctx._checkContextClosed(fnw);
+				modctx.unloadedevents.push( modctx.event = {} );
+				DMI.MEvent.initEvent(modctx.event);
+				return;
+			}
 			var id = modctx.eventdata.length;
 			while (modctx.eventlookup[id]) id++;
 
@@ -724,6 +772,7 @@ var modctx = DMI.modctx = {
 			var to = modctx.item;
 			for (var k in to)   if (!ignorestats[k]) delete to[k];
 			for (var k in from) if (!ignorestats[k]) to[k] = from[k];
+			to.spriteid = from.spriteid || from.id; //looks like the original unless given its own sprite
 
 			//deep copy arrays
 			to.restricted = [];
@@ -1297,6 +1346,8 @@ var modctx = DMI.modctx = {
 			to.randompaths = [];
 			for (var i=0, m; m= from.randompaths[i]; i++) to.randompaths[i] = m;
 
+			to.realms = (from.realms || []).slice();
+
 			to.startitem = [];
 			if (from.startitem) {
 				for (var i=0, m; m= from.startitem[i]; i++) to.startitem[i] = m;
@@ -1315,10 +1366,10 @@ var modctx = DMI.modctx = {
 		descr: _str,
 
 		//fx
-		spr1:	function(c,a,t){ modctx[t].sprite.spr1 = a.s; },
-		spr2:	function(c,a,t){ modctx[t].sprite.spr2 = a.s; },
-		unmountedspr1:	function(c,a,t){ modctx[t].sprite.unmountedspr1 = a.s; },
-		unmountedspr2:	function(c,a,t){ modctx[t].sprite.unmountedspr2 = a.s; },
+		spr1:	function(c,a,t){ ownSprite(modctx[t]).spr1 = a.s; },
+		spr2:	function(c,a,t){ ownSprite(modctx[t]).spr2 = a.s; },
+		unmountedspr1:	function(c,a,t){ ownSprite(modctx[t]).unmountedspr1 = a.s; },
+		unmountedspr2:	function(c,a,t){ ownSprite(modctx[t]).unmountedspr2 = a.s; },
 		speciallook: _ignore,
 
 		ap:	_num,
@@ -1699,19 +1750,8 @@ var modctx = DMI.modctx = {
 		randomspell:	_num,
 		reclimit:		_num,
 		homerealm: 		function(c,a,t){
-			var o = modctx[t];
-			if (!Utils.is(o.realms)) {
-				o.realms = [];
-			}
-			if (argnum(a) == 0)
-			{
-				// 0 clears realms
-				o.realms = []
-			}
-			else
-			{
-				modctx[t]['realms'].push(argnum(a)); 	
-			}
+			// replaces the realm, also one that came along with #copystats; 0 clears it
+			modctx[t].realms = argnum(a) == 0 ? [] : [argnum(a)];
 		},
 		
 		giftofwater:	_num,
@@ -2038,7 +2078,7 @@ var modctx = DMI.modctx = {
 		spikes: _num,
 		statbreak: _num,
 		statstorm: _num,
-		triple3mon: _ignore,
+		triple3mon: _bool,
 		truesight: _bool,
 		twistfate: _bool,
 		undisleader: _num,
@@ -2088,7 +2128,11 @@ var modctx = DMI.modctx = {
 		name: function(c,a,t) {
 			//if (modctx.spell.name) delete modctx.spelllookup[modctx.spell.name.toLowerCase()];
 			modctx.spell.name = argtrim(a);
-			modctx.spelllookup[$.trim(a.s.toLowerCase())] = modctx.spell;
+			//mods tell chained spells apart by a trailing space ("Rain" -> #nextspell "Rain "),
+			//so keep the exact name too and don't let the padded one replace the plain one
+			var exact = argstr(a).toLowerCase(), trimmed = $.trim(exact);
+			modctx.spelllookup[exact] = modctx.spell;
+			if (!modctx.spelllookup[trimmed]) modctx.spelllookup[trimmed] = modctx.spell;
 		},
 		descr: _str,
 		details: _str,
@@ -2161,7 +2205,7 @@ var modctx = DMI.modctx = {
 		damage:		_num,
 		effect:		_num,
 		fatiguecost:	_num,
-		nextspell:	_ref,
+		nextspell:	function(c,a,t){ modctx[t][c] = a.n1 || argstr(a).toLowerCase(); }, //exact name, see #name
 		nreff:		_num,
 		range:		_num,
 		precision:	_num,
@@ -2256,7 +2300,8 @@ var modctx = DMI.modctx = {
 				//~ startunittype1:1, startunitnbrs1:1,
 				//~ startunittype2:1, startunitnbrs2:1,
 				units:1,
-				commanders:1
+				commanders:1,
+				clearedrec:1
 				//~ uwunits:1,
 				//~ uwcom:1,
 				//~ heroes:1,
@@ -2273,9 +2318,11 @@ var modctx = DMI.modctx = {
 					else delete o[k];
 				}
 			}
+			o.clearedsites = o.clearednation = 1;
 		},
 		clearrec: function(c,a,t) {
 			var o = modctx.nation;
+			o.clearedrec = 1; //base game lists are added after parsing: leave these out
 			var clearstats = {
 			//CLEAR
 				units:1,
@@ -2293,12 +2340,12 @@ var modctx = DMI.modctx = {
 		},
 
 		//units
-		startcom: _ignore,//_ref,
-		startscout: _ignore,//_ref,
-		startunittype1: _ignore,//_ref,
-		startunitnbrs1: _ignore,//_ref,
-		startunittype2: _ignore,//_ref,
-		startunitnbrs2: _ignore,//_ref,
+		startcom: _bool,//_ref,
+		startscout: _bool,//_ref,
+		startunittype1: _bool,//_ref,
+		startunitnbrs1: _bool,//_ref,
+		startunittype2: _bool,//_ref,
+		startunitnbrs2: _bool,//_ref,
 
 		addrecunit: function(c,a,t){ modctx[t]['units'].push(argref(a)); },
 		addreccom: function(c,a,t){ modctx[t]['commanders'].push(argref(a)); },
@@ -2328,23 +2375,23 @@ var modctx = DMI.modctx = {
 		multihero2: function(c,a,t){ modctx[t]['multiheroes'][2] = argref(a); },
 
 		// PD commands
-		defmult1d: _ignore,
+		defmult1d: _bool,
 
-		defcom1: _ignore,//_ref,
-		defunit1: _ignore,//_ref,
-		defmult1: _ignore,//_ref,
-		defunit1b: _ignore,//_ref,
-		defmult1b: _ignore,//_ref,
-		defmult1c: _ignore,
-		defunit1c: _ignore,
-		defunit1d: _ignore,
+		defcom1: _bool,//_ref,
+		defunit1: _bool,//_ref,
+		defmult1: _bool,//_ref,
+		defunit1b: _bool,//_ref,
+		defmult1b: _bool,//_ref,
+		defmult1c: _bool,
+		defunit1c: _bool,
+		defunit1d: _bool,
 
-		defcom2: _ignore,//_ref,
-		defunit2: _ignore,//_ref,
+		defcom2: _bool,//_ref,
+		defunit2: _bool,//_ref,
 
-		defmult2: _ignore,//_ref,
-		defunit2b: _ignore,//_ref,
-		defmult2b: _ignore,//_ref,
+		defmult2: _bool,//_ref,
+		defunit2b: _bool,//_ref,
+		defmult2b: _bool,//_ref,
 
 		wallcom: _ignore,
 		guardcom: _ignore,
@@ -2356,16 +2403,16 @@ var modctx = DMI.modctx = {
 		foreignguardcom: _ignore,
 		foreignguardunit: _ignore,
 		foreignguardmult: _ignore,
-		badindpd: _ignore,
+		badindpd: _bool,
 		wallmult: _ignore,
 		wallunit: _ignore,
 
 		name: _str,
 		epithet: _str,
 		era: _num,
-		descr: _ignore,//_str,
-		summary: _ignore,//_str,
-		brief: _ignore,//_str,
+		descr: _bool,//_str,
+		summary: _bool,//_str,
+		brief: _bool,//_str,
 
 		//fx
 		color: _ignore, //<red> <green> <blue>
@@ -2374,46 +2421,46 @@ var modctx = DMI.modctx = {
 		mapbackground: _ignore, // "<imgfile>"
 		secondarycolor: _ignore,
 
-		labcost: _ignore,//_num,
-		templecost: _ignore,//_num,
+		labcost: _bool,//_num,
+		templecost: _bool,//_num,
 
-		clearsites: function(c,a,t){ modctx[t]['sites'] = [] },
+		clearsites: function(c,a,t){ modctx[t]['sites'] = []; modctx[t].clearedsites = 1; },
 		startsite:  function(c,a,t){ modctx[t]['sites'].push(argref(a)); },
 
 		uwnation: _bool,
 		bloodnation: _ignore, //Hint to AI player
-		coastnation: _ignore, //Hint to AI player
-		cavenation: _ignore, //Hint to AI player
+		coastnation: _bool, //Hint to AI player
+		cavenation: _bool, //Hint to AI player
 
-		nopreach: _ignore,//_bool, //mictlan
-		dyingdom: _ignore,//_bool, //mictlan
-		sacrificedom: _ignore,//_bool, //mictlan
+		nopreach: _bool,//_bool, //mictlan
+		dyingdom: _bool,//_bool, //mictlan
+		sacrificedom: _bool,//_bool, //mictlan
 
-		nodeathsupply: _ignore,//_bool, //Abysia
-		idealcold: _ignore,//_num,
-		castleprod: _ignore,//_num, //MA Ulm: 25
-		domkill: _ignore,//_num, //LA Ermor
-		domunrest: _ignore,//_num,
-		autoundead: _ignore,//_num, //LA Ermor
+		nodeathsupply: _bool,//_bool, //Abysia
+		idealcold: _bool,//_num,
+		castleprod: _bool,//_num, //MA Ulm: 25
+		domkill: _bool,//_num, //LA Ermor
+		domunrest: _bool,//_num,
+		autoundead: _bool,//_num, //LA Ermor
 
-		zombiereanim: _ignore,//_bool, //LA Ermor
+		zombiereanim: _bool,//_bool, //LA Ermor
 //~ Priests can reanimate ghouls, soulless and
 //~ longdead infantry and gain 15 points of undead
 //~ leadership per holy magic level.
 
-		horsereanim: _ignore,//_bool, //LA Ermor
+		horsereanim: _bool,//_bool, //LA Ermor
 //~ Priests with holy magic of level 3 or higher can
 //~ reanimate longdead horsemen. Broken Empire
 //~ Ermor has this attribute.
-		wightreanim: _ignore,//_bool, //LA Ermor
+		wightreanim: _bool,//_bool, //LA Ermor
 //~ Priests with holy magic of level 4 or higher can
 //~ reanimate undead Lictors. Ashen Empire Ermor
 //~ has this attribute.
-		manikinreanim: _ignore,//_bool, //LA Pangaean
+		manikinreanim: _bool,//_bool, //LA Pangaean
 //~ Priests can reanimate carrion beasts, manikins
 //~ and other Pangaean undead.
 //~ Nbr Site Effect
-		tombwyrmreanim: _ignore,//_bool, //C'tis
+		tombwyrmreanim: _bool,//_bool, //C'tis
 //~ Priests can reanimate soulless of C'tis, longdead
 //~ of C'tis, tomb wyrms and other special C'tissian
 //~ undead. Desert Tombs C'tis has this attribute.
@@ -2430,35 +2477,35 @@ var modctx = DMI.modctx = {
 		likesterr: _ignore,
 		hatesterr: _ignore,
 		aiawake: _ignore,
-		merccost: _ignore,
+		merccost: _bool,
 		homerealm: function(c,a,t){ modctx[t]['homerealm'].push(argref(a)); },
 		likespop: _ignore,
 		fortera: _ignore,
-		fortcost: _ignore,
-		uwbuild: _ignore,
-		spreadcold: _ignore,
-		spreadheat: _ignore,
-		spreadchaos: _ignore,
-		spreadlazy: _ignore,
-		spreaddeath: _ignore,
-		golemhp: _ignore,
-		tradecoast: _ignore,
+		fortcost: _bool,
+		uwbuild: _bool,
+		spreadcold: _bool,
+		spreadheat: _bool,
+		spreadchaos: _bool,
+		spreadlazy: _bool,
+		spreaddeath: _bool,
+		golemhp: _bool,
+		tradecoast: _bool,
 		homefort: _ignore,
 		buildfort: _ignore,
-		moreorder: _ignore,
-		moreprod: _ignore,
-		moreheat: _ignore,
-		moregrowth: _ignore,
-		moreluck: _ignore,
-		moremagic: _ignore,
+		moreorder: _bool,
+		moreprod: _bool,
+		moreheat: _bool,
+		moregrowth: _bool,
+		moreluck: _bool,
+		moremagic: _bool,
 
-		godrebirth: _ignore,
+		godrebirth: _bool,
 
-		templegems: _ignore,
+		templegems: _bool,
 
 		coastunit1: function(c,a,t){ modctx[t]['coastrec'][1] = argref(a); },
 		coastunit2: function(c,a,t){ modctx[t]['coastrec'][2] = argref(a); },
-		coastunit3: function(c,a,t){ modctx[t]['coastrec'][2] = argref(a); },
+		coastunit3: function(c,a,t){ modctx[t]['coastrec'][3] = argref(a); },
 		coastcom1: function(c,a,t){ modctx[t]['coastcom'][1] = argref(a); },
 		coastcom2: function(c,a,t){ modctx[t]['coastcom'][2] = argref(a); },
 		addforeignunit: function(c,a,t){ modctx[t]['foreignunits'].push(argref(a)); },
@@ -2490,10 +2537,10 @@ var modctx = DMI.modctx = {
 		ainaturenation : _ignore,
 		aibloodnation : _ignore,
 
-		cheapgod20: _ignore,
-		cheapgod40: _ignore,
-		killcappop: _ignore,
-		guardspirit: _ignore,
+		cheapgod20: _ref_list,
+		cheapgod40: _ref_list,
+		killcappop: _bool,
+		guardspirit: _bool,
 
 		disableoldnations: _bool,
 		cleargods: _bool,
@@ -2512,102 +2559,102 @@ var modctx = DMI.modctx = {
 		bloodblessbonus: _num,
 		buildcoastfort: _num,
 		builduwfort: _num,
-		cavefortcom: _ref,
-		cavefortrec: _ref,
+		cavefortcom: _ref_list,
+		cavefortrec: _ref_list,
 		caveinc: _num,
 		cavelabcost: _num,
 		caverecpt: _num,
 		caveres: _num,
 		cavetemplecost: _num,
-		coastcom: _ref,
-		coastfortcom: _ref,
-		coastfortrec: _ref,
-		coastrec: _ref,
+		coastcom: function(c,a,t){ modctx[t]['coastcom'].push(argref(a)); },
+		coastfortcom: _ref_list,
+		coastfortrec: _ref_list,
+		coastrec: function(c,a,t){ modctx[t]['coastrec'].push(argref(a)); },
 		deathblessbonus: _num,
-		deepcom: _ref,
-		deeprec: _ref,
+		deepcom: _ref_list,
+		deeprec: _ref_list,
 		defchaos: _num,
 		defdeath: _num,
 		defdrain: _num,
 		defmisfortune: _num,
 		defsloth: _num,
-		disbless: _ref,
+		disbless: _ref_list,
 		domdeathsense: _bool,
 		domsail: _bool,
 		domwar: _num,
-		dripcom: _ref,
-		dripfortcom: _ref,
-		dripfortrec: _ref,
-		driprec: _ref,
+		dripcom: _ref_list,
+		dripfortcom: _ref_list,
+		dripfortrec: _ref_list,
+		driprec: _ref_list,
 		earthblessbonus: _num,
-		farmcom: _ref,
-		farmfortcom: _ref,
-		farmfortrec: _ref,
-		farmrec: _ref,
+		farmcom: _ref_list,
+		farmfortcom: _ref_list,
+		farmfortrec: _ref_list,
+		farmrec: _ref_list,
 		fireblessbonus: _num,
-		foreignfortcom: _ref,
-		foreignfortrec: _ref,
-		forestfortcom: _ref,
-		forestfortrec: _ref,
+		foreignfortcom: _ref_list,
+		foreignfortrec: _ref_list,
+		forestfortcom: _ref_list,
+		forestfortrec: _ref_list,
 		forestlabcost: _num,
 		foresttemplecost: _num,
 		fortcoldscaleres: _num,
 		fortheatscaleres: _num,
 		fortunrest: _num,
-		futuresite: _ref,
+		futuresite: _ref_list,
 		ghostreanim: _bool,
 		glamourblessbonus: _num,
 		greekreanim: _bool,
 		halfdeathinc: _bool,
 		halfdeathpop: _bool,
-		hero10: _ref,
-		hero7: _ref,
-		hero8: _ref,
-		hero9: _ref,
+		hero10: _ref_list,
+		hero7: _ref_list,
+		hero8: _ref_list,
+		hero9: _ref_list,
 		hidedom: _num,
 		homecoldscaleres: _num,
 		homeheatscaleres: _num,
 		indepflag: _str,
 		islandnation: _bool,
 		islandsite: _ref,
-		kelpcom: _ref,
-		kelprec: _ref,
+		kelpcom: _ref_list,
+		kelprec: _ref_list,
 		maxprison: _num,
 		minprison: _num,
-		mountainfortcom: _ref,
-		mountainfortrec: _ref,
+		mountainfortcom: _ref_list,
+		mountainfortrec: _ref_list,
 		mountlabcost: _num,
 		mounttemplecost: _num,
-		multihero3: _ref,
-		multihero4: _ref,
-		multihero5: _ref,
-		multihero6: _ref,
-		multihero7: _ref,
+		multihero3: _ref_list,
+		multihero4: _ref_list,
+		multihero5: _ref_list,
+		multihero6: _ref_list,
+		multihero7: _ref_list,
 		nametype: _num,
 		nationinc: _num,
 		natureblessbonus: _num,
 		noundeadgods: _bool,
-		plaincom: _ref,
-		plainfortcom: _ref,
-		plainfortrec: _ref,
-		plainrec: _ref,
+		plaincom: _ref_list,
+		plainfortcom: _ref_list,
+		plainfortrec: _ref_list,
+		plainrec: _ref_list,
 		priestreanim: _bool,
 		recallgod: _num,
 		riverstart: _bool,
-		seacom: _ref,
-		searec: _ref,
+		seacom: _ref_list,
+		searec: _ref_list,
 		seatrace: _bool,
 		startunitnbrs3: _num,
 		startunittype3: _ref,
 		supayareanim: _bool,
-		swampfortcom: _ref,
-		swampfortrec: _ref,
+		swampfortcom: _ref_list,
+		swampfortrec: _ref_list,
 		swamplabcost: _num,
 		swamptemplecost: _num,
 		syncretism: _num,
 		templeholypoints: _num,
 		undeadreanim: _bool,
-		uwcom: _ref,
+		uwcom: function(c,a,t){ modctx[t]['uwcom'].push(argref(a)); },
 		uwdefcom1: _ref,
 		uwdefcom2: _ref,
 		uwdefmult1: _num,
@@ -2622,14 +2669,14 @@ var modctx = DMI.modctx = {
 		uwdefunit1d: _ref,
 		uwdefunit2: _ref,
 		uwdefunit2b: _ref,
-		uwrec: _ref,
+		uwrec: function(c,a,t){ modctx[t]['uwunit'].push(argref(a)); },
 		uwwallcom: _ref,
 		uwwallmult: _num,
 		uwwallunit: _ref,
 		viewallbat: _bool,
 		viewallprov: _bool,
-		wastefortcom: _ref,
-		wastefortrec: _ref,
+		wastefortcom: _ref_list,
+		wastefortrec: _ref_list,
 		wastelabcost: _num,
 		wastetemplecost: _num,
 		waterblessbonus: _num,
@@ -2728,17 +2775,17 @@ var modctx = DMI.modctx = {
 		fort: _num,
 		fortpart: _ignore,
 		scry: _num,
-		firerange: function(c,a,t){ modctx[t]['rit'] += 'F'; modctx[t]['ritrng'] = argnum(a); },
-		airrange: function(c,a,t){ modctx[t]['rit'] += 'A'; modctx[t]['ritrng'] = argnum(a); },
-		waterrange: function(c,a,t){ modctx[t]['rit'] += 'W'; modctx[t]['ritrng'] = argnum(a); },
-		earthrange: function(c,a,t){ modctx[t]['rit'] += 'E'; modctx[t]['ritrng'] = argnum(a); },
-		astralrange: function(c,a,t){ modctx[t]['rit'] += 'S'; modctx[t]['ritrng'] = argnum(a); },
-		deathrange: function(c,a,t){ modctx[t]['rit'] += 'D'; modctx[t]['ritrng'] = argnum(a); },
-		naturerange: function(c,a,t){ modctx[t]['rit'] += 'N'; modctx[t]['ritrng'] = argnum(a); },
-		bloodrange: function(c,a,t){ modctx[t]['rit'] += 'B'; modctx[t]['ritrng'] = argnum(a); },
-		elementrange: function(c,a,t){ modctx[t]['rit'] += 'FAWE'; modctx[t]['ritrng'] = argnum(a); },
-		sorceryrange: function(c,a,t){ modctx[t]['rit'] += 'SDNB'; modctx[t]['ritrng'] = argnum(a); },
-		allrange: function(c,a,t){ modctx[t]['rit'] += 'FAWESDNB'; modctx[t]['ritrng'] = argnum(a); },
+		firerange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'F'; modctx[t]['ritrng'] = argnum(a); },
+		airrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'A'; modctx[t]['ritrng'] = argnum(a); },
+		waterrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'W'; modctx[t]['ritrng'] = argnum(a); },
+		earthrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'E'; modctx[t]['ritrng'] = argnum(a); },
+		astralrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'S'; modctx[t]['ritrng'] = argnum(a); },
+		deathrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'D'; modctx[t]['ritrng'] = argnum(a); },
+		naturerange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'N'; modctx[t]['ritrng'] = argnum(a); },
+		bloodrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'B'; modctx[t]['ritrng'] = argnum(a); },
+		elementrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'FAWE'; modctx[t]['ritrng'] = argnum(a); },
+		sorceryrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'SDNB'; modctx[t]['ritrng'] = argnum(a); },
+		allrange: function(c,a,t){ modctx[t]['rit'] = (modctx[t]['rit'] || '') + 'FAWESDNB'; modctx[t]['ritrng'] = argnum(a); },
 		xp: function(c,a,t){ modctx[t]['exp'] = argnum(a); },
 		adventureruin: function(c,a,t){ modctx[t]['adventure'] = argnum(a); },
 		cluster: _ignore,
@@ -3024,7 +3071,7 @@ var modctx = DMI.modctx = {
 
 		// Effects
 		nation: _num, //lookup
-		msg:	function(c,a,t){ modctx[t]['description'] = argref(a); if (!modctx[t]['name']) modctx[t]['name'] = argref(a).substr(0,25); },
+		msg:	function(c,a,t){ modctx[t]['description'] = argstr(a); if (!modctx[t]['name']) modctx[t]['name'] = String(argstr(a)).substr(0,25); },
 		extramsg:	_num,
 
 		notext: _bool,
@@ -3516,6 +3563,12 @@ modctx.parseMod = function(str, modnum, modname) {
 				modctx.copyTarget = null;
 			}
 		}
+	}
+
+	// Monsters that were only ever selected, never defined, are not real units.
+	for (var pid in modctx.unitplaceholders) {
+		if (modctx.unitplaceholders[pid].name) delete modctx.unitplaceholders[pid];
+		else dropPlaceholder(pid);
 	}
 }
 

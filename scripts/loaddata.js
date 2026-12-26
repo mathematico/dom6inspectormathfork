@@ -598,6 +598,7 @@ function parseData( g_data ) {
 			modctx.mercdata = parseTextToTable(data);
 			modctx.merclookup = createLookup(modctx.mercdata, 'id', 'name');
 
+			eventText = g_data.server_data['gamedata/events.csv'+versionCode] || '';
 			if (location.search.indexOf('loadEvents=1') != -1) {
 				var data = g_data.server_data['gamedata/events.csv'+versionCode];
 				if (!data) throw(DMI.Utils.error('ERROR LOADING: gamedata/events.csv'));
@@ -834,6 +835,10 @@ function parseData( g_data ) {
 			setTimeout(DMI.continueLoading, 1);
 }
 
+
+//rows of the base game's event file, also when the event tables are not loaded
+var eventText = '';
+DMI.baseEventRows = function() { return eventText ? parseTextToTable(eventText) : []; }
 
 function parseTextToTable(str) {
 	var t = [];
