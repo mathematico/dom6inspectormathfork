@@ -707,7 +707,7 @@ var displayorder2 = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'disbelieve', 'disbelieve',
 	
 	'noforgebonus', 'no forge bonus',
-	'hpbonus', 'hp bonus',
+	'hpbonus', 'hp bonus',	Format.Signed,
 	'nationrebate', 'national discount', function(v,o)
 	{
 		var nationalString = '';
