@@ -30,8 +30,8 @@ html:where(.narrow).loaded #primary-header:has(#__emb_modbar) #page-status { dis
 }
 html:where(.narrow):not(.loaded) div#page-tabs { display: none !important; }
 :where(.narrow) div#page-tabs button {
-	flex: 1 1 0; min-width: 0; top: 0; padding: 0; border: 0; border-radius: 0; background: none;
-	border-top: 3px solid transparent; font-size: 10pt; font-weight: normal;
+	flex: 1 1 auto; min-width: 0; top: 0; padding: 0; border: 0; border-radius: 0; background: none;
+	border-top: 3px solid transparent; font-size: min(10pt, 3.3vw); font-weight: normal;
 }
 :where(.narrow) div#page-tabs button.disabled { background: var(--card); border-top-color: var(--accent); color: var(--text); font-weight: bold; opacity: 1; }
 
@@ -50,12 +50,12 @@ html:where(.narrow):not(.loaded) div#page-tabs { display: none !important; }
 	display: flex; align-items: center; justify-content: center; gap: 5px;
 	background: var(--field); color: var(--text); border: 1px solid var(--field-line); border-radius: 6px; cursor: pointer;
 }
-html:where(.narrow).selecting-mods #filters-toggle, html:where(.narrow)[data-page=nation] #filters-toggle { display: none; }
+html:where(.narrow).selecting-mods #filters-toggle, html:where(.narrow)[data-page=nation] #filters-toggle, html:where(.narrow)[data-page=pretender] #filters-toggle { display: none; }
 :where(.narrow) #filters-toggle.active { border-color: var(--accent); font-weight: bold; }
 :where(.narrow) #filters-toggle.active::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 :where(.narrow).filters-open #filters-toggle { background: var(--pick); color: var(--pick-text); border-color: var(--rule); }
 
-html:where(.narrow):not(.filters-open):not(.selecting-mods) #primary-filters > :not(.filters-text):not(#filters-toggle):not(.filters-nation), html:where(.narrow):not(.filters-open):not([data-page=nation]) #primary-filters > .filters-nation { display: none !important; }
+html:where(.narrow):not(.filters-open):not(.selecting-mods) #primary-filters > :not(.filters-text):not(#filters-toggle):not(.filters-nation), html:where(.narrow):not(.filters-open):not([data-page=nation]):not([data-page=pretender]) #primary-filters > .filters-nation { display: none !important; }
 html:where(.narrow):not(.filters-open) .filters-text label[for=loadEvents], html:where(.narrow):not(.filters-open) .filters-text br { display: none; }
 :where(.narrow) .filters-text label[for=loadEvents] { font-size: 10.5pt; }
 /* open filters lie over the list, which stays where it is */
@@ -140,13 +140,18 @@ html:where(.narrow):not(.filters-open) #advanced-options label { display: none; 
 :where(.narrow) .overlay.popup .sheet-close { font-size: 20pt; line-height: 1; }
 
 /* nation page */
-:where(.narrow) #nation-page .nation-view { padding: 4px 10px 24px; }
+:where(.narrow) :is(#nation-page, #pretender-page) .nation-view { padding: 4px 10px 24px; }
 :where(.narrow) .nation-view, :where(.narrow) .nation-view * { font-size: 10pt; }
 :where(.narrow) .nation-view h1 { font-size: 17pt; margin-left: 0; }
 :where(.narrow) .nation-view h2, :where(.narrow) .nation-view summary { font-size: 13pt; }
 :where(.narrow) .nv-tiles { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
 :where(.narrow) .nv-topics { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
 :where(.narrow) .nv-nav a { display: inline-block; padding: 4px 0; }
+
+/* pretender page */
+:where(.narrow) .pc-boxes { grid-template-columns: 1fr; }
+:where(.narrow) .pc-step .pc-btn { width: 40px; height: 36px; }
+:where(.narrow) .nation-view .pc-btn { min-height: 36px; }
 
 /* settings */
 :where(.narrow) #settings { inset: auto 0 0 0; width: 100%; max-width: 560px; margin: 0 auto; max-height: 84vh; max-height: 84dvh; border-radius: 14px 14px 0 0; border-width: 2px 0 0; overscroll-behavior: contain; }

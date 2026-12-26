@@ -114,14 +114,14 @@ tr.row-plain td { background: var(--row); }
 /****************************************
 	nation overview
 ****************************************/
-#nation-page .nation-view {
+:is(#nation-page, #pretender-page) .nation-view {
 	right: 0; width: auto;
 	box-sizing: border-box;
 	overflow: auto;
 	padding: 0 16px 40px;
 	background: var(--page);
 }
-#nation-page .fixed-overlay { max-height: 70vh; overflow-y: auto; }
+:is(#nation-page, #pretender-page) .fixed-overlay { max-height: 70vh; overflow-y: auto; }
 .nation-view, .nation-view * { font-size: 9pt; }
 .nation-view h2:first-letter { text-transform: capitalize; }
 .nv-head h1 { font-size: 20pt; margin: 12px 0 0; }
@@ -295,3 +295,43 @@ div.slick-cell .scaleicon { vertical-align: middle; margin: -3px 3px 0 0; }
 
 /* the unit source list is wide: a checkbox moves to the next line whole */
 .filters-units label { white-space: nowrap; }
+
+/* pretender page */
+.pc-sum {
+	position: sticky; top: 0; z-index: 2; clear: left;
+	display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px;
+	padding: 6px 40px 6px 0; background: var(--page); border-bottom: 2px solid var(--accent);
+}
+.pc-total b { font-size: 14pt; font-variant-numeric: tabular-nums; }
+.nation-view .pc-total b { font-size: 14pt; }
+.pc-bad, .pc-bad b, .pc-warn { color: var(--bad); }
+.pc-chosen { display: flex; align-items: center; gap: 6px; min-height: 42px; }
+.pc-math { color: var(--muted); font-variant-numeric: tabular-nums; }
+.pc-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 760px; }
+.pc-box { padding: 4px 12px 10px; background: var(--card); border: 1px solid var(--grid-line); border-radius: 6px; }
+.pc-step { display: flex; align-items: center; gap: 5px; padding: 2px 0; }
+.pc-label { flex: 1; min-width: 0; white-space: nowrap; }
+.pc-label .pathicon { margin-right: 5px !important; }
+.pc-value { width: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+.pc-note { width: 48px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.pc-scales .pc-note { display: none; }
+.pc-btn {
+	padding: 2px 9px; min-height: 24px; cursor: pointer; white-space: nowrap;
+	background: var(--field); color: var(--text); border: 1px solid var(--field-line); border-radius: 4px;
+}
+.pc-step .pc-btn { width: 26px; padding: 0; }
+.pc-btn:hover, .pc-btn:focus-visible { border-color: var(--accent); }
+.pc-btn:disabled { opacity: 0.4; cursor: default; border-color: var(--field-line); }
+.pc-btn.pc-on { background: var(--pick); color: var(--pick-text); border-color: var(--accent); font-weight: bold; }
+.pc-wake, .pc-filter { display: flex; flex-wrap: wrap; gap: 5px; }
+.pc-filter { margin: 4px 0 8px; }
+.pc-off td { color: var(--muted); }
+.pc-off .nv-sprite { opacity: 0.55; }
+.nv-table tbody tr.pc-picked td { background: var(--row); }
+.nv-table tbody tr.pc-picked td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.nv-table .pc-take { width: 70px; white-space: nowrap; }
+/* eight tabs on one line */
+:where(:root:not(.narrow)) div#page-tabs { white-space: nowrap; }
+:root:not(.narrow) div#page-tabs button { padding-left: 4px; padding-right: 4px; margin-right: -1px; }
+/* room for the picture before it has loaded, so that rows do not jump */
+.pc-gods .nv-sprite, .pc-chosen .nv-sprite { width: 44px; min-width: 44px; height: 40px; object-fit: contain; }
