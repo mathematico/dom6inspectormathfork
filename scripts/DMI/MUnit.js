@@ -557,6 +557,31 @@ MUnit.isRecruit = function(o) {
 	return /^(unit|commander)$|\((cap only|future cap only|foreign|forest|mountain|swamp|waste|cave|coast|plains|land|u-water|Magic site)\)$/.test(o.typechar || '');
 }
 
+//where a unit comes from, as in the list above the unit table: {rec:1, 'rec-cmdr':1}
+//recruited and summoned versions of the same unit are separate units here
+var sources = new Map();
+MUnit.sources = function(o) {
+	var is = sources.get(o);
+	if (is) return is;
+	var type = o.typechar || '';
+	is = {};
+	if (/\(Summon\)/.test(type)) {
+		is.sum = is[/^unit/i.test(type) ? 'sum-unit' : 'sum-cmdr'] = 1;
+		//some spells bring it to lead, others to follow
+		$.each(o.summonedby || [], function(_, s) {
+			$.each(s.summons || [], function(_, x) {
+				if (x.unit === o && (!x.cmdr || x.pool == 1)) is[x.cmdr ? 'sum-cmdr' : 'sum-unit'] = 1;
+			});
+		});
+	}
+	else if (MUnit.isRecruit(o)) is.rec = is[/^unit/i.test(type) ? 'rec-unit' : 'rec-cmdr'] = 1;
+	else if (type == 'Pretender') is.Pretender = 1;
+	else if (/^hero/i.test(type)) is.hero = 1;
+	else is.other = 1;
+	sources.set(o, is);
+	return is;
+}
+
 //commander points, {cost, sure}. a small #rpcost is the cost itself, from 10 the game works it out (Oni Shugo: 10 -> 2):
 //2 with a magic path or holy 2 and up, otherwise 1, and slow to recruit doubles it.
 //checked in the game with LA Marignon and Mekone, where a 20% chance of magic does not make a mage.
@@ -904,6 +929,14 @@ MUnit.getArmorParry = function (o, a) {
 }
 
 MUnit.prepareData_PostSiteData = function(o) {
+	//spells call everything they bring a commander, unless it is a plain ritual. go by what each of them really brings
+	for (var i=0, u; u= modctx.unitdata[i]; i++) {
+		if (u.typechar != 'cmdr (Summon)' || !u.summonedby) continue;
+		var brings = [];
+		$.each(u.summonedby, function(_, s){ $.each(s.summons || [], function(_, x){ if (x.unit === u) brings.push(x); }); });
+		if (brings.length && !brings.some(function(x){ return x.cmdr; })) u.typechar = 'unit (Summon)';
+	}
+
 	for (var oi=0, o;  o= modctx.unitdata[oi];  oi++) {
 
 		if (!o.typechar || o.typechar == '') {
@@ -1592,7 +1625,7 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 			str: $(that.domselp+" input.search-box").val().toLowerCase().trim(),
 			nation: $(that.domselp+" select.nation").val(),
 			trinity: $(that.domselp+" input.trinity:checked").val(),
-			types: Utils.splitToLookup( $(that.domselp+" select.typechar").val(), ','),
+			types: Utils.splitToLookup( $(that.domselp+" select.typechar").val() || '', ','),
 			generic: $(that.domselp+" input.generic:checked").val(),
 			national: $(that.domselp+" input.national:checked").val()
 		};
@@ -1623,8 +1656,11 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 			return false;
 
 		//type
-		if (args.types && !args.types[o.typechar])
-			return false;
+		if (args.types) {
+			var from = DMI.MUnit.sources(o), found = false;
+			for (var k in args.types) if (from[k]) found = true;
+			if (!found) return false;
+		}
 
 		//trinity pretenders only
 		if (args.trinity && !o.trinity)
