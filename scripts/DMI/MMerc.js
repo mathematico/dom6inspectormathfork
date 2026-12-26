@@ -73,7 +73,7 @@ MMerc.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//properties

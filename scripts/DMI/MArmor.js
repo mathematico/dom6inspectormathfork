@@ -147,7 +147,7 @@ MArmor.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//properties
@@ -239,7 +239,7 @@ MArmor.renderOverlay = function(o, baseAtt) {
 	h+= 			Utils.renderDetailsRows(o, modderkeys, aliases, formats, 'modding-row');
 	h+= 			Utils.renderDetailsRows(o, displayorder, aliases, formats);
 	h+= 			Utils.renderDetailsFlags(o, flagorder, aliases, formats);
-	h+= 			Utils.renderStrangeDetailsRows(o, ignorekeys, aliases, 'strange');
+	h+= 			Utils.renderStrangeDetailsRows(o, ignorekeys, aliases, 'strange', true);
 
 	// Attributes
 	for (var oi=0, attr; attr = modctx.attributes_by_armor[oi];  oi++) {
@@ -250,8 +250,7 @@ MArmor.renderOverlay = function(o, baseAtt) {
 				if (attr.attribute == "557" || o.magicarmor) {
 					ak = '<span class="internal-inline"> [magic]</span>';
 				}
-				var specflags = modctx.attribute_keys_lookup[attr.attribute].name;
-				h+= '<tr class="'+attr.attribute+'"><th>'+modctx.attribute_keys_lookup[attr.attribute].name.replace(/{(.*?)}|<|>/g, "")+ak+'</th></tr>'
+				h+= '<tr class="'+attr.attribute+'"><th>'+Utils.attributeName(attr.attribute)+ak+'</th></tr>'
 			}
 		}
 	}

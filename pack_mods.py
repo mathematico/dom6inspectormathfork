@@ -20,6 +20,8 @@ def label_for(stem: str) -> str:
     for prefix in ("DomEnhanced-clockwork_v", "DomEnhanced-clockwork_", "DomEnhanced_"):
         if stem.startswith(prefix):
             return "DE " + stem[len(prefix):]
+    if stem.startswith("Hellenika_v"):
+        return "Hellenika " + stem[len("Hellenika_v"):].replace("_", ".")
     return stem
 
 

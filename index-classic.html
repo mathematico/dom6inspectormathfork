@@ -19,18 +19,20 @@
    <meta charset="utf-8">
    <title>Dom6 Mod Inspector</title>
 
-   <!-- ?v=30 -->
+   <!-- ?v=41 -->
    
    	<link rel="shortcut icon" href="favicon.ico" />
    	<link rel="stylesheet" type="text/css" href="scripts/slickgrid/slick.grid.css" />
 	<link rel="stylesheet" type="text/css" href="scripts/slickgrid/css/smoothness/jquery-ui-1.8.16.custom.css" />
 	<link rel="stylesheet" type="text/css" href="scripts/slickgrid/examples/examples.css" />
-	<link rel="stylesheet" type="text/css" href="scripts/master.css?v=30"  />
+	<link rel="stylesheet" type="text/css" href="scripts/master.css?v=41"  />
 	<link rel="stylesheet" type="text/css" href="scripts/select2/select2.min.css"  />
+	<link rel="stylesheet" type="text/css" href="scripts/theme.css?v=41"  />
+	<script type="text/javascript" src="scripts/theme.js?v=41"></script>
 	
 </head>
 <body>
-	<script type="text/javascript">var versionCode='?v=30';</script>
+	<script type="text/javascript">var versionCode='?v=41';</script>
 	<script type="text/javascript" src="scripts/slickgrid/lib/jquery-1.7.min.js"></script>
 	<script type="text/javascript" src="scripts/slickgrid/lib/jquery-ui-1.8.16.custom.min.js"></script>
 	<script type="text/javascript" src="scripts/slickgrid/lib/jquery.event.drag-2.2.js"></script>
@@ -43,30 +45,31 @@
 	<script type="text/javascript" src="scripts/ParsedQueryString.js"></script>
 	<script type="text/javascript" src="scripts/jquery.cookie.js"></script>
 
-	<script type="text/javascript" src="scripts/PaneManager.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/Utils.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/Format.js?v=30"></script>
-	<script type="text/javascript" src="scripts/modconstants.js?v=30"></script>
-	<script type="text/javascript" src="scripts/parsemod.js?v=30"></script>
+	<script type="text/javascript" src="scripts/PaneManager.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/Utils.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/Format.js?v=41"></script>
+	<script type="text/javascript" src="scripts/modconstants.js?v=41"></script>
+	<script type="text/javascript" src="scripts/parsemod.js?v=41"></script>
 <!-- mod command coverage recovered from Dominions6.exe (see re/dom6-re-findings.md) -->
-<script type="text/javascript" src="scripts/DMI/generated_commands.js?v=30"></script>
-	<script type="text/javascript" src="scripts/loaddata.js?v=30"></script>
+<script type="text/javascript" src="scripts/DMI/generated_commands.js?v=41"></script>
+	<script type="text/javascript" src="scripts/loaddata.js?v=41"></script>
 	
-	<script type="text/javascript" src="scripts/DMI/CGrid.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MAffliction.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MWpn.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MArmor.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MItem.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/SpellTables.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MSpell.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MUnit.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MNation.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MSite.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MMerc.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/MEvent.js?v=30"></script>
-	<script type="text/javascript" src="scripts/DMI/bitfields.js?v=30"></script>
+	<script type="text/javascript" src="scripts/DMI/CGrid.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MAffliction.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MWpn.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MArmor.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MItem.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/SpellTables.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MSpell.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MUnit.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MNation.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MSite.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MMerc.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/MEvent.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/NationPage.js?v=41"></script>
+	<script type="text/javascript" src="scripts/DMI/bitfields.js?v=41"></script>
 	
-	<script type="text/javascript" src="scripts/main.js?v=30"></script>
+	<script type="text/javascript" src="scripts/main.js?v=41"></script>
 	<!-- /% SCRIPTS TO COMPILE % -->
 
 	<script>
@@ -88,25 +91,9 @@
 	
 	function insertParam(key, value)
 	{
-		key = encodeURI(key); value = encodeURI(value);
-    	var kvp = document.location.search.substr(1).split('&');
-
-    	var i=kvp.length; var x; while(i--) 
-    	{
-        	x = kvp[i].split('=');
-
-        	if (x[0]==key)
-        	{
-            	x[1] = value;
-            	kvp[i] = x.join('=');
-            	break;
-        	}
-    	}
-
-		if(i<0) {kvp[kvp.length] = [key,value].join('=');}
-
-    	//this will reload the page, it's likely better to store this until finished
-    	document.location.search = kvp.join('&'); 
+		var changes = {};
+		changes[key] = (value == '0') ? null : value;
+		DMI.Utils.reloadWith(changes);
 	}
 	
 	function gup( name, url ) {
@@ -150,6 +137,7 @@
 			<button id="site-page-button"  class="page-button" value="sites">Site</button>
 			<button id="merc-page-button"  class="page-button" value="mercs">Merc</button>
 			<button id="event-page-button"  class="page-button" value="event">Event</button>
+			<button id="nation-page-button"  class="page-button" value="nation">Nation</button>
             <button id="wpn-page-button"  class="page-button hidden-inline" value="wpns">Wp</button>
             <button id="armor-page-button"  class="page-button hidden-inline" value="armor">Ar</button>
 		</div>
@@ -334,7 +322,7 @@
 			
 		</div>
 		<script>
-			if (gup("loadEvents") == "1") {
+			if (DMI.Options['Load events']) {
 				document.getElementById("loadEvents").checked = true;
 			} else {
 				document.getElementById("loadEvents").checked = false;
@@ -418,7 +406,7 @@
 
         
         <!-- SELECT NATION -->
-        <div class="filters-nation  panel itemview unitview spellview">
+        <div class="filters-nation  panel itemview unitview spellview nationview">
             <input type="button" value="X" class="clear-filters-btn" title="clear filters" />
 			<select class="nation" id="nation" style="width:300px;">
 			<!-- Dropdown List Option -->
@@ -453,7 +441,9 @@
 			
 			<label for="unitgen"><input class="generic" id="unitgen" type="checkbox" 
 			/>generic only</label>
-				
+
+			<label for="unittrin" class="pretender-only" style="display:none" title="only pretenders that come in three parts"><input class="trinity" id="unittrin" type="checkbox"
+			/>trinity</label>
 		</div>
         <!-- /SELECT UNIT TYPE -->
 		
@@ -888,8 +878,20 @@
 				><input id="showids" type='checkbox' name="id" value="id" title="show ids and other hidden details. useful for modders" 
 				/>advanced</label>
 		<!--</div>-->
+		<span class="theme-choices">
+			<select id="theme-choice" title="colour theme">
+				<option value="classic">Classic</option>
+				<option value="steel">Steel</option>
+				<option value="crimson">Crimson</option>
+			</select>
+			<select id="mode-choice" title="light or dark">
+				<option value="light">Light</option>
+				<option value="dark">Dark</option>
+				<option value="auto">Match system</option>
+			</select>
+		</span>
 		
-		<span class="hidden-inline" style="float:right;" id="count-results"></span>
+		<span style="float:right;" id="count-results"></span>
 		
 		<div class="hidden-inline">
 		&nbsp;
@@ -980,6 +982,13 @@
 			<div class="fixed-overlay overlay"></div>
 		</div>
 	</div>
+	<div id="nation-page" class="page" style="display:none;">
+		<div class="grid-container nation-view"></div>
+		<div class="static-overlay-container">
+			<div class="primary-overlay"></div>
+			<div class="fixed-overlay overlay"></div>
+		</div>
+	</div>
 	<!-- /PAGE CONTAINERS -->
 
 	<!-- MOUSEOVER PANE -->
@@ -993,7 +1002,7 @@
 	<!-- TAIL -->
 	<p id="page-tail">
 		<br/>
-		<a href="http://www.illwinter.com/dom6/index.html" target="_blank">[ver 6.35]</a>
+		<a href="http://www.illwinter.com/dom6/index.html" target="_blank">[ver 6.39]</a>
 		<br/>
 		<a href="https://github.com/larzm42/dom6inspector/wiki" target="_blank">[About]</a>
 		<br/>

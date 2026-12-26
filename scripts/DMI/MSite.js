@@ -500,7 +500,7 @@ MSite.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//magic paths
@@ -844,28 +844,28 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 		return list_units(v, o);
 	},
 	'sum',	'summon',	function(v,o){
-		return o.path + " Mage " + getSummonCounts(v);
+		return (o.path ? o.path + " " : "") + "Mage " + getSummonCounts(v);
 	},
 	'sum1',	'summon',	function(v,o){
-		return o.path + " Mage " + (o.n_sum1 > 1 ? '1-' + o.n_sum1 + ' ': '') + Utils.unitRef(v);
+		return (o.path ? o.path + " " : "") + "Mage " + (o.n_sum1 > 1 ? '1-' + o.n_sum1 + ' ': '') + Utils.unitRef(v);
 	},
 	'sum2',	'summon',	function(v,o){
-		return o.path + " Mage " + (o.n_sum2 > 1 ? '1-' + o.n_sum2 + ' ': '') + Utils.unitRef(v);
+		return (o.path ? o.path + " " : "") + "Mage " + (o.n_sum2 > 1 ? '1-' + o.n_sum2 + ' ': '') + Utils.unitRef(v);
 	},
 	'sum3',	'summon',	function(v,o){
-		return o.path + " Mage " + (o.n_sum3 > 1 ? '1-' + o.n_sum3 + ' ': '') + Utils.unitRef(v);
+		return (o.path ? o.path + " " : "") + "Mage " + (o.n_sum3 > 1 ? '1-' + o.n_sum3 + ' ': '') + Utils.unitRef(v);
 	},
 	'sum4',	'summon',	function(v,o){
-		return o.path + " Mage " + (o.n_sum4 > 1 ? '1-' + o.n_sum4 + ' ': '') + Utils.unitRef(v);
+		return (o.path ? o.path + " " : "") + "Mage " + (o.n_sum4 > 1 ? '1-' + o.n_sum4 + ' ': '') + Utils.unitRef(v);
 	},
 	'suml2',	'summon',	function(v,o){
-		return o.path + " 2+ Mage " + getSummonCounts(v);
+		return (o.path ? o.path + " " : "") + "2+ Mage " + getSummonCounts(v);
 	},
 	'suml3',	'summon',	function(v,o){
-		return o.path + " 3+ Mage " + getSummonCounts(v);
+		return (o.path ? o.path + " " : "") + "3+ Mage " + getSummonCounts(v);
 	},
 	'suml4',	'summon',	function(v,o){
-		return o.path + " 4+ Mage " + getSummonCounts(v);
+		return (o.path ? o.path + " " : "") + "4+ Mage " + getSummonCounts(v);
 	},
 	 
 	'provdefcom',	'extra PD (commander)',	Utils.unitRef,
@@ -933,7 +933,7 @@ MSite.renderOverlay = function(o) {
 
 	//header
 	h+='	<div class="overlay-header" title="site id: '+o.id+'"> ';
-	h+='		<p style="float:right; height:0px;">'+o.path+' (lvl '+o.level+')</p>';
+	h+='		<p style="float:right; height:0px;">'+(o.path || '')+(o.level === undefined ? '' : ' (lvl '+o.level+')')+'</p>';
 	h+='		<div class="h2replace">'+o.name+'</div> ';
 
 	//mid

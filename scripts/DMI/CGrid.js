@@ -111,6 +111,14 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		checkGlobalClearFilters();
 	}
 
+	//swap the columns shown (keeps the id column, if on). does nothing if already right
+	this.setColumns = function(wanted) {
+		var current = that.grid.getColumns(), ids = current.filter(function(c){ return c.id == 'id'; });
+		var next = ids.concat(wanted), key = function(c){ return c.id; };
+		if (current.map(key).join() != next.map(key).join())
+			that.grid.setColumns(next);
+	}
+
 	this.showIds = function(on) {
 		var columns = that.grid.getColumns();
 		if (on && columns[0].id != 'id') {
@@ -222,12 +230,12 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 			$panel.remove();
 		}
 		//clear inputs and select default options
-		$panel.find(" input[type=text]").val('').saveState();
+		$panel.find(" input[type=text]").val('').prop('lastval', '').saveState();
 		$panel.find(" textarea").val('').saveState();
 		$panel.find(" input.level-path").val('9').saveState();
 		$panel.find(" input[type=checkbox]:checked:not(#loadEvents)").prop("checked", false).saveState();
 		$panel.find(" option.default").attr('selected', true).parent().saveState();
-		$panel.find('#nation').val(null).trigger('change');
+		$panel.find('#nation').val('any nation').trigger('change');
 		$(this).hide();
 
 		checkGlobalClearFilters();
@@ -299,7 +307,6 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 		e.currentTarget.style.cursor = 'pointer';
 
-		window.clearTimeout(h_runsearchfilters);
 		var rc = that.grid.getCellFromEvent(e);
 
 		window.clearTimeout(c_handle);
@@ -321,7 +328,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 		//highlight grid row
 		$highlightedRow.removeClass("active");
-		$highlightedRow = $(that.domsel+" div.slick-row").filter("[row="+rown+"]").addClass("active");
+		$highlightedRow = $(that.grid.getCellNode(rown, 0)).closest(".slick-row").addClass("active");
 
 		if (detailsShowing != o) {
 			$(that.domsel+' .fixed-overlay').empty().append( o.renderOverlay(o) );
@@ -453,15 +460,14 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 	function filterAndUpdate() {
 		var args = that.getSearchArgs(that.domsel);
-		var renderedRange = that.grid.getRenderedRange();
 		that.dataView.setFilterArgs(args);
-		that.dataView.setRefreshHints({
-			ignoreDiffsBefore: renderedRange.top,
-			ignoreDiffsAfter: renderedRange.bottom + 1
-		});
 
 		//do it
 		that.dataView.refresh();
+
+		//redraw every row: the grid's idea of which rows are on screen can lag behind
+		//scrolling, which used to leave rows from the previous search in place
+		that.grid.invalidate();
 
 		//display first result
 		var result0 = that.grid.getData().getItem(0);
@@ -475,6 +481,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	}
 
 	function setGridInfo() {
+		if (!isVisible) return;
 		var n = that.dataView.getLength();
 		$('#count-results').html( n + (n==1 ? ' result' : ' results'));
 	}

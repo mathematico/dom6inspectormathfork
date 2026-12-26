@@ -538,21 +538,11 @@ MUnit.prepareData_PostMod = function() {
 	for (var oi=0, o;  o= modctx.unitdata[oi];  oi++) {
 		if (o.mountmnr && parseInt(o.mountmnr) > 0) {
 		   var mount = modctx.unitlookup[o.mountmnr];
-		   // Add rcost of mount
+		   if (!mount) continue;
+		   // Add rcost of mount (the gold is added in MUnit.autocalc)
 		   o.rcost += parseInt(mount.rcostsort);
 		   o.rcostsort += parseInt(mount.rcostsort);
-		   // Add goldcost of mount
-		   if (parseInt(mount.basecost) > 1000) {
-		   	   o.goldcost = MUnit.round(o.goldcost + parseInt(mount.basecost) - 10000);
-		   } else {
-		   	   o.goldcost = MUnit.round(o.goldcost + parseInt(mount.basecost));
-		   }
-	   	   if (o.type == 'u') {
-			  o.goldcost = MUnit.roundIfNeeded(o.goldcost);
-		   } else {
-			  o.goldcost = MUnit.round(o.goldcost);
-		   }
-		   
+
 		   // Add backlink to rider
 		   mount.riders = mount.riders || [];
 		   mount.riders.push(o)
@@ -561,217 +551,203 @@ MUnit.prepareData_PostMod = function() {
 	
 }
 
-MUnit.autocalc = function (o) {
-	if (parseInt(o.basecost) > 9000) {
-		// Autocalc
-		var leadership = {
-				0:	10,
-				10:	15,
-				20: 20,
-				30: 20,
-				40: 30,
-				50: 30,
-				60: 30,
-				75: 30,
-				80: 60,
-				100: 60,
-				120: 80,
-				150: 100,
-				160: 100,
-				200: 150
-		}
+// parseInt that treats a missing value as 0
+function intval(v) {
+	var n = parseInt(v);
+	return isNaN(n) ? 0 : n;
+}
 
+// integer division the way C does it (towards zero)
+function truncate(x) {
+	return x < 0 ? Math.ceil(x) : Math.floor(x);
+}
+
+MUnit.autocalc = function (o) {
+	o.goldcost = MUnit.goldCost(o, o.type == 'c');
+}
+
+// Price shown in the recruitment screen. Extra riders and the mount are added at their unit price. The
+// total is rounded down to a multiple of 5.
+MUnit.goldCost = function (o, isCommander) {
+	var gold = MUnit.monsterGoldCost(o, isCommander, 'worst');
+	if (isCommander) {
+		var best = MUnit.monsterGoldCost(o, isCommander, 'best');
+		gold = truncate((gold + 3*best) / 4);
+	}
+
+	// extra riders (#nofriders)
+	var riders = intval(o.nofriders);
+	if (riders > 1) {
+		var rider = o;
+		if (intval(o.coridermnr) > 0) rider = modctx.unitlookup[o.coridermnr];
+		if (rider) gold += MUnit.monsterGoldCost(rider, false, 'worst') * (riders - 1);
+	}
+
+	// mount
+	if (intval(o.mountmnr) > 0) {
+		var mount = modctx.unitlookup[o.mountmnr];
+		if (mount) gold += MUnit.monsterGoldCost(mount, false, 'worst') + intval(o.mountgoldcost);
+	}
+
+	if (isCommander || gold > 30) gold = MUnit.round(gold);
+	return gold;
+}
+
+// Cost of one monster, without mount or extra riders.
+MUnit.monsterGoldCost = function (o, isCommander, randomCase) {
+	// #shapechange: if the other shape has a lower monster number, that shape's cost is used
+	while (intval(o.shapechange) > 0 && intval(o.shapechange) < intval(o.id) && modctx.unitlookup[o.shapechange]) {
+		o = modctx.unitlookup[o.shapechange];
+	}
+
+	// fixed cost
+	if (intval(o.basecost) < 5000) {
+		return intval(o.basecost);
+	}
+
+	// #gcost of 10000 or more means autocalc; the amount above 10000 is the starting cost
+	var cost = intval(o.basecost) - 10000;
+	var priest_cost = 0;
+
+	if (isCommander) {
 		//Leader cost
-		var ldr_cost = 0;
-		if (o.leader) {
-			ldr_cost = ldr_cost + parseInt(leadership[o.leader]);
+		var leadership = {
+				0:	10,		// #noleader
+				10:	15,		// poor
+				50:	30,		// normal
+				100: 60,	// good
+				150: 100,	// expert
+				200: 150	// superior
 		}
-		if (o.inspirational) {
-			ldr_cost = ldr_cost + 10*parseInt(o.inspirational);
+		// the displayed leadership includes the #command bonus; take it off to get the class
+		var leaderclass = intval(o.leader) - intval(o.leaderbonus);
+		var ldr_cost = 10;
+		if (leaderclass > 0) {
+			ldr_cost = leadership[leaderclass] || 30;
+			ldr_cost += Math.max(intval(o.inspirational), -2) * 10;
 		}
-		if (o.sailingshipsize && parseInt(o.sailingshipsize) > 0) {
-			ldr_cost = ldr_cost + .5 * ldr_cost;
-		}
-		
-		var path1 = {
-				1: 30,
-				2: 90,
-				3: 150,
-				4: 210,
-				5: 270
-		}
-		var path2 = {
-				1: 20,
-				2: 60,
-				3: 100,
-				4: 140,
-				5: 180
+		if (intval(o.sailingshipsize) > 0) {
+			ldr_cost += truncate(ldr_cost / 2);
 		}
 
 		// Paths cost
+		// levels are counted in half levels, so a 50% random pick can add half a level
+		var levels = MUnit.magicHalfLevels(o, randomCase);
+		var path1 = [0, 15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300];	// the highest path
+		var path2 = [0, 10, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200];	// every other path
+		var highest = -1;
+		for (var i=0; i<9; i++) {	// F A W E S D N G B, holy is priced separately
+			if (levels[i] > 0 && (highest == -1 || levels[i] > levels[highest])) {
+				highest = i;
+			}
+		}
 		var paths_cost = 0;
-		var arr = [];
-		var baseM = [o.F, o.A, o.W, o.E, o.S, o.D, o.N, o.G, o.B];
-		if (MUnit.hasRandom(o)) {
-			MUnit.buildRandomArrays(o, 0, arr, baseM);
-			for (var rand1=0; rand1 < arr.length; rand1++) {
-				arr[rand1].sort(function(a,b){return b-a});
+		if (highest != -1) {
+			for (var i=0; i<9; i++) {
+				var lvl = Math.min(levels[i], 11);
+				paths_cost += (i == highest) ? path1[lvl] : path2[lvl];
 			}
-			var largest = 0;
-			var smallest = 0;
-			for (var rand2=0; rand2 < arr.length; rand2++) {
-				var tempPathCost = 0;
-				for (var rand3=0, valrand; valrand = arr[rand2][rand3];  rand3++) {
-					if (rand3 == 0) {
-						tempPathCost = path1[valrand];
-					} else {
-						tempPathCost = tempPathCost + path2[valrand];
-					}
-				}
-				if (largest == 0) {
-					largest = tempPathCost;
-					smallest = tempPathCost;
-				} else {
-					if (tempPathCost > largest) {
-						largest = tempPathCost;
-					} else if (tempPathCost < smallest) {
-						smallest = tempPathCost;
-					}
-				}
+			if (intval(o.forgebonus) > 0) {
+				paths_cost += truncate(paths_cost * intval(o.forgebonus) / 100);
 			}
-			paths_cost = (largest * .75) + (smallest *.25);
-
-		} else {
-			var sortedArr = [];
-			for (var oj=0; oj<baseM.length; oj++) {
-				if (parseInt(baseM[oj]) > 0) {
-					sortedArr.push(parseInt(baseM[oj]));
-				}
+			if (paths_cost > 0) {
+				paths_cost += Math.max(intval(o.researchbonus), -1) * 5;
 			}
-			sortedArr.sort(function(a,b){return b-a});
-			for (var ok=0, val2; val2 = sortedArr[ok];  ok++) {
-				if (ok == 0) {
-					paths_cost = path1[val2];
-				} else {
-					paths_cost = paths_cost + path2[val2];
-				}
-			}
-		}
-		if (paths_cost > 0 && o.adept_research) {
-			paths_cost = paths_cost + parseInt(o.adept_research) * 5;
-		}
-		if (o.inept_research) {
-			paths_cost = paths_cost - 5;
-		}
-		if (o.fixforgebonus) {
-			paths_cost = paths_cost + paths_cost*(parseInt(o.fixforgebonus)/100);
 		}
 
 		// Priest cost
-		var priest = {
-				1: 20,
-				2: 40,
-				3: 100,
-				4: 140
-		}
-		var priest_cost = 0;
-		if (o.H) {
-			priest_cost = parseInt(priest[o.H]);
-		}
+		var priest = [0, 10, 20, 30, 40, 60, 100, 100, 140, 160];	// per half level of H
+		priest_cost = priest[Math.min(levels[9], 9)];
 
 		// Spy cost
 		var spy_cost = 0;
-		if ((o.spy && parseInt(o.spy) > 0)) {
-			spy_cost = spy_cost + 40;
-		}
-		if ((o.assassin && parseInt(o.assassin) > 0)) {
-			spy_cost = spy_cost + 40;
-		}
-		if (o.seduce && parseInt(o.seduce) > 0) {
-			spy_cost = spy_cost + 60;
-		} else if (o.succubus && parseInt(o.succubus) > 0) {
-			spy_cost = spy_cost + 60;
-		}
+		if (intval(o.assassin) > 0) spy_cost += 40;
+		if (intval(o.spy) > 0) spy_cost += 40;
+		if (intval(o.seduce) > 0) spy_cost += 60;
 
+		// the largest of the four counts in full, the others count half
 		var cost_array = [ldr_cost, paths_cost, priest_cost, spy_cost];
 		cost_array.sort(function(a,b){return b-a});
-
-		var cost;
-		if (o.type == 'c') {
-			cost = cost_array[0] + cost_array[1]/2 + cost_array[2]/2 + cost_array[3]/2;
-		} else {
-			cost = 0;
-		}
+		cost += cost_array[0] + truncate(cost_array[1]/2) + truncate(cost_array[2]/2) + truncate(cost_array[3]/2);
 
 		// Special costs
-		var special_cost = 0;
-		if (o.stealthy && parseInt(o.stealthy) > 0 && o.type != 'u') {
-			special_cost = special_cost + 5;
+		if (intval(o.autohealer) > 0) {
+			cost += Math.min((intval(o.autohealer) + 2) * 10, 60);
 		}
-		if (o.autohealer && parseInt(o.autohealer) > 0 && o.type != 'u') {
-			special_cost = special_cost + 50;
+		if (intval(o.autodishealer) > 0) {
+			cost += Math.min((intval(o.autodishealer) + 3) * 5, 30);
 		}
-		if (o.autodishealer && parseInt(o.autodishealer) > 0 && o.type != 'u') {
-			special_cost = special_cost + 20;
-		}
-//		if (o.mounted && parseInt(o.mounted) > 0) {
-//			special_cost = special_cost + 10;
-//		}
-
-		o.goldcost = parseInt(cost + special_cost);
-		o.goldcost = o.goldcost + parseInt(o.basecost) - 10000;
-		if (o.slow_to_recruit && parseInt(o.slow_to_recruit) > 0 && o.type != 'u') {
-			o.goldcost = o.goldcost * 0.9;
-		}
-		if (o.holy && parseInt(o.holy) > 0) {
-			o.goldcost = o.goldcost * 1.3;
-		}
-		if (o.type == 'u') {
-			o.goldcost = MUnit.roundIfNeeded(o.goldcost);
-		} else {
-			if (o.mountmnr) {
-				o.goldcost = MUnit.round(o.goldcost*1.4);
-				o.goldcost = MUnit.roundUp(o.goldcost*1.01);
-			} else {
-				o.goldcost = MUnit.round(o.goldcost*1.4);
-			}
-		}
-	} else {
-		o.goldcost = MUnit.roundIfNeeded(o.basecost);
 	}
+
+	// modifiers, for units and commanders alike
+	if (isCommander && intval(o.stealthy) >= 40) {
+		cost += 5;
+	}
+	if (intval(o.mounted) > 0) {
+		cost += 10;
+	}
+	if (intval(o.holy) > 0 || priest_cost > 0) {
+		cost = truncate(cost * 130 / 100);		// sacred, or any priest level
+	}
+	var slow_to_recruit = intval(o.rt) == 2 || (intval(o.rpcost) >= 4 && intval(o.rpcost) <= 6);
+	if (slow_to_recruit) {
+		cost = truncate(cost * 90 / 100);
+	}
+	if (isCommander) {
+		cost = truncate(cost * 140 / 100);
+	}
+	return Math.max(cost, 0);
 }
 
-MUnit.roundIfNeeded = function (num) {
-	if (parseInt(num) > 30) {
-		return MUnit.round(num);
+// Magic levels counted in half levels, in the order F A W E S D N G B H, so a
+// fixed skill level is worth 2. A random pick adds (chance + 25) / 50 to one of
+// its paths: 100% is a whole level, 50% is half a level, 24% or less adds nothing.
+// With randomCase 'worst' the pick lands on the lowest of its paths, with 'best'
+// on the highest. Ties go to the first path in the order above.
+MUnit.magicHalfLevels = function (o, randomCase) {
+	var paths = ['F','A','W','E','S','D','N','G','B','H'];
+	var levels = [];
+	for (var i=0; i<paths.length; i++) {
+		levels[i] = 2 * intval(o[paths[i]]);
 	}
-	return Math.floor(num);
+
+	for (var r=0, rp; rp = o.randompaths[r]; r++) {
+		var chance = intval(rp.chance);
+		if (chance == 100) {
+			chance = 100 * Math.max(intval(rp.levels), 1);	// a 2-level pick is stored by the game as chance 200
+		}
+		if (chance <= 24) continue;
+		// The game does not price magic table entries of type 50 (Random).
+		if (rp.paths == 'FAWESDNG') continue;
+
+		var pick = -1;
+		for (var i=0; i<paths.length; i++) {
+			if (rp.paths.indexOf(paths[i]) == -1) continue;
+			if (pick == -1) {
+				pick = i;
+			} else if (randomCase == 'best' && levels[i] > levels[pick]) {
+				pick = i;
+			} else if (randomCase == 'worst' && levels[i] < levels[pick]) {
+				pick = i;
+			}
+		}
+		if (pick != -1) {
+			levels[pick] += Math.floor((chance + 25) / 50);
+		}
+	}
+	return levels;
 }
 
 MUnit.round = function (num) {
 	return 5*(Math.floor(num/5));
 }
-MUnit.roundUp = function (num) {
-	return 5*(Math.ceil(num/5));
-}
-
-MUnit.hasRandom = function (o) {
-	if (o.randompaths.length) {
-		for (var i=0, r; r= o.randompaths[i]; i++) {
-			if (r.chance == 100) {
-				return true;
-			}
-		}
-	}
-	return false;
-}
 
 MUnit.getWpnLen = function (o, w) {
 	if (o.weapons[w].wpnclass == 'melee') {
 		if (parseInt(o.size) > 5 && !o.weapons[w].bonus) {
-			return parseInt(o.weapons[w].len)+1;
+			return (parseInt(o.weapons[w].len) || 0)+1;
 		}
-		len = parseInt(o.weapons[w].len);
+		len = parseInt(o.weapons[w].len) || 0; //mods may leave it out
 		if (len < 0) {
 			len = 0;
 		}
@@ -805,6 +781,8 @@ MUnit.getWpnAtt = function (o, w) {
 	}
 }
 MUnit.getWpnDmg = function (o, w) {
+	//an effect such as "burn" rather than an amount of damage
+	if (isNaN(parseInt(o.weapons[w].dmg || '0'))) return o.weapons[w].dmg;
 	if (o.weapons[w].wpnclass == 'melee') {
 		if (o.weapons[w].nostr) {
 			return o.weapons[w].dmg;
@@ -851,118 +829,6 @@ MUnit.getArmorParry = function (o, a) {
 	return "";
 }
 
-MUnit.buildRandomArrays = function (o, i, arr, baseM) {
-	var r = o.randompaths[i];
-	if (r.chance != 100) {
-		i++;
-		if (i == o.randompaths.length) {
-			return false;
-		}
-		r = o.randompaths[i];
-		if (r.chance != 100) {
-			i++;
-			if (i == o.randompaths.length) {
-				return false;
-			}
-			r = o.randompaths[i];
-			if (r.chance != 100) {
-				i++;
-				if (i == o.randompaths.length) {
-					return false;
-				}
-				r = o.randompaths[i];
-				if (r.chance != 100) {
-					i++;
-					if (i == o.randompaths.length) {
-						return false;
-					}
-				}
-			}
-		}
-	}
-	if (r.chance == 100) {
-		for (var step = 0, letter; letter = r.paths.charAt(step); step++) {
-			var newM = baseM.slice(0);
-			if (letter.indexOf('F') != -1) {
-				if (newM[0]) {
-					newM[0] = parseInt(newM[0])+parseInt(r.levels);
-				} else {
-					newM[0] = parseInt(r.levels);
-				}
-			}
-			if (letter.indexOf('A') != -1) {
-				if (newM[1]) {
-					newM[1] = parseInt(newM[1])+parseInt(r.levels);
-				} else {
-					newM[1] = parseInt(r.levels);
-				}
-			}
-			if (letter.indexOf('W') != -1) {
-				if (newM[2]) {
-					newM[2] = parseInt(newM[2])+parseInt(r.levels);
-				} else {
-					newM[2] = parseInt(r.levels);
-				}
-			}
-			if (letter.indexOf('E') != -1) {
-				if (newM[3]) {
-					newM[3] = parseInt(newM[3])+parseInt(r.levels);
-				} else {
-					newM[3] = parseInt(r.levels);
-				}
-			}
-			if (letter.indexOf('S') != -1) {
-				if (newM[4]) {
-					newM[4] = parseInt(newM[4])+parseInt(r.levels);
-				} else {
-					newM[4] = parseInt(r.levels);
-				}
-			}
-			if (letter.indexOf('D') != -1) {
-				if (newM[5]) {
-					newM[5] = parseInt(newM[5])+parseInt(r.levels);
-				} else {
-					newM[5] = parseInt(r.levels);
-				}
-			}
-			if (letter.indexOf('N') != -1) {
-				if (newM[6]) {
-					newM[6] = parseInt(newM[6])+parseInt(r.levels);
-				} else {
-					newM[6] = parseInt(r.levels);
-				}
-			}
-			if (letter.indexOf('G') != -1) {
-				if (newM[7]) {
-					newM[7] = parseInt(newM[7])+parseInt(r.levels);
-				} else {
-					newM[7] = parseInt(r.levels);
-				}
-			}
-			if (letter.indexOf('B') != -1) {
-				if (newM[8]) {
-					newM[8] = parseInt(newM[8])+parseInt(r.levels);
-				} else {
-					newM[8] = parseInt(r.levels);
-				}
-			}
-			if (o.randompaths.length > i+1) {
-				i++;
-				if (!MUnit.buildRandomArrays(o, i, arr, newM)) {
-					arr.push(newM);
-				}
-				i--;
-			} else {
-				arr.push(newM);
-			}
-		}
-	} else {
-		return false;
-	}
-	return true;
-}
-
-//stuff that depends on unit type must come after parsing nation data
 MUnit.prepareData_PostSiteData = function(o) {
 	for (var oi=0, o;  o= modctx.unitdata[oi];  oi++) {
 
@@ -1072,11 +938,30 @@ MUnit.prepareData_PostSiteData = function(o) {
 				? [String(tleader), String(tleader + 1), String(tleader + 2)]
 				: null;
 			o.trinityprimary = tleader !== null ? String(tleader) : null;
-		} else {
+
+			//nations only list the primary: the other parts are pretenders of the same nations
+			var tprimary = modctx.unitlookup[tleader];
+			if (tprimary && tprimary !== o && tprimary.typechar == 'Pretender' && !o.nations) {
+				o.typechar = 'Pretender';
+				o.sorttype = MUnit.unitSortableTypes[o.typechar];
+				o.nations = tprimary.nations;
+				o.eracodes = tprimary.eracodes;
+				o.nationname = tprimary.nationname;
+				delete o.rcost;
+				delete o.rcostsort;
+				delete o.goldcost;
+			}
+		}
+		//only means something for a pretender a nation can actually pick
+		if (o.typechar != 'Pretender' || !(parseInt(o.triplegod) > 0)) {
 			o.trinity = '';
 			o.trinitysort = 0;
 			o.trinityparts = null;
 			o.trinityprimary = null;
+		}
+		if (o.typechar == 'Pretender') {
+			o.pathcostsort = parseInt(o.pathcost) || 0;
+			o.startdomsort = parseInt(o.startdom) || 1;
 		}
 
 		//show magic paths on grid for commanders only
@@ -1160,14 +1045,14 @@ MUnit.prepareForRender = function(o) {
 		
 		//set unmounted sprite
 		if (o.sprite.unmountedspr1) {
-			o.sprite.unmountedspr1 = 'mods/' + o.sprite.unmountedspr1.replace('.tga', '.png').replace(/^.\//, '');
+			o.sprite.unmountedurl1 = 'mods/' + o.sprite.unmountedspr1.replace('.tga', '.png').replace(/^.\//, '');
 		    if (o.sprite.unmountedspr2) {
-		    	o.sprite.unmountedspr2 = 'mods/' + o.sprite.unmountedspr2.replace('.tga', '.png').replace(/^.\//, '');
+		    	o.sprite.unmountedurl2 = 'mods/' + o.sprite.unmountedspr2.replace('.tga', '.png').replace(/^.\//, '');
 		    }
 		} else {
 			if (o.unmountedspr) {
-				o.sprite.unmountedspr1 = 'images/sprites/' + Utils.paddedNum(o.sprite.unitid,4)+'_rider_1.png';
-				o.sprite.unmountedspr2 = 'images/sprites/' + Utils.paddedNum(o.sprite.unitid,4)+'_rider_2.png';
+				o.sprite.unmountedurl1 = 'images/sprites/' + Utils.paddedNum(o.sprite.unitid,4)+'_rider_1.png';
+				o.sprite.unmountedurl2 = 'images/sprites/' + Utils.paddedNum(o.sprite.unitid,4)+'_rider_2.png';
 			}
 		}
 		
@@ -1551,10 +1436,10 @@ MUnit.prepareForRender = function(o) {
  function formatType(_,__,v,___,o){ return o.typechar; }
  function formatHoly(_,__,v,___,o){  return (v ?  Format.AbilityIcon('holy', 'sacred')  :  '') + (o.holycost ? 'x2':''); }
  function formatTrinity(_,__,v,___,o){
-	if (!o.triplegod || !(parseInt(o.triplegod) > 0)) return '';
-	var different = o.triple3mon && parseInt(o.triple3mon) > 0;
+	if (!o.trinity) return '';
+	var different = !!o.trinityparts;
 	var tip = 'trinity pretender: three chassis share one pretender slot';
-	tip += different ? ' (each a different monster: ids ' + o.id + '–' + (parseInt(o.id) + 2) + ')'
+	tip += different ? ' (each a different monster: ids ' + o.trinityparts.join(', ') + ')'
 	                 : ' (three copies of this chassis)';
 	var rule = DMI.MUnit.trinityRule ? DMI.MUnit.trinityRule(o.triplegod) : '';
 	if (rule) tip += ' — path split: ' + rule;
@@ -1568,7 +1453,6 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		{ id: "name",     width: 100, name: "Unit Name", field: "name", sortable: true },
 		{ id: "nation",   width: 60, name: "Nation", field: "nationname", sortable: true },
 		{ id: "sorttype",     width: 80, name: "Type", field: "sorttype", sortable: true, formatter: formatType },
-		{ id: "trinity",     width: 34, name: "Trin", field: "trinitysort", sortable: true, cssClass: "numeric", formatter: formatTrinity },
 		{ id: "goldcost",     width: 32, name: "Gold", field: "goldcost", sortable: true, cssClass: "numeric", formatter: formatGold },
 //		{ id: "gcom",     width: 32, name: "gcom", field: "gcom", sortable: true, cssClass: "numeric", formatter: formatGold },
 //		{ id: "diff",     width: 32, name: "diff", field: "diffsort", sortable: true, cssClass: "numeric", formatter: formatGold },
@@ -1577,15 +1461,32 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		{ id: "listed_mpath",     width: 120, name: "Magic", field: "listed_mpath", sortable: true, formatter: DMI.GridFormat.OrderedPaths }
 	];
 
-	this.superClass.call(this, 'unit', modctx.unitdata, columns); //superconstructor
+	//pretenders cost design points, not gold and resources
+	var pretenderColumns = columns.slice(0, 3).concat([
+		{ id: "trinity",     width: 34, name: "Trin", toolTip: "trinity: one pretender in three parts", field: "trinitysort", sortable: true, cssClass: "numeric", formatter: formatTrinity },
+		{ id: "pathcost",    width: 36, name: "Path", toolTip: "design points per new magic path", field: "pathcostsort", sortable: true, cssClass: "numeric", formatter: formatGold },
+		{ id: "startdom",    width: 32, name: "Dom", toolTip: "starting dominion", field: "startdomsort", sortable: true, cssClass: "numeric", formatter: formatGold }
+	], columns.filter(function(c){ return c.id == 'listed_mpath'; }));
+
+	this.superClass.call(this, 'unit', modctx.unitdata, columns.slice()); //superconstructor
 
 	//closure scope
 	var that = this;
 
 	//replace text with holy icon (synchronous call won't work in chrome)
-	setTimeout(function(){
+	function showHolyIcon() {
 		$(that.domsel+" div.slick-header-column[id*=sacred] span.slick-column-name").replaceWith(Format.AbilityIcon('holy'));
-	},50);
+	}
+	setTimeout(showHolyIcon, 50);
+
+	//trinity filter and pretender columns only appear while pretenders are selected
+	function checkPretenderView() {
+		var on = $(that.domselp+" select.typechar").val() == 'Pretender';
+		$(that.domselp+" label.pretender-only").toggle(on);
+		if (!on) $(that.domselp+" input.trinity").filter(':checked').prop('checked', false).saveState();
+		that.setColumns(on ? pretenderColumns : columns);
+		showHolyIcon();
+	}
 
 	//selecting a nation
 	$(that.domselp+" select.nation").bind('change', function(e) {
@@ -1614,9 +1515,11 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 
 	//reads search boxes
 	this.getSearchArgs = function(domsel) {
+		checkPretenderView();
 		var args = {properties: this.getPropertyMatchArgs(),
 			str: $(that.domselp+" input.search-box").val().toLowerCase().trim(),
 			nation: $(that.domselp+" select.nation").val(),
+			trinity: $(that.domselp+" input.trinity:checked").val(),
 			types: Utils.splitToLookup( $(that.domselp+" select.typechar").val(), ','),
 			generic: $(that.domselp+" input.generic:checked").val(),
 			national: $(that.domselp+" input.national:checked").val()
@@ -1645,11 +1548,15 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//type
 		if (args.types && !args.types[o.typechar])
+			return false;
+
+		//trinity pretenders only
+		if (args.trinity && !o.trinity)
 			return false;
 
 		//national (national units only)
@@ -1883,8 +1790,8 @@ var displayorder = Utils.cutDisplayOrder(aliases, formats,
 	'hp',	'hit points',
 	'size', 'size', function(v,o) {
 		if (o.mountmnr) {
-			mount = modctx.unitlookup[o.mountmnr];
-			return o.size + '(' + mount.size + ')';
+			var mount = modctx.unitlookup[o.mountmnr];
+			if (mount) return o.size + '(' + mount.size + ')';
 		}
 		return o.size;
 	},
@@ -1953,6 +1860,10 @@ var displayorder_other = Utils.cutDisplayOrder(aliases, formats,
 	'tmpbloodslaves',	'temp gems', function(v){ return v!='0' && Format.PerBattle(Format.Gems('B' + v)); },
 
 	'onebattlespell','casts each battle',		Utils.spellRef,
+	'3castbattlespell','casts each battle when 3+ present',	Utils.spellRef,
+	'addupkeep',	'upkeep as if gold cost were higher by',
+	'faysummon',	'extra fay folk when summoning',
+	'assencloc',	'assassinations take place',	{'0':'random suitable location', '1':'in a tavern', '2':'in a courtyard', '3':'outside', '4':'in a bedroom', '5':'in a library', '6':'in a sturdy house', '7':'in a summoning circle', '8':'in a ritual chamber', '9':'in old ruins'},
 
 	'regeneration',	'regeneration',	Format.Percent,
 	'enchantedblood', 'enchanted blood', function(v) { return String(v) + ' ';},
@@ -2517,6 +2428,9 @@ var flagorder = Utils.cutDisplayOrder(aliases, formats,
 [
 //	dbase key	displayed key		function/dict to format value
 	'slow_to_recruit',	'slow to recruit',
+	'noweapon',	'no fist attack when unarmed',
+	'tolerateund',	'tolerates undead in squad',
+	'forcess',	'always changes to second shape when killed',
 	'reqtemple', 'requires temple',
 	'reqlab', 'requires lab',
 	'noreqlab', 'doesn\'t require lab',
@@ -2671,8 +2585,13 @@ var modderkeys = Utils.cutDisplayOrder(aliases, formats,
 	'montag',	'#montag',
 	'montagweight',	'#montagweight'
 ]);
+Utils.sharedLabels.push({ aliases:aliases, formats:formats });
+
 var ignorekeys = {
+	pathcostsort:1, startdomsort:1,
 	modded:1,
+	leaderbonus:1,	// part of leader
+	mountgoldcost:1,	// part of goldcost
 	dupes:1,
 	sorttype:1,
 	typechar:1,
@@ -2801,9 +2720,9 @@ MUnit.renderOverlay = function(o, isPopup) {
 		h+='	<p class="firstline" style="margin-bottom:2px"><b>Trinity</b> — one pretender in 3 parts: ' +
 			tparts.join(', ') + '</p>';
 		var tinfo = [];
-		if (o.triplegodmag) {
+		if (parseInt(o.triplegodmag) > 0) {
 			var tmag = parseInt(o.triplegodmag);
-			tinfo.push('apart: −' + tmag + ' magic when alone, −' + (tmag - 1) + ' with two together');
+			tinfo.push('apart: −' + tmag + ' magic when alone' + (tmag > 1 ? ', −' + (tmag - 1) + ' with two together' : ''));
 		}
 		if (o.unify) tinfo.push('can unify (calls the other parts to it)');
 		if (tinfo.length) h+='	<p style="margin:0 0 2px 0">' + tinfo.join(' · ') + '</p>';
@@ -2827,7 +2746,7 @@ MUnit.renderOverlay = function(o, isPopup) {
 
 	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle attack sprite" src="'+o.sprite.url1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.url1+'\') != -1) {this.src = \''+o.sprite.url2+'\';} else { this.src = \''+o.sprite.url1+'\';}"/>';
 	if (o.unmountedspr) {
-	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle rider sprite" src="'+o.sprite.unmountedspr1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.unmountedspr1+'\') != -1) {this.src = \''+o.sprite.unmountedspr2+'\';} else { this.src = \''+o.sprite.unmountedspr1+'\';}"/>';
+	h+='	<img style="float:right; clear:right; vertical-align:top; margin-right:25px" title="Toggle rider sprite" src="'+o.sprite.unmountedurl1+'" onmouseover="this.style.cursor=\'pointer\'" onclick="if (this.src.indexOf(\''+o.sprite.unmountedurl1+'\') != -1) {this.src = \''+o.sprite.unmountedurl2+'\';} else { this.src = \''+o.sprite.unmountedurl1+'\';}"/>';
 	}	
 
 
@@ -2835,9 +2754,9 @@ MUnit.renderOverlay = function(o, isPopup) {
 	for (var i=0; i<o.weapons.length; i++)
 		tags.push(Utils.wpnRef(o.weapons[i].id));
 	if (tags.length > 0)
-	h+='		<table class="overlay-table"><tr style="background: #c7b7a5;"><td>Weapon</td><td>Len</td><td>Att</td><td>Dmg</td></tr>';
+	h+='		<table class="overlay-table"><tr class="row-head"><td>Weapon</td><td>Len</td><td>Att</td><td>Dmg</td></tr>';
 	for (var w=0; w<tags.length; w++)
-		h+='<tr style="background: #e5e0cc;"><td>'+tags[w]+'</td><td>'+MUnit.getWpnLen(o,w)+'</td><td>'+MUnit.getWpnAtt(o,w)+'</td><td>'+MUnit.getWpnDmg(o,w)+'</td></tr>';
+		h+='<tr class="row-plain"><td>'+tags[w]+'</td><td>'+MUnit.getWpnLen(o,w)+'</td><td>'+MUnit.getWpnAtt(o,w)+'</td><td>'+MUnit.getWpnDmg(o,w)+'</td></tr>';
 
 	h+=' 		</table> ';
 
@@ -2845,15 +2764,15 @@ MUnit.renderOverlay = function(o, isPopup) {
 	for (var i=0; i<o.armor.length; i++)
 		tags.push(Utils.armorRef(o.armor[i].id));
 	if (tags.length > 0)
-	h+='		<table class="overlay-table"><tr style="background: #c7b7a5;"><td>Armor</td><td>Prt</td><td>Def</td><td>Par</td><td>Enc</td></tr>';
+	h+='		<table class="overlay-table"><tr class="row-head"><td>Armor</td><td>Prt</td><td>Def</td><td>Par</td><td>Enc</td></tr>';
 	for (var a=0; a<tags.length; a++)
-		h+='<tr style="background: #e5e0cc;"><td>'+tags[a]+'</td><td>'+MUnit.getArmorProt(o,a)+'</td><td>'+o.armor[a].def+'</td><td>'+MUnit.getArmorParry(o,a)+'</td><td>'+o.armor[a].enc+'</td></tr>';
+		h+='<tr class="row-plain"><td>'+tags[a]+'</td><td>'+MUnit.getArmorProt(o,a)+'</td><td>'+(o.armor[a].def || '0')+'</td><td>'+MUnit.getArmorParry(o,a)+'</td><td>'+(o.armor[a].enc || '0')+'</td></tr>';
 
 	h+=' 		</table> ';
 
 	h+='		<table class="overlay-table" style="margin-top:0px"> ';
 	h+= 			Utils.renderDetailsRows(o, displayorder_other, aliases, formats);
-	h+= 			Utils.renderStrangeDetailsRows(o, ignorekeys, aliases, 'strange');
+	h+= 			Utils.renderStrangeDetailsRows(o, ignorekeys, aliases, 'strange', true);
 	h+=' 		</table> ';
 
 	var flagrows =		Utils.renderDetailsFlags(o, flagorder, aliases, formats);

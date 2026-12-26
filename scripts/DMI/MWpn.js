@@ -66,7 +66,7 @@ MWpn.prepareData_PostMod = function() {
 				}
 			} else {
 				if (modctx.effects_info_lookup[effects.effect_number]) {
-					o.dmg = effects.raw_argument + " " + modctx.effects_info_lookup[effects.effect_number].name.replace(/{(.*?)}/g, "");
+					o.dmg = (effects.raw_argument ? effects.raw_argument + " " : "") + modctx.effects_info_lookup[effects.effect_number].name.replace(/{(.*?)}/g, "");
 				} else {
 					o.dmg = 999;
 				}
@@ -83,7 +83,7 @@ MWpn.prepareData_PostMod = function() {
 
 		if (o.dt_aff) {
 			var masks_dict = modctx.afflictions_lookup;
-			var values = bitfields.bitfieldValues(o.dmg, masks_dict);
+			var values = bitfields.bitfieldValues(String(o.dmg || '0'), masks_dict);
 			o.dmg = values[0];
 		}
 
@@ -152,7 +152,7 @@ MWpn.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 
@@ -343,6 +343,25 @@ MWpn.renderOverlay = function(o, baseAtt) {
 	return h;
 }
 
+//weapon attributes whose value means something (the others are plain flags)
+function rawValue(v) { return v; }
+var attributeValueFormats = {
+	163: function(v) {
+		return ['Fire', 'Air', 'Water', 'Earth', 'Astral', 'Death', 'Nature', 'Glamour', 'Blood'][v] || v;
+	},
+	603: Format.Signed,		//underwater range
+	617: rawValue,			//chain lightning bounces
+	900: rawValue,			//skips next weapons
+	911: rawValue,			//fire damage if hit
+	912: rawValue,			//cold damage if hit
+	913: rawValue,			//shock damage if hit
+	923: rawValue,			//lingering cloud area
+	930: Format.Percent,	//melee use chance
+	931: Format.Percent,	//use chance
+	934: rawValue,			//anti-magic damage if hit
+	939: rawValue			//anti-demon damage if hit
+};
+
 //weapon tables are also rendered inline in items
 MWpn.renderWpnTable = function(o, isImplicitWpn, changeKey) {
 	o.isImplicitWpn = isImplicitWpn; //affects display of nratt
@@ -363,14 +382,16 @@ MWpn.renderWpnTable = function(o, isImplicitWpn, changeKey) {
 	// Attributes
 	for (var oi=0, attr; attr = modctx.attributes_by_weapon[oi];  oi++) {
 		if (attr.weapon_number == o.id) {
-			if (attr.attribute != "302" && attr.attribute != "933") {
-				var specflags = modctx.attribute_keys_lookup[attr.attribute].name;
-				h+= '<tr class="'+attr.attribute+'"><td class="widecell" colspan="2">'+modctx.attribute_keys_lookup[attr.attribute].name.replace(/{(.*?)}|<|>/g, "")+'</td></tr>'
-			}
-			if (attr.attribute == "933") {
-				var specflags = modctx.attribute_keys_lookup[attr.attribute].name;
-				h+= '<tr class="'+attr.attribute+'"><td class="widecell" colspan="2">'+attr.raw_value+' '+modctx.attribute_keys_lookup[attr.attribute].name.replace(/{(.*?)}|<|>/g, "")+'</td></tr>'
-			}
+			if (attr.attribute == "302") continue;
+			//placeholder row, always 0
+			if (attr.attribute == "1" && attr.raw_value == "0") continue;
+
+			var label = Utils.attributeName(attr.attribute);
+			if (attr.attribute == "933")
+				label = attr.raw_value + ' ' + label;
+			else if (attributeValueFormats[attr.attribute])
+				label += ': ' + attributeValueFormats[attr.attribute](attr.raw_value);
+			h+= '<tr class="'+attr.attribute+'"><td class="widecell" colspan="2">'+label+'</td></tr>'
 		}
 	}
 

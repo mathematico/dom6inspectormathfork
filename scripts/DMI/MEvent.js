@@ -18,8 +18,8 @@ MEvent.initEvent = function(o) {
 	o.description = "";
 };
 
-MEvent.prepareData_PreMod = function() {
-	for (var oi=0, o;  o= modctx.eventdata[oi];  oi++) {
+//spread the requirements and effects columns over properties of their own
+MEvent.readColumns = function(o) {
 		if (o.requirements) {
 			var reqs = o.requirements.split('|');
 			for (var reqnum=0, req; req = reqs[reqnum];  reqnum++) {
@@ -64,7 +64,9 @@ MEvent.prepareData_PreMod = function() {
 				}
 			}
 		}
-	}
+}
+MEvent.prepareData_PreMod = function() {
+	for (var oi=0, o;  o= modctx.eventdata[oi];  oi++) MEvent.readColumns(o);
 }
 
 MEvent.prepareData_PostMod = function() {
@@ -184,7 +186,7 @@ MEvent.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//search string
-		if (args.str && o.searchable.indexOf(args.str) == -1)
+		if (args.str && !DMI.Utils.matchesText(o.searchable, args.str))
 			return false;
 
 		//properties
@@ -256,7 +258,7 @@ MEvent.formatNewSite = function(v,o) {
 		ret = Utils.siteRef(sitename[1]);
 		break;
 	default:
-		return Utils.siteRef(parseInt(v));
+		return Utils.siteRef( refId(v, "site") );
 	}
 	return ret;
 }
@@ -325,7 +327,12 @@ MEvent.formatGainaff = function(v,o) {
 		if (ench) {
 			return ench.name;
 		}
-		return "Undefined (" + v + ")";
+		//an enchantment a mod added goes by the name of the spell that casts it
+		for (var i=0, s; s= modctx.spelldata[i]; i++) {
+			var effect = parseInt(s.effect_number);
+			if (effect >= 81 && effect <= 86 && s.damage == v) return s.name;
+		}
+		return 'enchantment #'+v;
 	}
 	MEvent.formatYesNo = function(v,o) {
 		switch(parseInt(v)) {
@@ -355,17 +362,23 @@ MEvent.gainaffArr = function(v,o) {
 		return MEvent.formatGainaff( v, o );
 	}
 }
+//mods may name a monster or site instead of giving its number
+function refId(v, type) {
+	if (/^\s*-?\d+\s*$/.test(v)) return parseInt(v);
+	var o = modctx[type+'lookup'][$.trim(String(v).toLowerCase())];
+	return o ? o.id : v;
+}
 MEvent.monsterArr = function(v,o,str) {
 	if (v.push) {
 		//create array of refs
 		var tokens = [];
 		for (var i=0, uid; uid= v[i];  i++)
-			tokens.push( Utils.unitRef( parseInt(uid) ) + (str ? str : ''));
+			tokens.push( Utils.unitRef( refId(uid, "unit") ) + (str ? str : ''));
 
 		//comma separated & one per line
 		return tokens.join(', <br />');
 	} else {
-		return Utils.unitRef(parseInt(v)) + (str ? str : '');
+		return Utils.unitRef( refId(v, "unit") ) + (str ? str : '');
 	}
 }
 MEvent.nationArr = function(v,o) {
@@ -499,18 +512,20 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 //	dbase key	displayed key		function/dict to format value
 	'req_story',	'story', MEvent.formatYesNo,
 	'req_mydominion',	'owner\'s dominion', MEvent.formatYesNo,
-	'req_minpop',	'miniumum pop', function(v){ return v*10; },
+	'req_minpop',	'minimum pop', function(v){ return v*10; },
 	'req_temple',	'temple', MEvent.formatYesNo,
 	'req_lab',	'lab', MEvent.formatYesNo,
 	'req_fort',	'fort', MEvent.formatYesNo,
 	'req_commander',	'commander', MEvent.formatYesNo,
 	'req_capital',	'capital', {'0': 'never in capitals', '1': 'only in capitals'},
 	'req_claimedthrone',	'claimed throne', {'0': 'must not be claimed', '1': 'must be claimed'},
+	'req_unclaimedthrone', 'unclaimed throne', MEvent.formatYesNo,
+	'req_unclaimedthronesite', 'unclaimed throne present', MEvent.formatYesNo,
 	'req_researcher',	'researcher present', function(v){ return ' '; },
 	'req_humanoidres',	'humanoid researcher', function(v){ return ' '; },
 	'req_dominion',	'dominion',
 	'req_maxdominion',	'max dominion',
-	'req_domowner',	'dominion owner',
+	'req_domowner',	'dominion owner', Utils.nationRef,
 	'req_land',	'land or sea', {'0': 'sea', '1': 'land'},
 	'req_coast',	'coastal', {'0': 'cannot be coast', '1': 'must be coast'},
 	'req_mountain', 'mountain', {'0': 'cannot be mountain', '1': 'must be mountain'},
@@ -528,6 +543,10 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_nomnr', 'does not exist', MEvent.monsterArr,
 	'req_norealmnr', 'does not exist', MEvent.monsterArr,
 	'req_mnr', 'exists', MEvent.monsterArr,
+	'req_mnrbs', 'base shape exists', MEvent.monsterArr,
+	'req_monsterbs', 'base shape present', MEvent.monsterArr,
+	'req_2monsters', 'two monsters present', MEvent.monsterArr,
+	'req_5monsters', 'five monsters present', MEvent.monsterArr,
 	'req_nation', 'nation in play', MEvent.nationArr,
 	'req_fornation', 'for nation', MEvent.nationArr,
 	'req_notnation', 'not nation', MEvent.nationArr,
@@ -542,8 +561,10 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_mindef',	'minimum defence',
 	'req_poptype',	'population type',
 	'req_notpoptype',	'population type',
-	'req_turn',	'minimun turn',
+	'req_turn',	'minimum turn',
+	'req_playerturn', 'minimum turn (player nations)',
 	'req_maxturn',	'maximum turn',
+	'req_cataclysmturn', 'turn relative to cataclysm',
 	'req_season',	'only happens in', MEvent.seasonArr,
 	'req_noseason',	'cannot happen in', MEvent.seasonArr,
 	'req_luck',	'luck scale',
@@ -569,16 +590,21 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_pathblood', 'blood mage level',
 	'req_pathholy', 'holy mage level',
 	'req_pathglamour', 'glamour mage level',
+	'req_nopathwater', 'no water mage at level',
+	'req_nopathholy', 'no holy mage at level',
 
 	'req_targpath1', 'level 1+ mage', MEvent.magicPathArr,
 	'req_targpath2', 'level 2+ mage', MEvent.magicPathArr,
 	'req_targpath3', 'level 3+ mage', MEvent.magicPathArr,
 	'req_targpath4', 'level 4+ mage', MEvent.magicPathArr,
+	'req_orpathearth', 'earth or higher path',
+	'req_orpathglamour', 'glamour or higher path',
 	'req_targnopath1', 'level 0 mage', MEvent.magicPathArr,
 	'req_targnopath2', 'level 0-1 mage', MEvent.magicPathArr,
 	'req_targnopath3', 'level 0-2 mage', MEvent.magicPathArr,
 	'req_targnopath4', 'level 0-3 mage', MEvent.magicPathArr,
 	'req_targnoaff', 'target', function(v) { return 'cannot have '+DMI.MAffliction.lookupByNumber(v)},
+	'req_targaff', 'target', function(v) { return 'must have '+DMI.MAffliction.lookupByNumber(v)},
 	'req_targnomnr', 'target', function(v) { return 'cannot be '+Utils.unitRef(v)},
 	'req_targnorealmnr', 'target', function(v) { return 'cannot be '+Utils.unitRef(v)},
 	'req_targmnr', 'target monster', MEvent.monsterArr,
@@ -591,6 +617,9 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_era',	'era', {'1': 'early', '2': 'mid', '3': 'late'},
 	'req_noera',	'not era', {'1': 'early', '2': 'mid', '3': 'late'},
 	'req_rare',	'rare', Format.Percent,
+	'req_luckrare', 'luck-adjusted chance', Format.Percent,
+	'req_dominionrare', 'dominion-adjusted chance', Format.Percent,
+	'req_worldunitrare', 'world-unit-adjusted chance', Format.Percent,
 	'req_turnrare', 'rare', Format.Percent,
 	'req_freesites', 'free sites available',
 	'req_unique', 'max per game',
@@ -610,22 +639,28 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_hostileench', 'enemy enchantment', MEvent.formatReqSpell,
 	'req_enchdom', 'enchant in own dominion', MEvent.formatReqSpell,
 	'req_permonth', 'max per month',
-	'req_indepok', 'happens to independants', MEvent.formatYesNo,
+	'req_indepok', 'happens to independents', MEvent.formatYesNo,
 
 	'req_owncapital', 'happens in owner\'s capital', MEvent.formatAlwaysNever,
 	'req_nositenbr', 'no site', Utils.siteRef,
 
 	'req_nearbycode', 'nearby event code', Utils.eventRef,
+	'req_notcode', 'event code not set',
+	'req_notanycode', 'event code absent everywhere',
 
 	'req_maxpop', 'maximum population', function(v){ return v*10; },
 	'req_targgod',	'target', {'0': 'cannot be god', '1': 'must be god'},
 	'req_targprophet',	'target', {'0': 'cannot be prophet', '1': 'must be prophet'},
 	'req_targhumanoid',	'target', {'0': 'cannot have hands', '1': 'must have hands'},
 	'req_targmale',	'target', {'0': 'must be female', '1': 'must be male'},
+	'req_targsneaking', 'target', {'0': 'must not be sneaking', '1': 'must be sneaking'},
 	'req_targimmobile',	'target', {'0': 'must not be immobile', '1': 'must be immobile'},
 	'req_targmindless',	'target', {'0': 'must not be mindless', '1': 'must be mindless'},
 	'req_targsight',	'target', {'0': 'cannot have sight', '1': 'must have sight'},
 	'req_targanimal',	'target', {'0': 'must not be animal', '1': 'must be animal'},
+	'req_targundead', 'target', {'0': 'must not be undead', '1': 'must be undead'},
+	'req_targdemon', 'target', {'0': 'must not be demon', '1': 'must be demon'},
+	'req_targfreeitemslot', 'target', function(v) { return 'must have a free item slot'; },
 	'req_targmanygems',	'target', function(v) { return 'must have >d20 '+MEvent.magicPathArr(v)+' gems';},
 	'req_targhorrormark',	'target ', function(v) { return 'must have horror mark '+v},
 	'req_targowner',	'target', function(v) { return 'owned by ' + Utils.nationRef(v); },
@@ -663,18 +698,21 @@ var displayorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'req_targminmorale', 'target', function(v) { return 'cannot have morale < '+v;},
 	'req_targmaxmorale', 'target', function(v) { return 'cannot have morale > '+v;},
 	'req_targally', 'target', function(v) { return 'owned by ' + Utils.nationRef(v) +' or their ally'; },
-	'req_targnotally ', 'target', function(v) { return 'not owned by ' + Utils.nationRef(v) +' or their ally'; },
+	'req_targnotally', 'target', function(v) { return 'not owned by ' + Utils.nationRef(v) +' or their ally'; },
 	'req_targseductions', 'target', function(v) { return v +' successful seductions'; },
 	'req_targminkills', 'target', function(v) { return 'kill count >= ' + v; },
 	'req_targmaxkills', 'target', function(v) { return 'kill count <= ' + v; },
 
 	'req_ai', 'nation', {'0': 'must not be ai', '1': 'must be ai'},
+	'req_default', 'internal default-event guard',
+	'req_unitrecruit', 'recruitable unit', MEvent.monsterArr,
+	'req_godalive', 'pretender awake and alive', MEvent.formatYesNo,
 	'req_arenadone', 'arena', {'0': 'did not happen this turn', '1': 'happened this turn'},
 	'req_crystal', 'terrain', {'0': 'must not be crystal cave', '1': 'must be crystal cave'},
 	'req_deadmnr', 'must be dead', Utils.unitRef,
 	'req_deep', 'terrain', {'0': 'must not be deep sea', '1': 'must be deep sea'},
 	'req_drip', 'terrain', {'0': 'must not cave drip', '1': 'must cave drip'},
-	'req_enchnearby', 'nearyby enchantment', MEvent.formatReqSpell,
+	'req_enchnearby', 'nearby enchantment', MEvent.formatReqSpell,
 	'req_enchtarget', 'local enchantment', MEvent.formatReqSpell,
 	'req_forestcave', 'terrain', {'0': 'must not be forest cave', '1': 'must forest cave'},
 	'req_fortid', 'required fort', {
@@ -755,6 +793,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'worldmark', 'world horror mark', Format.Percent,
 	'worldheal', 'world heal', Format.Percent,
 	'worlddarkness',	'world darkness', function(v){ return ' '; },
+	'worldstorm', 'world storm', function(v){ return ' '; },
 	'worldage',	'world ages',
 	'worldincdom',	'world increase dom',
 	'worldritrebate', 'world ritual rebate', {'0': 'Conjuration',
@@ -781,6 +820,8 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'addsite', 'new site', MEvent.formatNewSite,
 	'newsite', 'new site', MEvent.formatNewSite,
 	'kill',	'kill pop', Format.Percent,
+	'killpop', 'kill population', function(v){ return v*10; },
+	'sinkprovince', 'sink province', MEvent.formatYesNo,
 	'incpop',	'increase pop',
 	'emigration',	'pop emigration', Format.Percent,
 	'curse',	'curse units', Format.Percent,
@@ -817,6 +858,8 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'gemloss',	'lose gems',	function(v,o){ return MEvent.gemArr(v, o, ' x 3d6'); },
 	'gemlosslarge',	'lose gems',	function(v,o){ return MEvent.gemArr(v, o, ' x 4d6'); },
 	'gemlosssmall',	'lose gems',	function(v,o){ return MEvent.gemArr(v, o, ' x 2d6'); },
+	'gemloss1d6', 'lose gems', function(v,o){ return MEvent.gemArr(v, o, ' x 1d6'); },
+	'allvis', 'gems', function(v){ return v+' of every type'; },
 
 	'killmon',	'kill unit', MEvent.monsterArr,
 	'killcom',	'kill commander', MEvent.monsterArr,
@@ -827,12 +870,14 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'astralboost',	'boost astral', function(v,o){ return v == 1 ? '1' : Utils.unitRef(v);  },
 	'deathboost',	'boost death', function(v,o){ return v == 1 ? '1' : Utils.unitRef(v);  },
 	'natureboost',	'boost nature', function(v,o){ return v == 1 ? '1' : Utils.unitRef(v);  },
-	'bloodboost',	'boost bood', function(v,o){ return v == 1 ? '1' : Utils.unitRef(v);  },
+	'bloodboost',	'boost blood', function(v,o){ return v == 1 ? '1' : Utils.unitRef(v);  },
 	'holyboost',	'boost holy', function(v,o){ return v == 1 ? '1' : Utils.unitRef(v);  },
 	'glamourboost',	'boost glamour', function(v,o){ return v == 1 ? '1' : Utils.unitRef(v);  },
 
 	'stealthcom',	'stealthy commander', MEvent.monsterArr,
 	'assassin',	'assassin', MEvent.monsterArr,
+	'assassinationbattle', 'reserved assassination marker',
+	'bodyguard', 'bodyguard', MEvent.monsterArr,
 
 	'com',	'commander', 	MEvent.monsterArr,
 	'2com',	'commander', 	function(v,o){ return MEvent.monsterArr(v, o, ' x 2'); },
@@ -860,6 +905,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'14d6units',	'units', 	function(v,o){ return MEvent.monsterArr(v, o, ' x 14d6'); },
 	'15d6units',	'units', 	function(v,o){ return MEvent.monsterArr(v, o, ' x 15d6'); },
 	'16d6units',	'units', 	function(v,o){ return MEvent.monsterArr(v, o, ' x 16d6'); },
+	'20d6units', 'units', function(v,o){ return MEvent.monsterArr(v, o, ' x 20d6'); },
 
 	'linkedCodes', 'triggered events', list_events,
 	'linkedResetCodes', 'reset events', list_events,
@@ -870,9 +916,12 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'tempunits', 'units', {'0': 'permanent', '1': 'temporary'},
 
 	'hiddensite', 'hidden site', MEvent.formatNewSite,
+	'maybeaddsite', 'possible new site', MEvent.formatNewSite,
+	'maybehiddensite', 'possible hidden site', MEvent.formatNewSite,
 	'removesite', 'remove site', MEvent.formatNewSite,
 
 	'gainmark', 'gain horror mark',
+	'globslots', 'global enchantment slots', Format.Signed,
 
 	'flagland', 'event flag', {'0': 'remove', '1': 'add'},
 
@@ -883,6 +932,7 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'addkills', 'add kill count',
 	'addseductions', 'add seduction count',
 	'arena', 'start arena death match', function (v,o) { return ''; },
+	'arena2', 'start people\'s arena death match', function (v,o) { return ''; },
 	'assfollower1', 'assassin follower 1', Utils.unitRef,
 	'assfollower1d3', 'assassin follower 1d3', Utils.unitRef,
 	'assfollower2', 'assassin follower 2', Utils.unitRef,
@@ -891,6 +941,14 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'assownerench', 'assassins from enchantment', MEvent.formatReqSpell,
 	'claimthrone', 'claim throne', function (v,o) { return ''; },
 	'delay', 'next event in',
+	'delay25', 'next event in (25% chance)',
+	'delay50', 'next event in (50% chance)',
+	'delayskip', 'delayed-event skip chance', Format.Percent,
+	'codedelay', 'delay event code',
+	'resetcodedelay', 'reset delayed event code',
+	'resetcodedelay2', 'reset delayed event code 2',
+	'purgecalendar', 'purge calendar events',
+	'purgedelayed', 'purge delayed events',
 	'dispglobals', 'global enchantment strength', function (v,o) { return 'reduced by '+v; },
 	'forcetransform', 'transform target into', Utils.unitRef,
 	'inccorpses', 'corpses', Format.Signed,
@@ -899,6 +957,11 @@ var effectkeys = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'killtarg', 'kill target', function (v,o) { return ''; },
 	'minascension', 'required ascension points', function (v,o) { return '>= '+v; },
 	'poison', 'poison target',
+	'cleartarg', 'clear event target', MEvent.formatYesNo,
+	'extramsg', 'extra message to nation', Utils.nationRef,
+	'eventnation', 'reserved nation marker', Utils.nationRef,
+	'nextchance', 'chance for next effect', Format.Percent,
+	'code2', 'event code 2',
 	'resolvearena1', 'resolve arena 1',
 	'resolvearena2', 'resolve arena 2',
 	'setpoptype', 'set population type to',
@@ -931,6 +994,22 @@ var ignorekeys = {
 	name:1,descr:1,
 	searchable:1, renderOverlay:1, matchProperty:1
 };
+
+//{conditions, effects}: lists of [key, label, value as html]
+MEvent.describe = function(o) {
+	function list(keys) {
+		var found = [];
+		$.each(keys, function(_, k) {
+			var v = o[k];
+			if (!v) return;
+			if (typeof(formats[k]) == 'function') v = formats[k](v, o);
+			else if (formats[k] && formats[k][v]) v = formats[k][v];
+			if (v || v === 0) found.push([k, aliases[k] || k, $.isArray(v) ? v.join(', ') : String(v)]);
+		});
+		return found;
+	}
+	return { conditions:list(requirementkeys), effects:list(effectkeys) };
+}
 
 MEvent.renderOverlay = function(o) {
 	//template
