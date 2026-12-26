@@ -709,9 +709,8 @@ var SPELL_COLUMNS = [
 	['Spell', 'name', function(r){ return Utils.spellRef(r.spell.id); }],
 	['Research', 'where', function(r){ return r.spell.research; }],
 	['Paths', 'magic', function(r){ return reqText(r.reqs); }],
-	['Cost', 'num', function(r) {
-		if (r.spell.gemcost) return Format.Gems(String(r.spell.gemcost));
-		return r.spell.fatiguecost ? r.spell.fatiguecost+' fatigue' : '';
+	['Gems', 'num', function(r) {
+		return r.spell.gemcost ? Format.Gems(String(r.spell.gemcost)) : '';
 	}],
 	['Cast by', 'notes', casterText],
 	['Summons', 'notes', function(r) {
