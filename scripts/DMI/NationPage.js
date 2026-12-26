@@ -554,7 +554,7 @@ function stat(title, key) { return [title, 'num', function(r){ return r.unit[key
 var COL_SPRITE	= ['', 'pic', function(r){ return unitSprite(r.unit); }];
 var COL_NAME	= ['Name', 'name', function(r){ return unitRef(r.unit) + sacred(r.unit); }];
 var COL_PLACE	= ['Where', 'where', function(r){ return placesText(r.places); }];
-var COL_COST	= [stat('Gold', 'goldcost'), stat('Res', 'rcostsort')];
+var COL_COST	= [stat('Gold', 'goldcost'), ['Res', 'num', function(r){ return r.unit.rcostsort || r.unit.recruitres; }]];
 var COL_MAGIC	= ['Magic', 'magic', function(r){ return magicText(r.magic); }];
 
 var ABILITIES = [
@@ -857,7 +857,8 @@ NationPage.CGrid = Utils.Class(function() {
 		shown = key;
 		hovered = null;
 		$card.hide().empty();
-		$view.html(o ? NationPage.render(o) : NationPage.renderPicker(era)).scrollTop(0);
+		$view.html(o ? NationPage.render(o) : NationPage.renderPicker(era))
+			.append($('<p class="nv-credit">').html($('#page-tail .credit').html())).scrollTop(0);
 	}
 	function choose(value) { $('#nation').val(value).trigger('change'); }
 

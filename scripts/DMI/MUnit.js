@@ -518,6 +518,8 @@ MUnit.prepareData_PostMod = function() {
 		//numeric gold costs (for sorting)
 		MUnit.autocalc(o);
 
+		//without a gold cost it counts as a summon, until we know who can recruit it
+		o.recruitres = Math.floor(o.rcostsort || 1);
 		if (!o.goldcost)
 			o.rcostsort = 0;
 		else
@@ -542,6 +544,7 @@ MUnit.prepareData_PostMod = function() {
 		   // Add rcost of mount (the gold is added in MUnit.autocalc)
 		   o.rcost += parseInt(mount.rcostsort);
 		   o.rcostsort += parseInt(mount.rcostsort);
+		   o.recruitres += parseInt(mount.rcostsort);
 
 		   // Add backlink to rider
 		   mount.riders = mount.riders || [];
@@ -560,6 +563,11 @@ function intval(v) {
 // integer division the way C does it (towards zero)
 function truncate(x) {
 	return x < 0 ? Math.ceil(x) : Math.floor(x);
+}
+
+//is this version of the unit one that somebody recruits?
+MUnit.isRecruit = function(o) {
+	return /^(unit|commander)$|\((cap only|future cap only|foreign|forest|mountain|swamp|waste|cave|coast|plains|land|u-water|Magic site)\)$/.test(o.typechar || '');
 }
 
 MUnit.autocalc = function (o) {
@@ -842,6 +850,8 @@ MUnit.prepareData_PostSiteData = function(o) {
 				}
 			}
 		}
+		if (!o.rcostsort && MUnit.isRecruit(o)) o.rcostsort = o.recruitres;
+
 		//clear pretender cost
 		if (o.typechar == 'Pretender') {
 			delete o.rcost;
@@ -1371,7 +1381,7 @@ MUnit.prepareForRender = function(o) {
 
 		if (o.rcost > 60000)	o.rcost = 1; //gladiators
 
-		if (!o.goldcost)
+		if (!o.goldcost && !MUnit.isRecruit(o))
 			o.rcost = 0;
 		else
 			o.rcost = Math.floor(o.rcost || 1);
@@ -2631,7 +2641,7 @@ var ignorekeys = {
 	magicboost_A:1, magicboost_B:1, magicboost_D:1, magicboost_E:1, magicboost_F:1, magicboost_N:1, magicboost_S:1, magicboost_W:1, magicboost_H:1,
 	magicboost_all:1,
 
-	rcostsort:1, sacredsort:1,
+	rcostsort:1, recruitres:1, sacredsort:1,
 
 	weapons:1, armor:1, helmet:1, shield:1, wpn1:1, wpn2:1, wpn3:1, wpn4:1, wpn5:1, wpn6:1,
 
