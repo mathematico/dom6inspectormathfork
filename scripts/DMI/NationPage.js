@@ -936,14 +936,21 @@ NationPage.render = function(o) {
 
 //no nation chosen: list them, with the paths their recruits reach
 var strengths = {};
-//[{path, level: highest within reach, extra: average levels of all its casters together}]
+//levels that fewer than 1 in 5 of the right commander have say little about a nation
+var LIKELY = 0.2;
+function likelyLevel(m, p) {
+	var level = maxLevel(m, p);
+	while (level > 0 && NationPage.chance(m, [[p, level]]) < LIKELY - 1e-9) level--;
+	return level;
+}
+//[{path, level: highest that is likely enough, extra: average levels of all its casters together}]
 NationPage.strengths = function(o) {
 	if (!strengths[o.id]) {
 		var best = {}, total = {};
 		$.each(recruits(o, true), function(_, r) {
 			var m = NationPage.magic(r.unit);
 			$.each(PATHS, function(_, p) {
-				best[p] = Math.max(best[p] || 0, maxLevel(m, p));
+				best[p] = Math.max(best[p] || 0, likelyLevel(m, p));
 				total[p] = (total[p] || 0) + (m.base[p] || 0);
 				$.each(m.randoms, function(_, r){ if (r.paths.indexOf(p) != -1) total[p] += r.levels * r.chance / 100 / r.paths.length; });
 			});
@@ -965,7 +972,7 @@ NationPage.renderPicker = function(era) {
 					+'</span><span class="nv-tilepaths">'+nationPaths(o)+'</span></button>';
 			}).join('')+'</div>';
 	}
-	return '<div class="nv-head"><h1>Choose a nation</h1><p class="nv-facts">Icons show the highest level a recruit can reach in each path, counting random paths.</p></div>'+h;
+	return '<div class="nv-head"><h1>Choose a nation</h1><p class="nv-facts">Icons show the highest level in each path that at least 20% of some recruitable commander have, counting random paths.</p></div>'+h;
 }
 
 
