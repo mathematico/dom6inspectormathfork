@@ -17,7 +17,7 @@ $.fn.focusForTyping = function() {
 function cards() { return $('div.overlay.popup'); }
 function page() { return root.getAttribute('data-page'); }
 function nationShown() {
-	return page() == 'nation' && !!(DMI.modctx.nationlookup || {})[$('#nation').val()] && !/^[EML]A$/.test($('#nation').val());
+	return /^(nation|pretender)$/.test(page()) && !!(DMI.modctx.nationlookup || {})[$('#nation').val()] && !/^[EML]A$/.test($('#nation').val());
 }
 function filtersOpen() { return root.classList.contains('filters-open'); }
 

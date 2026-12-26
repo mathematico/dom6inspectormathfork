@@ -909,7 +909,7 @@ NationPage.render = function(o) {
 	var ev = d.events, nevents = ev.dominion.length + ev.other.length;
 	section('events', 'National events', nevents, nevents ? group('Tied to dominion', ev.dominion, EVENT_COLUMNS) + group('Other', ev.other, EVENT_COLUMNS)
 		+ '<p class="nv-note">Only events reserved for this nation. Some conditions of base game events are not known and are not shown.</p>' : '', true);
-	section('pretenders', 'Pretenders', d.pretenders.length, [4, 3, 2, 1].map(function(dom) {
+	section('pretenders', 'Pretenders', d.pretenders.length, (d.pretenders.length ? '<p><a class="pretender-link" data-nation="'+o.id+'">Design a pretender for this nation</a></p>' : '')+[4, 3, 2, 1].map(function(dom) {
 		//grouped like the game's own selection screen (anything above 4 goes with 4)
 		var gods = d.pretenders.filter(function(p){ return Math.min(4, num(p.unit.startdom)) == dom; });
 		return gods.length ? '<h4>Dominion '+dom+(dom == 4 && gods.some(function(p){ return num(p.unit.startdom) > 4; }) ? ' and up' : '')
@@ -990,11 +990,36 @@ function rememberNation(o) {
 	try { window.localStorage.setItem(RECENT, JSON.stringify(list)); } catch (e) {}
 }
 
+NationPage.nationValue = nationValue;
+
+//hovering a name shows its card in the side panel, like the other pages
+NationPage.hoverCards = function($view, $card, isVisible) {
+	var hovered = null, timer = null;
+	$view.on('mouseenter', 'a.ref', function() {
+		var ref = $(this).find('input').val();
+		window.clearTimeout(timer);
+		timer = window.setTimeout(function() {
+			if (ref == hovered) return;
+			hovered = ref;
+			var html = PaneManager.renderPane(ref);
+			if (html) DMI.CardTheme.paint($card.empty().append(html).show());
+		}, 60);
+	})
+	.on('mouseleave', 'a.ref', function(){ window.clearTimeout(timer); })
+	.attachRefClickEvents();
+	function detach() {
+		if (isVisible() && hovered && !PaneManager.getOpenPanes(hovered).focusAndHighlight().length)
+			PaneManager.openPane(hovered);
+	}
+	$card.attachRefMouseEvents().attachRefClickEvents().dblclick(detach);
+	return { detach:detach, clear:function(){ hovered = null; $card.hide().empty(); } };
+}
+
 NationPage.CGrid = Utils.Class(function() {
-	var page = this;
 	var domsel = '#nation-page', domselp = 'div.panel.nationview';
 	var $view = $(domsel+' .nation-view'), $card = $(domsel+' .fixed-overlay');
-	var visible = false, shown = null, hovered = null, timer = null;
+	var visible = false, shown = null;
+	var cards = NationPage.hoverCards($view, $card, function(){ return visible; });
 
 	function update() {
 		if (!visible) return;
@@ -1010,8 +1035,7 @@ NationPage.CGrid = Utils.Class(function() {
 		if (key == shown) return;
 		shown = key;
 		if (o) rememberNation(o);
-		hovered = null;
-		$card.hide().empty();
+		cards.clear();
 		$view.html(o ? NationPage.render(o) : NationPage.renderPicker(era))
 			.append($('<p class="nv-credit">').html($('#page-tail .credit').html())).scrollTop(0);
 		$view.attr('data-magic', o ? (/"(.+)"/.exec(DMI.CardTheme.nation(o)) || [])[1] || null : null);
@@ -1024,7 +1048,7 @@ NationPage.CGrid = Utils.Class(function() {
 		$(this).saveState();
 		window.setTimeout(update, 0);
 	});
-	$(domselp+' input.clear-filters-btn').click(function(){ choose('any nation'); });
+	$(domselp+' input.clear-filters-btn').click(function(){ if (visible) choose('any nation'); });
 
 	//recently viewed nations on top of the opened list, until something is typed
 	$('#nation').on('select2:open', function() {
@@ -1052,22 +1076,7 @@ NationPage.CGrid = Utils.Class(function() {
 	.on('click', '.nv-nav a', function() {
 		var $s = $view.find('[data-section="'+$(this).data('goto')+'"]').prop('open', true);
 		$view.scrollTop($view.scrollTop() + $s.offset().top - $view.offset().top - $view.find('.nv-nav').outerHeight() - 4);
-	})
-	//hovering a name shows its card in the side panel, like the other pages
-	.on('mouseenter', 'a.ref', function() {
-		var ref = $(this).find('input').val();
-		window.clearTimeout(timer);
-		timer = window.setTimeout(function() {
-			if (ref == hovered) return;
-			hovered = ref;
-			var html = PaneManager.renderPane(ref);
-			if (html) DMI.CardTheme.paint($card.empty().append(html).show());
-		}, 60);
-	})
-	.on('mouseleave', 'a.ref', function(){ window.clearTimeout(timer); })
-	.attachRefClickEvents();
-
-	$card.attachRefMouseEvents().attachRefClickEvents().dblclick(function(){ page.detachShowingDetails(); });
+	});
 
 	this.show = function() {
 		if (visible) return;
@@ -1083,10 +1092,7 @@ NationPage.CGrid = Utils.Class(function() {
 		$(domsel+', '+domselp).hide();
 	}
 	this.showIds = function() {}
-	this.detachShowingDetails = function() {
-		if (visible && hovered && !PaneManager.getOpenPanes(hovered).focusAndHighlight().length)
-			PaneManager.openPane(hovered);
-	}
+	this.detachShowingDetails = cards.detach;
 });
 
 //namespace args

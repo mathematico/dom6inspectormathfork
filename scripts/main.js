@@ -178,7 +178,8 @@ DMI.initGrids = function() {
 	var grids = {};
 	var pages = {
 		item: DMI.MItem, spell: DMI.MSpell, unit: DMI.MUnit, site: DMI.MSite, merc: DMI.MMerc,
-		event: DMI.MEvent, wpn: DMI.MWpn, armor: DMI.MArmor, nation: DMI.NationPage
+		event: DMI.MEvent, wpn: DMI.MWpn, armor: DMI.MArmor, nation: DMI.NationPage,
+		pretender: DMI.PretenderPage
 	};
 	function eachGrid(fn) {
 		for (var k in grids) fn(grids[k]);
@@ -203,6 +204,11 @@ DMI.initGrids = function() {
 		});
 	});
 
+	//the nation overview leads to the pretender page
+	$(document).on('click', 'a.pretender-link', function() {
+		$('#nation').val(String($(this).data('nation'))).trigger('change');
+		$('#pretender-page-button').trigger('click');
+	});
 	//any nation card can open that nation's overview
 	$(document).on('click', 'a.nation-overview-link', function() {
 		$(this).closest('div.overlay.popup').find('.overlay-pin').trigger('click');

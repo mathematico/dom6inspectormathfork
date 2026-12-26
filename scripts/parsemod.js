@@ -128,6 +128,16 @@ function _num_pair(c,a,t) {
 	if (!a.n1) throw "argument missing (number expected)";
 	modctx[t][c] = a.n2 ? (a.n1 + ' ' + a.n2) : a.n1;
 }
+function _bless_num(c,a,t) {
+	modctx[t][c] = parseInt(argnum(a));
+	modctx[t].modded = true;
+}
+function _bless_scale(scale, sign) {
+	return function(c,a,t) {
+		modctx[t].scales[scale] = sign * parseInt(argnum(a));
+		modctx[t].modded = true;
+	}
+}
 function _open_ignored(tname) {
 	return function(c,a,t,fnw) {
 		modctx._checkContextClosed(fnw);
@@ -341,7 +351,15 @@ var modctx = DMI.modctx = {
 			modctx.mercdata.length = 0;
 			for (var k in modctx.merclookup) delete modctx.merclookup[k];
 		},
-		selectbless: _open_ignored('bless'),
+		selectbless: function(c,a,t,fnw) {
+			modctx._checkContextClosed(fnw);
+			var name = a.s ? $.trim(a.s.toLowerCase()) : '';
+			modctx.bless = modctx.blesslookup[name];
+			if (modctx.bless) return;
+			//the numbers of the blesses are not known here
+			modctx.blessunknown++;
+			modctx.bless = { scales:{} };
+		},
 		selectsound: _open_ignored('sound'),
 		newtemplate: _open_ignored('template'),
 		selectpoptype: _open_ignored('poptype'),
@@ -1336,7 +1354,7 @@ var modctx = DMI.modctx = {
 			var o = modctx.unit;
 			var deletestats = {
 			//CLEAR
-				F:1, A:1, W:1, E:1, S:1, D:1, N:1, B:1, H:1,
+				F:1, A:1, W:1, E:1, S:1, D:1, N:1, G:1, B:1, H:1,
 				magicbonus:1
 				//researchbonus:1,  //???
 			};
@@ -3336,25 +3354,29 @@ var modctx = DMI.modctx = {
 	//bless selected
 	blesscommands: {
 		end: function(c,a,t){ modctx[t] = null; },
-		chaosscale: _ignore,
-		clearfx: _ignore,
-		clearscales: _ignore,
-		coldscale: _ignore,
-		cost0: _ignore,
-		cost1: _ignore,
-		deathscale: _ignore,
-		drainscale: _ignore,
-		growthscale: _ignore,
-		heatscale: _ignore,
-		luckscale: _ignore,
-		magicscale: _ignore,
-		misfortscale: _ignore,
-		name: _ignore,
-		orderscale: _ignore,
-		path0: _ignore,
-		path1: _ignore,
-		prodscale: _ignore,
-		slothscale: _ignore
+		clearfx: function(c,a,t){ modctx[t].effect = ''; },
+		clearscales: function(c,a,t){ modctx[t].scales = {}; },
+		cost0: _bless_num,
+		cost1: _bless_num,
+		path0: _bless_num,
+		path1: _bless_num,
+		name: function(c,a,t){
+			modctx[t].name = argstr(a);
+			modctx[t].effect = '';
+			modctx.blesslookup[argstr(a).toLowerCase()] = modctx[t];
+		},
+		orderscale: _bless_scale('order', 1),
+		chaosscale: _bless_scale('order', -1),
+		prodscale: _bless_scale('prod', 1),
+		slothscale: _bless_scale('prod', -1),
+		heatscale: _bless_scale('heat', 1),
+		coldscale: _bless_scale('heat', -1),
+		growthscale: _bless_scale('growth', 1),
+		deathscale: _bless_scale('growth', -1),
+		luckscale: _bless_scale('luck', 1),
+		misfortscale: _bless_scale('luck', -1),
+		magicscale: _bless_scale('magic', 1),
+		drainscale: _bless_scale('magic', -1)
 	},
 
 	//sound selected

@@ -175,7 +175,7 @@
 .static-overlay-container::before { position: absolute; }
 :root[data-mode=light] body::before, :root[data-mode=light] .static-overlay-container::before { opacity: 0.2; }
 :root[data-pattern=off] body::before, :root[data-pattern=off] .static-overlay-container::before { display: none; }
-:where(:root:not([data-theme=classic])) #nation-page .nation-view { background: none; }
+:where(:root:not([data-theme=classic])) :is(#nation-page, #pretender-page) .nation-view { background: none; }
 
 /* the accent shows in the card headers, tables and controls */
 :where([data-theme]:not([data-theme=classic])) div.overlay-header { background: linear-gradient(100deg, var(--head) 45%, color-mix(in srgb, var(--head) 62%, var(--accent))); }
@@ -187,7 +187,7 @@
 
 /* cards with their own theme. text colour is inherited as a colour, so set it again */
 body [data-theme] { color: var(--text); }
-#nation-page .nation-view[data-theme] { background: var(--page); }
+:is(#nation-page, #pretender-page) .nation-view[data-theme] { background: var(--page); }
 
 /* list rows with the auto theme (CardTheme.markRows): edges and lines in the colours of their two elements */
 :root { --el-fire: #c8500a; --el-air: #5b7fa8; --el-water: #2f7a8c; --el-earth: #8a5a2b; --el-astral: #4357c4; --el-death: #7b2c8c; --el-nature: #3f7d2c; --el-glamour: #bd3b84; --el-blood: #a3283a; --el-holy: #ac8400; }
