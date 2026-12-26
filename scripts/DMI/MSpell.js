@@ -168,6 +168,8 @@ MSpell.prepareData_PostMod = function() {
 		o.mpath = (o.path1 || "") + (o.pathlevel1 || "") + (o.path2 || "") + (o.pathlevel2 || "");
 
 		//research: Alteration 10
+		//a new spell belongs to no school until the mod sets one: it only follows other spells, or comes from items and events
+		if (o.school === undefined || o.school === '') o.school = '-1';
 		o.research = modconstants[15][o.school];
 		o.sortschool = o.school
 		if (o.school != -1 && o.school != 7) {

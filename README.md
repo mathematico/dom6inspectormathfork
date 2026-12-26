@@ -1,5 +1,5 @@
 # Dominions 6 Mod Inspector
-**This is an unofficial fork.** Check out the original: [site](https://larzm42.github.io/dom6inspector/), [code](https://github.com/larzm42/dom6inspector). Please don't report problems with this version to the original team.
+**This is an unofficial fork by mathematico.** Check out the original: [site](https://larzm42.github.io/dom6inspector/), [code](https://github.com/larzm42/dom6inspector). Please don't report problems with this version to the original team.
 
 An online reference for Illwinter's strategy game [Dominions 6](http://www.illwinter.com/dom6). This tool lists all of the Units, Spells, Items, Sites, Mercenaries, Events, Weapons and Armour in the game. All of the relevant statistics for each of these items is also listed. It's also possible to load game mods to see how they effects these objects.
 

@@ -155,23 +155,37 @@ window.__EMB_MOD_INDEX = window.__EMB_MOD_INDEX || [];
 		return location.href.split('#')[0].split('?')[0];
 	};
 
-	/* which bundled mod is selected (carried as embmod=<key> in the query, or the hash on file://) */
+	/* which bundled mod is selected: embmod=<key> in the query (or the hash on file://). A link that
+	   says nothing about the page or its mods gets the default mod from the settings panel */
 	window.__EMB_SELECT_MOD = '';
-	(function () {
-		var m = /(?:^|[?&])embmod=([^&]*)/.exec(window.__EMB_Q() || '');
+	/* saved as key|label. a mod is bundled under a new key with each version, so fall back on its name */
+	window.__EMB_FIND_MOD = function (saved) {
+		var idx = window.__EMB_MOD_INDEX || [], parts = String(saved || '').split('|');
+		for (var i = 0; i < idx.length; i++) if (idx[i].key === parts[0]) return parts[0];
+		var name = (parts[1] || '').split(' ')[0];
+		for (i = 0; name && i < idx.length; i++) if (idx[i].label.split(' ')[0] === name) return idx[i].key;
+		return '';
+	};
+	window.__EMB_PICK_MOD = function () {
+		var q = window.__EMB_Q() || '', picked = '';
+		var m = /(?:^|[?&])embmod=([^&]*)/.exec(q);
 		if (m) {
-			try { window.__EMB_SELECT_MOD = decodeURIComponent(m[1]); }
-			catch (e) { window.__EMB_SELECT_MOD = m[1]; }
+			try { picked = decodeURIComponent(m[1]); }
+			catch (e) { picked = m[1]; }
+			if (picked === 'none') picked = '';
 		}
-	})();
+		else if (!/[?&](page|mod|localmod|selectmods)=/.test(q)) {
+			try { picked = window.__EMB_FIND_MOD(window.localStorage.getItem('dmi-mod')); } catch (e) {}
+		}
+		window.__EMB_SELECT_MOD = picked;
+		if (picked)
+			document.write('<script type="text/javascript" src="mods/' + encodeURIComponent(picked) + '.js"><\/script>');
+	};
 
 	/* pull the mods folder in as plain <script> tags: file:// blocks fetch/XHR and cannot list a
 	   directory, but a sibling script still loads (this build's mods/ holds <name>.dm + <name>.js) */
-	document.write('<script type="text/javascript" src="mods/index.js"><\/script>');
-	if (window.__EMB_SELECT_MOD) {
-		document.write('<script type="text/javascript" src="mods/'
-			+ encodeURIComponent(window.__EMB_SELECT_MOD) + '.js"><\/script>');
-	}
+	document.write('<script type="text/javascript" src="mods/index.js"><\/script>'
+		+ '<script type="text/javascript">window.__EMB_PICK_MOD();<\/script>');
 
 	var xhrOpen = XMLHttpRequest.prototype.open,
 		xhrSend = XMLHttpRequest.prototype.send;
@@ -302,8 +316,8 @@ window.__EMB_MOD_INDEX = window.__EMB_MOD_INDEX || [];
 					if (!segs[i] || segs[i].indexOf('embmod=') === 0) continue;
 					parts.push(segs[i]);
 				}
-				if (key) parts.push('embmod=' + encodeURIComponent(key));
-				location.hash = parts.length ? '#?' + parts.join('&') : '';
+				parts.push('embmod=' + encodeURIComponent(key || 'none'));	/* 'none' also overrules the default mod */
+				location.hash = '#?' + parts.join('&');
 				location.reload();
 			});
 			paint();

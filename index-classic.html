@@ -19,20 +19,21 @@
    <meta charset="utf-8">
    <title>Dom6 Mod Inspector</title>
 
-   <!-- ?v=51 -->
+   <!-- ?v=60 -->
    
    	<link rel="shortcut icon" href="favicon.ico" />
    	<link rel="stylesheet" type="text/css" href="scripts/slickgrid/slick.grid.css" />
 	<link rel="stylesheet" type="text/css" href="scripts/slickgrid/css/smoothness/jquery-ui-1.8.16.custom.css" />
 	<link rel="stylesheet" type="text/css" href="scripts/slickgrid/examples/examples.css" />
-	<link rel="stylesheet" type="text/css" href="scripts/master.css?v=51"  />
+	<link rel="stylesheet" type="text/css" href="scripts/master.css?v=60"  />
 	<link rel="stylesheet" type="text/css" href="scripts/select2/select2.min.css"  />
-	<link rel="stylesheet" type="text/css" href="scripts/theme.css?v=51"  />
-	<script type="text/javascript" src="scripts/theme.js?v=51"></script>
+	<link rel="stylesheet" type="text/css" href="scripts/theme.css?v=60"  />
+	<script type="text/javascript" src="scripts/theme.js?v=60"></script>
+	<script type="text/javascript" src="scripts/settings.js?v=60"></script>
 	
 </head>
 <body>
-	<script type="text/javascript">var versionCode='?v=51';</script>
+	<script type="text/javascript">var versionCode='?v=60';</script>
 	<script type="text/javascript" src="scripts/slickgrid/lib/jquery-1.7.min.js"></script>
 	<script type="text/javascript" src="scripts/slickgrid/lib/jquery-ui-1.8.16.custom.min.js"></script>
 	<script type="text/javascript" src="scripts/slickgrid/lib/jquery.event.drag-2.2.js"></script>
@@ -45,31 +46,31 @@
 	<script type="text/javascript" src="scripts/ParsedQueryString.js"></script>
 	<script type="text/javascript" src="scripts/jquery.cookie.js"></script>
 
-	<script type="text/javascript" src="scripts/PaneManager.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/Utils.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/Format.js?v=51"></script>
-	<script type="text/javascript" src="scripts/modconstants.js?v=51"></script>
-	<script type="text/javascript" src="scripts/parsemod.js?v=51"></script>
+	<script type="text/javascript" src="scripts/PaneManager.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/Utils.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/Format.js?v=60"></script>
+	<script type="text/javascript" src="scripts/modconstants.js?v=60"></script>
+	<script type="text/javascript" src="scripts/parsemod.js?v=60"></script>
 <!-- mod command coverage recovered from Dominions6.exe (see re/dom6-re-findings.md) -->
-<script type="text/javascript" src="scripts/DMI/generated_commands.js?v=51"></script>
-	<script type="text/javascript" src="scripts/loaddata.js?v=51"></script>
+<script type="text/javascript" src="scripts/DMI/generated_commands.js?v=60"></script>
+	<script type="text/javascript" src="scripts/loaddata.js?v=60"></script>
 	
-	<script type="text/javascript" src="scripts/DMI/CGrid.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MAffliction.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MWpn.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MArmor.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MItem.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/SpellTables.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MSpell.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MUnit.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MNation.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MSite.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MMerc.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/MEvent.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/NationPage.js?v=51"></script>
-	<script type="text/javascript" src="scripts/DMI/bitfields.js?v=51"></script>
+	<script type="text/javascript" src="scripts/DMI/CGrid.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MAffliction.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MWpn.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MArmor.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MItem.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/SpellTables.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MSpell.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MUnit.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MNation.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MSite.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MMerc.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/MEvent.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/NationPage.js?v=60"></script>
+	<script type="text/javascript" src="scripts/DMI/bitfields.js?v=60"></script>
 	
-	<script type="text/javascript" src="scripts/main.js?v=51"></script>
+	<script type="text/javascript" src="scripts/main.js?v=60"></script>
 	<!-- /% SCRIPTS TO COMPILE % -->
 
 	<script>
@@ -105,6 +106,36 @@
   		return results == null ? null : results[1];
 	}
 	</script>
+
+	<!-- SETTINGS -->
+	<button type="button" id="settings-btn" title="settings" aria-label="settings">
+		<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+			<path d="M10.2 5.0L10.3 1.9L13.7 1.9L13.8 5.0L15.7 5.8L17.9 3.7L20.3 6.1L18.2 8.3L19.0 10.2L22.1 10.3L22.1 13.7L19.0 13.8L18.2 15.7L20.3 17.9L17.9 20.3L15.7 18.2L13.8 19.0L13.7 22.1L10.3 22.1L10.2 19.0L8.3 18.2L6.1 20.3L3.7 17.9L5.8 15.7L5.0 13.8L1.9 13.7L1.9 10.3L5.0 10.2L5.8 8.3L3.7 6.1L6.1 3.7L8.3 5.8z"/><circle cx="12" cy="12" r="3"/>
+		</svg>
+	</button>
+	<dialog id="settings" aria-labelledby="settings-title">
+	<form method="dialog">
+		<div class="settings-head"><b id="settings-title">Settings</b><button title="close" aria-label="close">&times;</button></div>
+
+		<fieldset><legend>Theme</legend>
+			<label><input type="radio" name="theme-choice" value="classic" /><span><i class="swatch classic"></i>Classic</span></label>
+			<label><input type="radio" name="theme-choice" value="steel" /><span><i class="swatch steel"></i>Steel</span></label>
+			<label><input type="radio" name="theme-choice" value="crimson" /><span><i class="swatch crimson"></i>Crimson</span></label>
+		</fieldset>
+
+		<fieldset><legend>Brightness</legend>
+			<label><input type="radio" name="mode-choice" value="light" /><span>Light</span></label>
+			<label><input type="radio" name="mode-choice" value="dark" /><span>Dark</span></label>
+			<label><input type="radio" name="mode-choice" value="auto" /><span>Match system</span></label>
+		</fieldset>
+
+		<fieldset id="settings-start" style="display:none;"><legend>Default mod</legend>
+			<select id="mod-choice" aria-label="default mod"><option value="">None (base game)</option></select>
+			<p>Loaded each time you open the inspector. Shared links keep their own mod.</p>
+		</fieldset>
+	</form>
+	</dialog>
+	<!-- /SETTINGS -->
 
 	<!-- SHARED -->
 	<div id="primary-details">
@@ -878,19 +909,6 @@
 				><input id="showids" type='checkbox' name="id" value="id" title="show ids and other hidden details. useful for modders" 
 				/>advanced</label>
 		<!--</div>-->
-		<span class="theme-choices">
-			<select id="theme-choice" title="colour theme">
-				<option value="classic">Classic</option>
-				<option value="steel">Steel</option>
-				<option value="crimson">Crimson</option>
-			</select>
-			<select id="mode-choice" title="light or dark">
-				<option value="light">Light</option>
-				<option value="dark">Dark</option>
-				<option value="auto">Match system</option>
-			</select>
-		</span>
-		
 		<span style="float:right;" id="count-results"></span>
 		
 		<div class="hidden-inline">
@@ -1004,7 +1022,7 @@
 		<br/>
 		<a href="http://www.illwinter.com/dom6/index.html" target="_blank">[ver 6.39]</a>
 		<br/>
-		<span class="credit">Unofficial fork. Credit to larzm42, dashleysmith and the original team.
+		<span class="credit">Unofficial fork by mathematico. Credit to larzm42, dashleysmith and the original team.
 		<a href="https://larzm42.github.io/dom6inspector/" target="_blank">[Check out the original]</a></span>
 	</p>
 </body>

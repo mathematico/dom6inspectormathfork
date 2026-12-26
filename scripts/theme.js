@@ -26,13 +26,13 @@
 
 	document.addEventListener('DOMContentLoaded', function() {
 		['theme', 'mode'].forEach(function(name) {
-			var select = document.getElementById(name+'-choice');
-			if (!select) return;
-			select.value = chosen[name];
-			select.addEventListener('change', function() {
-				chosen[name] = select.value;
-				try { window.localStorage.setItem('dmi-'+name, select.value); } catch (e) {}
-				apply();
+			Array.prototype.forEach.call(document.getElementsByName(name+'-choice'), function(radio) {
+				radio.checked = radio.value == chosen[name];
+				radio.addEventListener('change', function() {
+					chosen[name] = radio.value;
+					try { window.localStorage.setItem('dmi-'+name, radio.value); } catch (e) {}
+					apply();
+				});
 			});
 		});
 	});
