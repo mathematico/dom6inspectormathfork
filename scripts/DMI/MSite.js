@@ -485,7 +485,6 @@ MSite.CGrid = Utils.Class( DMI.CGrid, function() {
 			sitetype: $(that.domselp+" select.sitetype").val() ,
 			mpaths: ''
 		};
-		args.properties = Utils.propertiesWithKeys(args.properties);
 
 
 		//create string of mpaths from checkboxes
@@ -548,17 +547,8 @@ MSite.CGrid = Utils.Class( DMI.CGrid, function() {
 		}
 
 		//properties
-		//each is comprised of key =~ val
-		if (args.properties) {
-			//need to finalise stats now..
-			DMI.MUnit.prepareForRender(o);
-			for (var i = 0; i < args.properties.length; i++){
-				var prop = args.properties[i];
-				var r =  o.matchProperty(o, prop.key, prop.comp, prop.val);
-				if (prop.not  ?  r  :  !r)
-					return false;
-			}
-		}
+		if (args.properties && !DMI.PropSearch.matches(o, args.properties))
+			return false;
 		return true;
 	}
 
@@ -925,6 +915,7 @@ var ignorekeys = {
 	name:1,descr:1,
 	searchable:1, renderOverlay:1, matchProperty:1
 };
+MSite.propLabels = { names: aliases, formats: formats, ignore: ignorekeys };
 
 MSite.renderOverlay = function(o) {
 	//template

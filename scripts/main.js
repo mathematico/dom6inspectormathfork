@@ -8,7 +8,6 @@ if (!console) var console={ log:function(){} };
 //read options from querystring (ignore cookie)$('#showmodcmds:checked').prop('checked'
 //DMI.Options['Show mod cmds'] = (location.search.indexOf('showids')!=-1 && location.search.indexOf('showmodcmds=1')!=-1);
 DMI.Options['Ignore mods'] = (location.search.indexOf('showids=1')!=-1 && location.search.indexOf('ignoremods=1')!=-1);
-DMI.Options['Custom js'] = location.search.indexOf('customjs=1')!=-1;
 DMI.Options['Load events'] = location.search.indexOf('loadEvents=1')!=-1;
 
 //on page load
@@ -39,9 +38,6 @@ document.addEventListener('error', function(e) {
 
 //called from loaddata.js once all data is loaded
 DMI.initGrids = function() {
-	if (!DMI.Options['Custom js'])
-		$('.customjs').hide();
-
 	//data dump
 	if (location.search.indexOf('dumpunitkeys') != -1) {
 		var keys = null;

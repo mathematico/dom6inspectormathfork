@@ -136,7 +136,6 @@ MArmor.CGrid = Utils.Class( DMI.CGrid, function() {
 		var args = {properties: this.getPropertyMatchArgs(),
 			str: $(that.domselp+" input.search-box").val().toLowerCase().trim(),
 		};
-		args.properties = Utils.propertiesWithKeys(args.properties);
 
 		return args;
 	}
@@ -151,17 +150,8 @@ MArmor.CGrid = Utils.Class( DMI.CGrid, function() {
 			return false;
 
 		//properties
-		//each is comprised of key =~ val
-		if (args.properties) {
-			//need to finalise stats now..
-			DMI.MUnit.prepareForRender(o);
-			for (var i = 0; i < args.properties.length; i++){
-				var prop = args.properties[i];
-				var r =  o.matchProperty(o, prop.key, prop.comp, prop.val);
-				if (prop.not  ?  r  :  !r)
-					return false;
-			}
-		}
+		if (args.properties && !DMI.PropSearch.matches(o, args.properties))
+			return false;
 		return true;
 	}
 
@@ -215,6 +205,7 @@ var ignorekeys = {
 	torso:1,upper:1,lower:1,general:1,
 	searchable:1,renderOverlay:1, matchProperty:1
 };
+MArmor.propLabels = { names: aliases, formats: formats, ignore: ignorekeys };
 
 
 MArmor.renderOverlay = function(o, baseAtt) {

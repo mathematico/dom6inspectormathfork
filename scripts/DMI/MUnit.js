@@ -1534,7 +1534,6 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 			generic: $(that.domselp+" input.generic:checked").val(),
 			national: $(that.domselp+" input.national:checked").val()
 		};
-		args.properties = Utils.propertiesWithKeys(args.properties);
 
 		if ($.isEmptyObject(args.types)) delete args.types;
 
@@ -1597,25 +1596,9 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		}
 
 		//properties
-		//each is comprised of key =~ val
-		if (args.properties) {
-			//need to finalise stats now..
-			DMI.MUnit.prepareForRender(o);
-			for (var i = 0; i < args.properties.length; i++){
-				var prop = args.properties[i];
-				var r =  o.matchProperty(o, prop.key, prop.comp, prop.val);
-				if (prop.not  ?  r  :  !r)
-					return false;
-			}
-		}
+		if (args.properties && !DMI.PropSearch.matches(o, args.properties))
+			return false;
 
-		if (args.customjs) {
-			var res = DMI.customFilter(o, args.customjs);
-			if (res == '#ERROR#')
-				args.customjs = null;
-			else if (!res)
-				return false;
-		}
 
 		return true;
 	}
@@ -2671,6 +2654,7 @@ var ignorekeys = {
 	xpshapemon:1,
 	noremount:1,
 };
+MUnit.propLabels = { names: aliases, formats: formats, ignore: ignorekeys };
 
 //how a trinity splits the pretender's magic paths (#triplegod, 0-10)
 MUnit.trinityRule = function(n) {

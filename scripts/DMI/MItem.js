@@ -297,7 +297,6 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 			mlevels: {},
 			mpaths: ''
 		};
-		args.properties = Utils.propertiesWithKeys(args.properties);
 
 
 		//"all item types" also covers modded items that never set a type
@@ -387,26 +386,10 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 		}
 		
 		//properties
-		//each is comprised of key =~ val
-		if (args.properties) {
-			//need to finalise stats now..
-			DMI.MUnit.prepareForRender(o);
-			for (var i = 0; i < args.properties.length; i++){
-				var prop = args.properties[i];
-				var r =  o.matchProperty(o, prop.key, prop.comp, prop.val);
-				if (prop.not  ?  r  :  !r)
-					return false;
-			}
-		}
+		if (args.properties && !DMI.PropSearch.matches(o, args.properties))
+			return false;
 
 
-		if (args.customjs) {
-			var res = DMI.customFilter(o, args.customjs);
-			if (res == '#ERROR#')
-				args.customjs = null;
-			else if (!res)
-				return false;
-		}
 		return true;
 	}
 
@@ -957,6 +940,7 @@ var ignorekeys = {
 	name:1,descr:1,
 	searchable:1, renderOverlay:1, matchProperty:1
 };
+MItem.propLabels = { names: aliases, formats: formats, ignore: ignorekeys };
 
 var formatItemType = {	'2-h wpn':'two handed weapon',
 			'1-h wpn':'one handed weapon',
