@@ -966,7 +966,7 @@ MItem.renderOverlay = function(o) {
 
 	//template
 	var h=''
-	h+='<div class="item overlay-contents"> ';
+	h+='<div class="item overlay-contents"'+DMI.CardTheme.required(o)+'> ';
 
 	//header
 	h+='	<div class="overlay-header" title="item id:'+o.id+'"> ';

@@ -1,0 +1,214 @@
+/****************************************
+	element themes
+	data-theme: the main element. sets the surfaces, text and pattern
+	data-accent: the second element. sets the colours of lines, links and highlights
+	each works with every other, in light and dark (data-mode)
+	the page has both, and with the auto theme so does each card (CardTheme.js)
+****************************************/
+:root {
+	color-scheme: light;
+	--strange: #40e0d0;
+	--hidden: rgba(0,0,0,0.60);
+	--modding: rgba(0,0,100,0.70);
+	--internal: rgba(150,0,25,0.60);
+	--bad: #a52a2a;
+}
+:root[data-mode=dark] {
+	color-scheme: dark;
+	--strange: #17615a;
+	--hidden: rgba(255,255,255,0.65);
+	--modding: #b0b5f0;
+	--internal: #f09a9a;
+	--bad: #f0908a;
+}
+
+/* surfaces, mixed from two colours of the main element */
+[data-theme=fire] { --surface: #e8641c; --deep: #6a2408; }
+[data-theme=air] { --surface: #8fb8dc; --deep: #34506e; }
+[data-theme=earth] { --surface: #a8733c; --deep: #4a2f16; }
+[data-theme=astral] { --surface: #6a58e0; --deep: #261c66; }
+[data-theme=death] { --surface: #7d8468; --deep: #2a2e24; }
+[data-theme=nature] { --surface: #58a03c; --deep: #1f4a16; }
+[data-theme=glamour] { --surface: #d860c0; --deep: #5c1850; }
+[data-theme] {
+	--page: color-mix(in srgb, var(--surface) 9%, #fff); --text: color-mix(in srgb, var(--deep) 45%, #0c0c0c); --muted: color-mix(in srgb, var(--deep) 50%, #585858); --side: color-mix(in srgb, var(--surface) 26%, #eee);
+	--side-low: color-mix(in srgb, var(--surface) 32%, #e6e6e6); --side-line: color-mix(in srgb, var(--surface) 45%, #c4c4c4); --card: color-mix(in srgb, var(--surface) 4%, #fff); --details: color-mix(in srgb, var(--surface) 22%, #fffdf0);
+	--head: var(--deep); --head-text: color-mix(in srgb, var(--surface) 8%, #fff); --tab: color-mix(in srgb, var(--surface) 38%, #dcdcdc); --grid: #fff;
+	--grid-alt: color-mix(in srgb, var(--surface) 4%, #fff); --grid-line: color-mix(in srgb, var(--surface) 22%, #d0d0d0); --grid-head: color-mix(in srgb, var(--surface) 20%, #f0f0f0); --grid-head-text: color-mix(in srgb, var(--deep) 70%, #333);
+	--row-head: color-mix(in srgb, var(--surface) 30%, #f0f0f0); --row: color-mix(in srgb, var(--surface) 14%, #fafafa); --field: #fff; --field-line: color-mix(in srgb, var(--surface) 25%, #aaa);
+	--shadow: color-mix(in srgb, var(--surface) 35%, #999);
+}
+[data-theme][data-mode=dark], [data-mode=dark] [data-theme] {
+	--page: color-mix(in srgb, var(--surface) 7%, #0f0f10); --text: color-mix(in srgb, var(--surface) 12%, #eee); --muted: color-mix(in srgb, var(--surface) 25%, #a5a5a5); --side: color-mix(in srgb, var(--surface) 12%, #161617);
+	--side-low: color-mix(in srgb, var(--surface) 16%, #1a1a1b); --side-line: color-mix(in srgb, var(--surface) 30%, #2c2c2e); --card: color-mix(in srgb, var(--surface) 18%, #1c1c1e); --details: color-mix(in srgb, var(--surface) 30%, #26262a);
+	--head: color-mix(in srgb, var(--deep) 60%, #08080a); --head-text: color-mix(in srgb, var(--surface) 12%, #fff); --tab: color-mix(in srgb, var(--surface) 12%, #161617); --grid: color-mix(in srgb, var(--surface) 8%, #131314);
+	--grid-alt: color-mix(in srgb, var(--surface) 12%, #161617); --grid-line: color-mix(in srgb, var(--surface) 24%, #29292b); --grid-head: color-mix(in srgb, var(--surface) 22%, #1c1c1e); --grid-head-text: color-mix(in srgb, var(--surface) 25%, #ddd);
+	--row-head: color-mix(in srgb, var(--surface) 34%, #222226); --row: color-mix(in srgb, var(--surface) 26%, #1e1e22); --field: color-mix(in srgb, var(--surface) 6%, #101011); --field-line: color-mix(in srgb, var(--surface) 35%, #3a3a3d);
+	--shadow: #000;
+}
+
+/* these three have their own */
+[data-theme=water] {
+	--page: #eef2f6; --text: #17202a; --muted: #4c5964; --side: #d3dce4;
+	--side-low: #c8d3dd; --side-line: #aebdca; --card: #f7fafc; --details: #dcebf2;
+	--head: #1f3a4d; --head-text: #ffffff; --tab: #bccbd7; --grid: #ffffff;
+	--grid-alt: #f6f9fb; --grid-line: #c3ced8; --grid-head: #dbe4eb; --grid-head-text: #34454f;
+	--row-head: #c9d7e1; --row: #e6edf2; --field: #ffffff; --field-line: #aaaaaa;
+	--shadow: #9aa8b4;
+}
+[data-theme=water][data-mode=dark], [data-mode=dark] [data-theme=water] {
+	--page: #10161c; --text: #dbe5ec; --muted: #93a5b2; --side: #18212a;
+	--side-low: #1e2933; --side-line: #33434f; --card: #202c36; --details: #1f3d47;
+	--head: #0b1116; --head-text: #eaf4f8; --tab: #18212a; --grid: #141c23;
+	--grid-alt: #182129; --grid-line: #2d3a45; --grid-head: #22303b; --grid-head-text: #b9cbd6;
+	--row-head: #2f4250; --row: #283743; --field: #10181f; --field-line: #415462;
+	--shadow: #000000;
+}
+[data-theme=blood] {
+	--page: #fbf3f2; --text: #2a1617; --muted: #694b4d; --side: #e6d3d2;
+	--side-low: #ddc6c5; --side-line: #c9aaa9; --card: #fdf8f6; --details: #f8e4d3;
+	--head: #5b1420; --head-text: #fff4ef; --tab: #dcc0bf; --grid: #ffffff;
+	--grid-alt: #fdf8f7; --grid-line: #dcc6c4; --grid-head: #eedddb; --grid-head-text: #5a3437;
+	--row-head: #ead0cc; --row: #f5e6e3; --field: #ffffff; --field-line: #aaaaaa;
+	--shadow: #b79a99;
+}
+[data-theme=blood][data-mode=dark], [data-mode=dark] [data-theme=blood] {
+	--page: #170f10; --text: #eddcd8; --muted: #b2958f; --side: #221517;
+	--side-low: #2a1a1d; --side-line: #4b2c30; --card: #2f1c1f; --details: #47291f;
+	--head: #3f0d17; --head-text: #ffe9e2; --tab: #221517; --grid: #1c1213;
+	--grid-alt: #221618; --grid-line: #41282b; --grid-head: #351f22; --grid-head-text: #dcbdb8;
+	--row-head: #4e2a30; --row: #402327; --field: #180f10; --field-line: #63393f;
+	--shadow: #000000;
+}
+[data-theme=holy] {
+	--page: #ffffe6; --text: #1c1a16; --muted: #595247; --side: #d3d3d3;
+	--side-low: #d0d0d0; --side-line: #c0c0c0; --card: #ded0b7; --details: #faffa8;
+	--head: #282f36; --head-text: #ffffff; --tab: #cbb99d; --grid: #ffffff;
+	--grid-alt: #fafafa; --grid-line: #c0c0c0; --grid-head: #e6e6e6; --grid-head-text: #555555;
+	--row-head: #c7b7a5; --row: #e5e0cc; --field: #ffffff; --field-line: #aaaaaa;
+	--shadow: #888888;
+}
+[data-theme=holy][data-mode=dark], [data-mode=dark] [data-theme=holy] {
+	--page: #1b1813; --text: #e6dcc8; --muted: #a89c86; --side: #26221b;
+	--side-low: #2d2820; --side-line: #4a4132; --card: #352d22; --details: #474021;
+	--head: #12100c; --head-text: #f6ecd6; --tab: #26211a; --grid: #211d17;
+	--grid-alt: #26211a; --grid-line: #3f3729; --grid-head: #332c21; --grid-head-text: #cfc2a8;
+	--row-head: #4d4231; --row: #413829; --field: #1a1712; --field-line: #5c5140;
+	--shadow: #000000;
+}
+
+/* accents */
+[data-accent] {
+	--pick-text: #fff; --national: var(--accent);
+	--card-line: color-mix(in srgb, var(--accent) 60%, #445);
+	--tint: color-mix(in srgb, var(--accent) 8%, transparent); --tint-hover: color-mix(in srgb, var(--accent) 20%, var(--card));
+}
+[data-accent][data-mode=dark], [data-mode=dark] [data-accent] { --card-line: color-mix(in srgb, var(--accent) 50%, #333); }
+[data-accent=fire] { --accent: #c8500a; --rule: #f0a060; --link: #8f3003; --pick: #b84708; }
+[data-accent=fire][data-mode=dark], [data-mode=dark] [data-accent=fire] { --accent: #f0803a; --rule: #b5531a; --link: #ffb07a; --pick: #b84a10; }
+[data-accent=air] { --accent: #5b7fa8; --rule: #a9c4de; --link: #264c75; --pick: #4a6f98; }
+[data-accent=air][data-mode=dark], [data-mode=dark] [data-accent=air] { --accent: #9fc3e6; --rule: #5f86ac; --link: #b5d4f2; --pick: #48719a; }
+[data-accent=water] { --accent: #2f7a8c; --rule: #7fb0be; --link: #1a5488; --pick: #2f7a8c; --national: #2f7a8c; --card-line: #4a6478; }
+[data-accent=water][data-mode=dark], [data-mode=dark] [data-accent=water] { --accent: #46a0b4; --rule: #2f7a8c; --link: #82c0ee; --pick: #2f7a8c; --national: #2f7a8c; --card-line: #476173; }
+[data-accent=earth] { --accent: #8a5a2b; --rule: #c9a173; --link: #6c3c12; --pick: #80522a; }
+[data-accent=earth][data-mode=dark], [data-mode=dark] [data-accent=earth] { --accent: #cf9a5c; --rule: #86592c; --link: #e6bd8c; --pick: #85562a; }
+[data-accent=astral] { --accent: #5a48c0; --rule: #a79be8; --link: #4a35b0; --pick: #5a48c0; }
+[data-accent=astral][data-mode=dark], [data-mode=dark] [data-accent=astral] { --accent: #9b8cff; --rule: #5a48c0; --link: #bdb2ff; --pick: #5a48c0; }
+[data-accent=death] { --accent: #66705a; --rule: #b3b99c; --link: #434d38; --pick: #5e6852; }
+[data-accent=death][data-mode=dark], [data-mode=dark] [data-accent=death] { --accent: #b9bf9f; --rule: #6d735a; --link: #d0d6b4; --pick: #606850; }
+[data-accent=nature] { --accent: #3f7d2c; --rule: #a2cc8b; --link: #255c18; --pick: #3f7d2c; }
+[data-accent=nature][data-mode=dark], [data-mode=dark] [data-accent=nature] { --accent: #7cc45c; --rule: #467a30; --link: #a5dd8a; --pick: #3f7a2c; }
+[data-accent=glamour] { --accent: #b0419a; --rule: #e5a5d8; --link: #83216e; --pick: #a83b92; }
+[data-accent=glamour][data-mode=dark], [data-mode=dark] [data-accent=glamour] { --accent: #ec7fd6; --rule: #9a3b86; --link: #ffb0ec; --pick: #a0398a; }
+[data-accent=blood] { --accent: #a3283a; --rule: #d59a92; --link: #83204b; --pick: #a3283a; --national: #a3283a; --card-line: #7d3a40; }
+[data-accent=blood][data-mode=dark], [data-mode=dark] [data-accent=blood] { --accent: #cb4a5b; --rule: #8f3340; --link: #f29ab0; --pick: #a3283a; --national: #a3283a; --card-line: #80404a; }
+[data-accent=holy] { --accent: #ac8400; --rule: #ffbf20; --link: #28528b; --pick: #3f74c4; --national: #6190cd; --card-line: #485562; }
+[data-accent=holy][data-mode=dark], [data-mode=dark] [data-accent=holy] { --accent: #b8923a; --rule: #a67c1e; --link: #8fb8ec; --pick: #7a5f1f; --national: #6190cd; --card-line: #6b5c40; }
+
+/* classic: the look from before the elements. plain, with no pattern */
+[data-theme=classic] {
+	--page: #ffffe6; --text: #1c1a16; --muted: #6a6256; --side: #d3d3d3;
+	--side-low: #d0d0d0; --side-line: #c0c0c0; --card: #ded0b7; --details: #faffa8;
+	--head: #282f36; --head-text: #ffffff; --tab: #cbb99d; --grid: #ffffff;
+	--grid-alt: #fafafa; --grid-line: #c0c0c0; --grid-head: #e6e6e6; --grid-head-text: #555555;
+	--row-head: #c7b7a5; --row: #e5e0cc; --field: #ffffff; --field-line: #aaaaaa;
+	--shadow: #888888;
+	--bar: rgba(20,16,10,.86); --bar-text: #fff; --bar-line: #7c6a4e; --bar-btn: #3a2f22; --bar-btn-text: #e8dcc4;
+}
+[data-theme=classic][data-mode=dark], [data-mode=dark] [data-theme=classic] {
+	--page: #1b1813; --text: #e6dcc8; --muted: #a89c86; --side: #26221b;
+	--side-low: #2d2820; --side-line: #4a4132; --card: #352d22; --details: #474021;
+	--head: #12100c; --head-text: #f6ecd6; --tab: #26211a; --grid: #211d17;
+	--grid-alt: #26211a; --grid-line: #3f3729; --grid-head: #332c21; --grid-head-text: #cfc2a8;
+	--row-head: #4d4231; --row: #413829; --field: #1a1712; --field-line: #5c5140;
+	--shadow: #000000;
+}
+[data-accent=classic] {
+	--card-line: #485562; --accent: #ac8400; --rule: #ffbf20; --tint: rgba(255,255,255,0.3);
+	--tint-hover: #ffffff; --link: #3668ab; --national: #6190cd; --pick: #5897fb;
+	--pick-text: #ffffff;
+	--bar-pick: #a8862f; --bar-pick-line: #d8b45a; --bar-pick-text: #1a1409;
+}
+[data-accent=classic][data-mode=dark], [data-mode=dark] [data-accent=classic] {
+	--card-line: #6b5c40; --accent: #b8923a; --rule: #a67c1e; --tint: rgba(255,255,255,0.05);
+	--tint-hover: rgba(255,255,255,0.14); --link: #8fb8ec; --national: #6190cd; --pick: #7a5f1f;
+	--pick-text: #ffffff;
+}
+
+/* patterns */
+:root[data-theme=fire] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2296%22 height=%2296%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M24 44c-9-4-12-13-6-21 1 4 3 5 5 6-1-9 2-15 8-19 0 8 9 12 9 22 0 7-6 12-16 12zM29 44c-4-3-4-8 0-12 1 4 5 5 4 10M72 90c-7-3-10-10-5-17 1 3 3 4 4 5-1-7 2-12 7-15 0 6 7 10 7 18 0 5-5 9-13 9z%22/%3E%3C/svg%3E"); }
+:root[data-theme=air] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 34h52c12 0 12-18 1-18-7 0-9 8-3 10M18 46h70c13 0 13 18 2 18-7 0-8-8-2-10M60 96h38c10 0 10-15 1-15-6 0-7 7-2 8M6 104h34c9 0 9 12 1 12%22/%3E%3C/svg%3E"); }
+:root[data-theme=water] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M0 14c10 0 10-8 20-8s10 8 20 8 10-8 20-8 10 8 20 8M0 40c10 0 10-8 20-8s10 8 20 8 10-8 20-8 10 8 20 8M0 66c10 0 10-8 20-8s10 8 20 8 10-8 20-8 10 8 20 8%22/%3E%3C/svg%3E"); }
+:root[data-theme=earth] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 54l22-34 14 20 8-12 22 26zM20 29l6 5 5-6M58 112l20-30 12 17 7-10 19 23zM73 90l5 4 5-5M84 34l8-8 10 3 3 10-8 8-11-3zM14 92l7-7 9 3 2 9-7 6-9-2z%22/%3E%3C/svg%3E"); }
+:root[data-theme=astral] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M28 10l4 14 14 4-14 4-4 14-4-14-14-4 14-4zM88 62l5 17 17 5-17 5-5 17-5-17-17-5 17-5zM84 18l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM24 78l2 7 7 2-7 2-2 7-2-7-7-2 7-2z%22/%3E%3Cpath stroke-dasharray=%222 5%22 d=%22M44 34l36 -6M34 84l30 0M28 48l-4 26M85 38l3 22%22/%3E%3C/svg%3E"); }
+:root[data-theme=death] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22110%22 height=%22110%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 38c-8-14 2-28 16-28s24 14 16 28l-4 3v8H24v-8zM30 49v-6M36 49v-6M42 49v-6M36 34l-3 5h6z%22/%3E%3Ccircle cx=%2229%22 cy=%2228%22 r=%224%22/%3E%3Ccircle cx=%2243%22 cy=%2228%22 r=%224%22/%3E%3Cpath d=%22M62 92l26-22c-4-6 4-11 7-5 6 1 4 10-3 9L66 97c4 6-4 11-7 5-6-1-4-10 3-10z%22/%3E%3C/svg%3E"); }
+:root[data-theme=nature] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22110%22 height=%22110%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 48c0-22 14-34 38-36 0 24-14 38-38 36zM12 48l25-24M22 38v-12M28 32h12M60 100c-2-18 8-30 30-34 4 20-8 34-30 34zM60 100l20-22M67 92l-1-11M72 86h11%22/%3E%3C/svg%3E"); }
+:root[data-theme=glamour] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22110%22 height=%22110%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M28 30c-4-14-20-16-20-4 0 9 10 11 20 6-7 6-9 16-2 17 5 0 4-10 2-17M28 30c4-14 20-16 20-4 0 9-10 11-20 6 7 6 9 16 2 17M28 30c-1-5-3-8-6-10M28 30c1-5 3-8 6-10M66 84c8-11 24-11 32 0-8 11-24 11-32 0z%22/%3E%3Ccircle cx=%2282%22 cy=%2284%22 r=%225%22/%3E%3Cpath d=%22M82 70v-6M70 74l-4-5M94 74l4-5%22/%3E%3C/svg%3E"); }
+:root[data-theme=blood] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2290%22 height=%2290%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M24 8c8 13 12 19 12 26a12 12 0 0 1-24 0c0-7 4-13 12-26zM18 35a6 6 0 0 0 5 6M66 50c6 10 9 15 9 20a9 9 0 0 1-18 0c0-5 3-10 9-20zM68 14c3 5 5 8 5 10a5 5 0 0 1-10 0c0-2 2-5 5-10zM22 66c3 5 5 8 5 10a5 5 0 0 1-10 0c0-2 2-5 5-10z%22/%3E%3C/svg%3E"); }
+:root[data-theme=holy] { --pattern: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%229%22/%3E%3Cpath d=%22M32 17V7M32 57V47M17 32H7M57 32H47M21 21l-7-7M50 50l-7-7M21 43l-7 7M50 14l-7 7M92 70v44M78 84h28M86 70h12M86 114h12M78 78v12M106 78v12%22/%3E%3C/svg%3E"); }
+
+:where(:root:not([data-theme=classic])) body::before, :where(:root:not([data-theme=classic])) .static-overlay-container::before {
+	content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+	background: var(--accent); opacity: 0.13;
+	-webkit-mask: var(--pattern); mask: var(--pattern);
+}
+.static-overlay-container::before { position: absolute; }
+:root[data-mode=light] body::before, :root[data-mode=light] .static-overlay-container::before { opacity: 0.2; }
+:root[data-pattern=off] body::before, :root[data-pattern=off] .static-overlay-container::before { display: none; }
+:where(:root:not([data-theme=classic])) #nation-page .nation-view { background: none; }
+
+/* the accent shows in the card headers, tables and controls */
+:where([data-theme]:not([data-theme=classic])) div.overlay-header { background: linear-gradient(100deg, var(--head) 45%, color-mix(in srgb, var(--head) 62%, var(--accent))); }
+:where([data-theme]:not([data-theme=classic])) div.overlay-main { border-top-color: var(--accent); }
+:where([data-theme]:not([data-theme=classic])) .slick-header-columns { border-bottom: 2px solid var(--accent); }
+:where([data-theme]:not([data-theme=classic])) .slick-row.active .slick-cell:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+:where([data-theme]:not([data-theme=classic])) input:is([type=checkbox], [type=radio]) { accent-color: var(--accent); }
+:where([data-theme]:not([data-theme=classic])) * { scrollbar-color: color-mix(in srgb, var(--accent) 65%, var(--side)) var(--side); }
+
+/* cards with their own theme. text colour is inherited as a colour, so set it again */
+body [data-theme] { color: var(--text); }
+#nation-page .nation-view[data-theme] { background: var(--page); }
+
+/* list rows with the auto theme (CardTheme.markRows): edges and lines in the colours of their two elements */
+:root { --el-fire: #c8500a; --el-air: #5b7fa8; --el-water: #2f7a8c; --el-earth: #8a5a2b; --el-astral: #5a48c0; --el-death: #66705a; --el-nature: #3f7d2c; --el-glamour: #b0419a; --el-blood: #a3283a; --el-holy: #ac8400; }
+:root[data-mode=dark] { --el-fire: #f0803a; --el-air: #9fc3e6; --el-water: #46a0b4; --el-earth: #cf9a5c; --el-astral: #9b8cff; --el-death: #b9bf9f; --el-nature: #7cc45c; --el-glamour: #ec7fd6; --el-blood: #cb4a5b; --el-holy: #b8923a; }
+.el-fire { --el: var(--el-fire); } .el2-fire { --el2: var(--el-fire); }
+.el-air { --el: var(--el-air); } .el2-air { --el2: var(--el-air); }
+.el-water { --el: var(--el-water); } .el2-water { --el2: var(--el-water); }
+.el-earth { --el: var(--el-earth); } .el2-earth { --el2: var(--el-earth); }
+.el-astral { --el: var(--el-astral); } .el2-astral { --el2: var(--el-astral); }
+.el-death { --el: var(--el-death); } .el2-death { --el2: var(--el-death); }
+.el-nature { --el: var(--el-nature); } .el2-nature { --el2: var(--el-nature); }
+.el-glamour { --el: var(--el-glamour); } .el2-glamour { --el2: var(--el-glamour); }
+.el-blood { --el: var(--el-blood); } .el2-blood { --el2: var(--el-blood); }
+.el-holy { --el: var(--el-holy); } .el2-holy { --el2: var(--el-holy); }
+[data-cards=on] .slick-row[class*=el-]::before {
+	content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+	border: solid var(--el); border-width: 0 0 0 4px; border-right: 4px solid var(--el2);
+	background: linear-gradient(90deg, var(--el), var(--el2)) bottom / 100% 1px no-repeat;
+}
+[data-cards=on] .slick-row[class*=el-]:is(:hover, .active)::before {
+	background: linear-gradient(90deg, var(--el), var(--el2)) bottom / 100% 2px no-repeat, linear-gradient(90deg, var(--el), var(--el2)) top / 100% 2px no-repeat;
+}
+[data-cards=on] .slick-row[class*=el-] .slick-cell { border-bottom-color: transparent; }
+[data-cards=on] .slick-row[class*=el-] .slick-cell:first-child { padding-left: 7px; }

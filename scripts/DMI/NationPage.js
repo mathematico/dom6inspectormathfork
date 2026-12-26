@@ -804,18 +804,24 @@ NationPage.render = function(o) {
 }
 
 //no nation chosen: list them, with the paths their recruits reach
-var pathSummary = {};
-function nationPaths(o) {
-	if (pathSummary[o.id] === undefined) {
-		var best = {};
+var strengths = {};
+//[{path, level: highest within reach, extra: average levels of all its casters together}]
+NationPage.strengths = function(o) {
+	if (!strengths[o.id]) {
+		var best = {}, total = {};
 		$.each(recruits(o, true), function(_, r) {
 			var m = NationPage.magic(r.unit);
-			$.each(PATHS, function(_, p){ best[p] = Math.max(best[p] || 0, maxLevel(m, p)); });
+			$.each(PATHS, function(_, p) {
+				best[p] = Math.max(best[p] || 0, maxLevel(m, p));
+				total[p] = (total[p] || 0) + (m.base[p] || 0);
+				$.each(m.randoms, function(_, r){ if (r.paths.indexOf(p) != -1) total[p] += r.levels * r.chance / 100 / r.paths.length; });
+			});
 		});
-		pathSummary[o.id] = PATHS.filter(function(p){ return best[p]; }).map(function(p){ return pathLevel(p, best[p]); }).join('');
+		strengths[o.id] = PATHS.filter(function(p){ return best[p]; }).map(function(p){ return { path:p, level:best[p], extra:total[p] }; });
 	}
-	return pathSummary[o.id];
+	return strengths[o.id];
 }
+function nationPaths(o) { return NationPage.strengths(o).map(function(s){ return pathLevel(s.path, s.level); }).join(''); }
 NationPage.renderPicker = function(era) {
 	var h = '';
 	for (var e=1; e<=3; e++) {
@@ -824,7 +830,7 @@ NationPage.renderPicker = function(era) {
 		if (!nations.length) continue;
 		h += '<h2>'+modconstants.eranames[e]+' <span class="nv-count">'+nations.length+'</span></h2><div class="nv-tiles">'
 			+nations.map(function(o) {
-				return '<button type="button" class="nv-tile" data-nation="'+o.id+'"><b>'+o.name+'</b><span class="nv-epithet">'+(o.epithet || '')
+				return '<button type="button" class="nv-tile" data-nation="'+o.id+'"'+DMI.CardTheme.nation(o)+'><b>'+o.name+'</b><span class="nv-epithet">'+(o.epithet || '')
 					+'</span><span class="nv-tilepaths">'+nationPaths(o)+'</span></button>';
 			}).join('')+'</div>';
 	}
@@ -859,6 +865,8 @@ NationPage.CGrid = Utils.Class(function() {
 		$card.hide().empty();
 		$view.html(o ? NationPage.render(o) : NationPage.renderPicker(era))
 			.append($('<p class="nv-credit">').html($('#page-tail .credit').html())).scrollTop(0);
+		$view.attr('data-magic', o ? (/"(.+)"/.exec(DMI.CardTheme.nation(o)) || [])[1] || null : null);
+		DMI.CardTheme.paint($view.add($view.find('.nv-tile')));
 	}
 	function choose(value) { $('#nation').val(value).trigger('change'); }
 
@@ -882,7 +890,7 @@ NationPage.CGrid = Utils.Class(function() {
 			if (ref == hovered) return;
 			hovered = ref;
 			var html = PaneManager.renderPane(ref);
-			if (html) $card.empty().append(html).show();
+			if (html) DMI.CardTheme.paint($card.empty().append(html).show());
 		}, 60);
 	})
 	.on('mouseleave', 'a.ref', function(){ window.clearTimeout(timer); })

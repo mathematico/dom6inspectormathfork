@@ -161,6 +161,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	// create grid
 	////////////////////////////////////////////////////////////////////////////
 	this.dataView = new Slick.Data.DataView({ inlineFilters: true });
+	DMI.CardTheme.markRows(this.dataView, domname);
 	this.grid = new Slick.Grid(this.domsel+' .grid-container', this.dataView, columns, this.options);
 
 
@@ -336,6 +337,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 		if (detailsShowing != o) {
 			$(that.domsel+' .fixed-overlay').empty().append( o.renderOverlay(o) );
+			DMI.CardTheme.paint(that.domsel+' .fixed-overlay');
 		}
 		rowShowing = rown;
 		detailsShowing = o;

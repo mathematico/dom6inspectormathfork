@@ -1,90 +1,4 @@
 /****************************************
-	palettes
-	each theme sets the same names, once for light and once for dark
-****************************************/
-:root {
-	color-scheme: light;
-	--page: #ffffe6;		--text: #1c1a16;		--muted: #6a6256;
-	--side: #d3d3d3;		--side-low: #d0d0d0;	--side-line: #c0c0c0;
-	--card: #ded0b7;		--card-line: #485562;	--details: #faffa8;
-	--head: #282f36;		--head-text: #ffffff;
-	--accent: #ac8400;		--tab: #cbb99d;			--rule: #ffbf20;
-	--grid: #ffffff;		--grid-alt: #fafafa;	--grid-line: #c0c0c0;	--grid-head: #e6e6e6;	--grid-head-text: #555555;
-	--row-head: #c7b7a5;	--row: #e5e0cc;
-	--tint: rgba(255,255,255,0.3);	--tint-hover: #ffffff;
-	--link: #3668ab;		--national: #6190cd;	--strange: #40e0d0;
-	--field: #ffffff;		--field-line: #aaaaaa;	--pick: #5897fb;		--pick-text: #ffffff;
-	--hidden: rgba(0,0,0,0.60);		--modding: rgba(0,0,100,0.70);	--internal: rgba(150,0,25,0.60);
-	--shadow: #888888;		--bad: #a52a2a;
-}
-:root[data-mode=dark] {
-	color-scheme: dark;
-	--page: #1b1813;		--text: #e6dcc8;		--muted: #a89c86;
-	--side: #26221b;		--side-low: #2d2820;	--side-line: #4a4132;
-	--card: #352d22;		--card-line: #6b5c40;	--details: #474021;
-	--head: #12100c;		--head-text: #f6ecd6;
-	--accent: #b8923a;		--tab: #26211a;			--rule: #a67c1e;
-	--grid: #211d17;		--grid-alt: #26211a;	--grid-line: #3f3729;	--grid-head: #332c21;	--grid-head-text: #cfc2a8;
-	--row-head: #4d4231;	--row: #413829;
-	--tint: rgba(255,255,255,0.05);	--tint-hover: rgba(255,255,255,0.14);
-	--link: #8fb8ec;		--national: #6190cd;	--strange: #17615a;
-	--field: #1a1712;		--field-line: #5c5140;	--pick: #7a5f1f;		--pick-text: #ffffff;
-	--hidden: rgba(255,255,255,0.65);	--modding: #b0b5f0;		--internal: #f09a9a;
-	--shadow: #000000;		--bad: #f0908a;
-}
-
-:root[data-theme=steel] {
-	--page: #eef2f6;		--text: #17202a;		--muted: #55636f;
-	--side: #d3dce4;		--side-low: #c8d3dd;	--side-line: #aebdca;
-	--card: #f7fafc;		--card-line: #4a6478;	--details: #dcebf2;
-	--head: #1f3a4d;		--head-text: #ffffff;
-	--accent: #2f7a8c;		--tab: #bccbd7;			--rule: #7fb0be;
-	--grid-alt: #f6f9fb;	--grid-line: #c3ced8;	--grid-head: #dbe4eb;	--grid-head-text: #34454f;
-	--row-head: #c9d7e1;	--row: #e6edf2;
-	--tint: rgba(47,122,140,0.08);	--tint-hover: #d5e6ec;
-	--link: #1d5f9a;		--national: #2f7a8c;	--pick: #2f7a8c;
-	--shadow: #9aa8b4;
-}
-:root[data-theme=steel][data-mode=dark] {
-	--page: #10161c;		--text: #dbe5ec;		--muted: #93a5b2;
-	--side: #18212a;		--side-low: #1e2933;	--side-line: #33434f;
-	--card: #202c36;		--card-line: #476173;	--details: #1f3d47;
-	--head: #0b1116;		--head-text: #eaf4f8;
-	--accent: #46a0b4;		--tab: #18212a;			--rule: #2f7a8c;
-	--grid: #141c23;		--grid-alt: #182129;	--grid-line: #2d3a45;	--grid-head: #22303b;	--grid-head-text: #b9cbd6;
-	--row-head: #2f4250;	--row: #283743;
-	--tint: rgba(255,255,255,0.05);	--tint-hover: rgba(255,255,255,0.13);
-	--link: #82c0ee;		--field: #10181f;		--field-line: #415462;	--pick: #2f7a8c;
-	--shadow: #000000;
-}
-
-:root[data-theme=crimson] {
-	--page: #fbf3f2;		--text: #2a1617;		--muted: #755658;
-	--side: #e6d3d2;		--side-low: #ddc6c5;	--side-line: #c9aaa9;
-	--card: #fdf8f6;		--card-line: #7d3a40;	--details: #f8e4d3;
-	--head: #5b1420;		--head-text: #fff4ef;
-	--accent: #a3283a;		--tab: #dcc0bf;			--rule: #d59a92;
-	--grid-alt: #fdf8f7;	--grid-line: #dcc6c4;	--grid-head: #eedddb;	--grid-head-text: #5a3437;
-	--row-head: #ead0cc;	--row: #f5e6e3;
-	--tint: rgba(163,40,58,0.06);	--tint-hover: #f3d9d6;
-	--link: #8f2150;		--national: #a3283a;	--pick: #a3283a;
-	--shadow: #b79a99;
-}
-:root[data-theme=crimson][data-mode=dark] {
-	--page: #170f10;		--text: #eddcd8;		--muted: #b2958f;
-	--side: #221517;		--side-low: #2a1a1d;	--side-line: #4b2c30;
-	--card: #2f1c1f;		--card-line: #80404a;	--details: #47291f;
-	--head: #3f0d17;		--head-text: #ffe9e2;
-	--accent: #cb4a5b;		--tab: #221517;			--rule: #8f3340;
-	--grid: #1c1213;		--grid-alt: #221618;	--grid-line: #41282b;	--grid-head: #351f22;	--grid-head-text: #dcbdb8;
-	--row-head: #4e2a30;	--row: #402327;
-	--tint: rgba(255,255,255,0.05);	--tint-hover: rgba(255,255,255,0.13);
-	--link: #f29ab0;		--field: #180f10;		--field-line: #63393f;	--pick: #a3283a;
-	--shadow: #000000;
-}
-
-
-/****************************************
 	parts styled by the bundled libraries
 ****************************************/
 body, select, input, textarea { color: var(--text); }
@@ -159,7 +73,7 @@ div#page-tabs button { color: var(--text); }
 
 #settings {
 	position: fixed; inset: 42px 20px auto auto; margin: 0; padding: 0;
-	width: 300px; max-width: calc(100vw - 40px); box-sizing: border-box;
+	width: 350px; max-width: calc(100vw - 40px); max-height: calc(100vh - 60px); overflow-y: auto; box-sizing: border-box;
 	background: var(--card); color: var(--text);
 	border: 1px solid var(--card-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.35);
 }
@@ -170,22 +84,26 @@ div#page-tabs button { color: var(--text); }
 #settings .settings-head b { font-size: 12pt; }
 #settings .settings-head button { font-size: 14pt; line-height: 1; padding: 2px 6px; background: none; border: none; color: var(--muted); cursor: pointer; }
 #settings .settings-head button:hover { color: var(--text); }
-#settings fieldset { border: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#settings fieldset { border: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+#settings fieldset.elements { display: grid; grid-template-columns: repeat(5, 1fr); }
+#settings .wide { grid-column: 1 / -1; }
 #settings legend { padding: 0 0 4px; color: var(--muted); }
 #settings label { flex: 1; position: relative; cursor: pointer; }
 #settings label input { position: absolute; opacity: 0; margin: 0; }
 #settings label span {
-	display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; white-space: nowrap;
+	display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 4px; white-space: nowrap;
 	background: var(--field); border: 1px solid var(--field-line); border-radius: 5px;
 }
+#settings .elements label span { font-size: 8pt; }
+#settings .elements img { height: 24px; max-width: 32px; object-fit: contain; }
 #settings label:hover span { border-color: var(--accent); }
-#settings input:checked + span { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: bold; }
+#settings input:checked + span { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--tint-hover); font-weight: bold; }
 #settings input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-#settings .swatch { width: 100%; max-width: 60px; height: 16px; border-radius: 3px; }
-/* head, accent and card colour of each theme */
-.swatch.classic { background: linear-gradient(90deg, #282f36 40%, #ac8400 40% 70%, #ded0b7 70%); }
-.swatch.steel { background: linear-gradient(90deg, #1f3a4d 40%, #2f7a8c 40% 70%, #d3dce4 70%); }
-.swatch.crimson { background: linear-gradient(90deg, #5b1420 40%, #a3283a 40% 70%, #e6d3d2 70%); }
+#settings .settings-extra { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+#settings .settings-extra label { flex: none; display: flex; align-items: center; gap: 5px; }
+#settings .settings-extra input { position: static; opacity: 1; }
+#surprise { padding: 4px 10px; background: var(--field); color: var(--text); border: 1px solid var(--field-line); border-radius: 5px; cursor: pointer; }
+#surprise:hover, #surprise:focus-visible { border-color: var(--accent); }
 #settings select { width: 100%; padding: 5px; background: var(--field); color: var(--text); border: 1px solid var(--field-line); border-radius: 5px; }
 #settings p { margin: 0; color: var(--muted); }
 
