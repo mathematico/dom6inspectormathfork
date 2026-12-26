@@ -111,12 +111,38 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		checkGlobalClearFilters();
 	}
 
+	var baseColumns = columns.slice(), extraColumns = [], baseWidth = null, extraWidth = 0;
+
 	//swap the columns shown (keeps the id column, if on). does nothing if already right
 	this.setColumns = function(wanted) {
+		baseColumns = wanted;
+		applyColumns();
+	}
+	//columns after the usual ones. the table gets wider to fit them
+	this.setExtraColumns = function(extra) {
+		extraColumns = extra;
+		applyColumns();
+	}
+	//as wide as its columns want, but the added ones don't push it off the window
+	function fitTable() {
+		var $table = $(that.domsel+' .grid-container');
+		if (baseWidth === null) baseWidth = parseInt($table[0].style.width) || $table.width();
+		var room = $(window).width() - (parseInt($table.css('left')) || 0) - 60; //the settings button is in the corner
+		$table.css('width', Math.max(baseWidth, Math.min(baseWidth + extraWidth, room)));
+	}
+	function applyColumns() {
 		var current = that.grid.getColumns(), ids = current.filter(function(c){ return c.id == 'id'; });
-		var next = ids.concat(wanted), key = function(c){ return c.id; };
-		if (current.map(key).join() != next.map(key).join())
-			that.grid.setColumns(next);
+		var extra = extraColumns.filter(function(e){ return !baseColumns.some(function(b){ return b.field == e.field; }); });
+		var next = ids.concat(baseColumns.filter(function(c){ return c.id != 'id'; }), extra), key = function(c){ return c.id; };
+		if (current.map(key).join() == next.map(key).join()) return;
+
+		extraWidth = extra.reduce(function(w, e){ return w + e.width; }, 0);
+		fitTable();
+
+		var sorted = that.grid.getSortColumns();
+		that.grid.setColumns(next);
+		that.grid.setSortColumns(sorted.filter(function(s){ return next.some(function(n){ return n.id == s.columnId; }); }));
+		that.grid.resizeCanvas();
 	}
 
 	this.showIds = function(on) {
@@ -175,31 +201,17 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 			$("#global-clear-filters-btn").hide();
 	}
 	function checkClearFilters() {
-		$property = $(this).parents('.property');
-		if($property.length){
-			if ($property.find(" input[type=text]:[value^='']").length
-				|| $property.find(" textarea:[value^='']").length
-				|| $property.find(" input[type=checkbox]:checked").length
-				|| $property.find(" input[type=number]:[value!='9']").length
-				|| ($property.find(" option:not(.default):selected").length && !($property.find(" select.nation").length))
-				|| ($property.find(":selected")[0] && $property.find(":selected")[0].text != "any nation" && $property.find(" select.nation").length)
-			)
-				$property.find("input.clear-filters-btn").show();
-			else
-				$property.find("input.clear-filters-btn").hide();
-		}else{
-			$panel = $(this).parents('.panel');
-			if ($panel.find(" input[type=text]:[value^='']").length
-				|| $panel.find(" textarea:[value^='']").length
-				|| $panel.find(" input[type=checkbox]:checked").length
-				|| $panel.find(" input[type=number]:[value!='9']").length
-				|| ($panel.find(" option:not(.default):selected").length && !($panel.find(" select.nation").length))
-				|| ($panel.find(":selected")[0] && $panel.find(":selected")[0].text != "any nation" && $panel.find(" select.nation").length)
-			)
-				$panel.find("input.clear-filters-btn").show();
-			else
-				$panel.find("input.clear-filters-btn").hide();
-		}
+		$panel = $(this).parents('.panel');
+		if ($panel.find(" input[type=text]:[value^='']").length
+			|| $panel.find(" textarea:[value^='']").length
+			|| $panel.find(" input[type=checkbox]:checked").length
+			|| $panel.find(" input[type=number]:[value!='9']").length
+			|| ($panel.find(" option:not(.default):selected").length && !($panel.find(" select.nation").length))
+			|| ($panel.find(":selected")[0] && $panel.find(":selected")[0].text != "any nation" && $panel.find(" select.nation").length)
+		)
+			$panel.find("input.clear-filters-btn").show();
+		else
+			$panel.find("input.clear-filters-btn").hide();
 
 		checkGlobalClearFilters();
 	}
@@ -225,10 +237,6 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	$(that.domselp+" select").bind('change', 			function(e) { that.doSearch(); $(this).saveState(); checkClearFilters.call(this); });
 	$(that.domselp+" input.clear-filters-btn").click(function(e) {
 		$panel = $(this).parents('.panel');
-		//removes additional properties
-		if($panel.hasClass("property") && !$panel.is(".property:first-child")){
-			$panel.remove();
-		}
 		//clear inputs and select default options
 		$panel.find(" input[type=text]").val('').prop('lastval', '').saveState();
 		$panel.find(" textarea").val('').saveState();
@@ -254,10 +262,6 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 		$panel.find(" input[type=text]").first().focus();
 	});
-	$(that.domselp+" input.add-property-filter-btn").click(function(e){
-		$(this).parent().prev().clone(true, true).appendTo($(this).parents(".properties"))
-	});
-
 	//grid navigation
 	$(that.domselp+' input[type=text],'+that.domselp+' textarea').keydown(function(e){
 		if (e.ctrlKey && e.which == 38) { //up
@@ -385,6 +389,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 		// declarations for closure
 		var field = args.sortCol.field;
+		var sortValue = args.sortCol.sortValue || function(row) { return row[field] || defaultVal; };
 		var defaultVal = args.sortCol.sortCmp == 'text'?'':0;
 		var sign = args.sortAsc ? 1 : -1;
 		var prevSortCmp = currentSortCmp || that.defaultSortCmp;
@@ -392,7 +397,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		// store closure in global
 		currentSortCmp = function (dataRow1, dataRow2) {
 
-			var value1 = (dataRow1[field] || defaultVal), value2 = (dataRow2[field] || defaultVal);
+			var value1 = sortValue(dataRow1), value2 = sortValue(dataRow2);
 
 			//if equal then sort in previous scope (recurring)
 			if (value1 == value2 && prevSortCmp)
@@ -412,50 +417,11 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	// grid filters
 	////////////////////////////////////////////////////////////////////////////
 
+	this.props = DMI.PropSearch.attach(this, domname, data);
+
 	this.getPropertyMatchArgs = function() {
-		var args = [];
-		$(that.domselp).filter(".property").each(function(){
-			args.push({
-				key: ($(this).children("input.search-key:visible").val() || '').toLowerCase(),
-				not: $(this).children("input.search-not:checked").length,
-				comp: $(this).children("select.search-comp").val(),
-				val: $(this).children("input.search-val").val(),
-				customjs: $(this).children("textarea.customjs:visible").val()
-			});
-		});
-		args.forEach(function(arg){
-			if (arg.key) {
-				var compstr = arg.comp;
-				//arg.key = DMI.propertyAliases[arg.key] || arg.key;
-				arg.comp = function(v,c){ return v; };
-
-				switch (compstr) {
-					case '=~':
-						if (arg.val && arg.val!='.') {
-							arg.comp = function(v,c){ return String(v).match(c); };
-							try{
-								arg.val = new RegExp(arg.val || '.', 'i');
-							}catch(e){ arg.val = /./; }
-						}
-						break;
-
-					case '==':
-						arg.comp = function(v,c){ return v == c; };
-						break;
-
-					case '<=':
-						if (arg.val = parseInt(arg.val))
-							arg.comp = function(v,c){ return parseInt(v) <= c; };
-						break;
-
-					case '>=':
-						if (arg.val = parseInt(arg.val))
-							arg.comp = function(v,c){ return  parseInt(v) >= c; };
-						break;
-				}
-			}
-		});
-		return args;
+		var search = that.props && that.props.search;
+		return search && search.list.length ? search : null;
 	}
 
 	function filterAndUpdate() {
@@ -488,6 +454,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 
 	$(window).resize(function() {
+		if (extraWidth) fitTable();
 		that.grid.resizeCanvas();
 	});
 
@@ -511,6 +478,8 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		this.dataView.setFilterArgs(this.getSearchArgs(this.domsel));
 		this.dataView.endUpdate();
 		setGridInfo();
+
+		if (this.props) this.setExtraColumns(this.props.columns());
 
 		//simulate click to order by first column
 		$(this.initialSortTrigger || this.domsel+" div.slick-header-column:first").trigger('click');
@@ -566,22 +535,6 @@ DMI.matchProperty = function(o, key, comparitor, match) {
 
 	return false;
 }
-
-DMI.customFilter = function(o, customjs) {
-	var result;
-	try {
-		var num = function(v){ return parseFloat(v) ? parseFloat(v) : 0; };
-		result = eval(customjs);
-		$('#custom-js-error').empty();
-		return result;
-	}
-	catch(e) {
-		$('#custom-js-error').html(String(e));
-		return '#ERROR#';
-	}
-//	return true;
-}
-
 
 //namespace args
 }( window.DMI = window.DMI || {}, jQuery ));

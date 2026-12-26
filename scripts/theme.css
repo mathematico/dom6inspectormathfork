@@ -111,6 +111,41 @@ div#page-tabs button { color: var(--text); }
 
 
 /****************************************
+	property filters
+****************************************/
+.propsearch { padding: 3px 6px; }
+.propsearch .prop-state { display: none; }
+.propsearch button, .propsearch select, .propsearch input[type=text], .propsearch input[type=number] {
+	box-sizing: border-box; height: 22px; font-size: 8.5pt;
+	background: var(--field); color: var(--text); border: 1px solid var(--field-line); border-radius: 4px;
+}
+.propsearch button { cursor: pointer; padding: 0 8px; }
+.propsearch button:hover, .propsearch button:focus-visible { border-color: var(--accent); }
+.prop-row { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.prop-name { flex: 1 1 90px; min-width: 0; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prop-row .prop-test { flex: none; width: 104px; }
+.prop-values { flex: none; display: flex; gap: 3px; }
+.prop-values input[type=number] { width: 54px; }
+.prop-values input[type=text] { width: 96px; }
+.propsearch .prop-remove { flex: none; width: 22px; padding: 0; }
+.prop-foot { display: flex; gap: 6px; }
+.prop-foot .clear-filters-btn { order: 1; margin: 0 0 0 auto; float: none; }
+.prop-find { width: 100%; }
+.prop-list {
+	margin: 3px 0 5px; max-height: 270px; overflow-y: auto;
+	background: var(--field); border: 1px solid var(--field-line); border-radius: 4px;
+}
+.prop-list * { font-size: 8.5pt; }
+.prop-group { position: sticky; top: 0; padding: 3px 7px; background: var(--row); font-weight: bold; }
+.prop-option { display: flex; align-items: baseline; gap: 6px; padding: 3px 7px; cursor: pointer; }
+.prop-option:hover { background: var(--row); }
+.prop-option.active { background: var(--pick); color: var(--pick-text); }
+.prop-option code { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.prop-option .prop-count { margin-left: auto; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prop-option.active code, .prop-option.active .prop-count { color: inherit; }
+.prop-none { padding: 6px 7px; color: var(--muted); }
+
+/****************************************
 	settings
 ****************************************/
 #settings-btn {

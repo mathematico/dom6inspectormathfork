@@ -200,16 +200,6 @@ Utils.descrFilename = function(name) {
 	return name.replace(/[^a-zA-Z0-9\-]/g,'')+'.txt';
 }
 
-//removes elements with a blank key attribute, used for array of properties for filtering
-Utils.propertiesWithKeys = function(properties){
-	var propsWithKeys = [];
-	properties.forEach(function(prop){
-		if (prop.key !== "")
-			propsWithKeys.push(prop);
-	});
-	return(propsWithKeys);
-}
-
 ///////////////////////////////////////////////////////////////////////////
 // render helpers
 ///////////////////////////////////////////////////////////////////////////
@@ -231,12 +221,15 @@ Utils.renderFlags = function(arr, noparen){
 	return h ? h + (noparen ? '' : ')') : '';
 }
 
+//flags set from bits: {key: name}
+Utils.flagNames = {};
 Utils.addFlags = function(o, arr, ignorekeys){
 	var _arr = (typeof(arr) == 'string')  ?  arguments  :  arr;
 
 	for (var i=0, f, h; f= _arr[i]; i++) {
 		o[f[1]] = 1;
 		ignorekeys[f[1]] = 1;
+		if (f[1] != 'none') Utils.flagNames[f[1]] = $.trim(f[0]);
 	}
 }
 

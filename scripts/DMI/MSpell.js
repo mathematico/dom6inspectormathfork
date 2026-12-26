@@ -629,7 +629,6 @@ MSpell.CGrid = DMI.Utils.Class( DMI.CGrid, function() {
 			mlevels: {},
 			mpaths: ''
 		};
-		args.properties = Utils.propertiesWithKeys(args.properties);
 
 		if ($.isEmptyObject(args.schools)) delete args.schools;
 
@@ -759,26 +758,11 @@ MSpell.CGrid = DMI.Utils.Class( DMI.CGrid, function() {
 			}
 		}
 
-		//key =~ val
-		if (args.properties) {
-			//need to finalise stats now..
-			DMI.MUnit.prepareForRender(o);
-			for (var i = 0; i < args.properties.length; i++){
-				var prop = args.properties[i];
-				var r =  o.matchProperty(o, prop.key, prop.comp, prop.val);
-				if (prop.not  ?  r  :  !r)
-					return false;
-			}
-		}
+		//properties
+		if (args.properties && !DMI.PropSearch.matches(o, args.properties))
+			return false;
 
 
-		if (args.customjs) {
-			var res = DMI.customFilter(o, args.customjs);
-			if (res == '#ERROR#')
-				args.customjs = null;
-			else if (!res)
-				return false;
-		}
 		return true;
 	}
 
@@ -877,6 +861,7 @@ var ignorekeys = {
 	name:1,description:1,
 	searchable:1, renderOverlay:1, matchProperty:1
 };
+MSpell.propLabels = { names: aliases, formats: formats, ignore: ignorekeys };
 
 MSpell.renderOverlay = function(o) {
 	var descrpath = 'gamedata/spelldescr/';
