@@ -727,7 +727,7 @@ function sitesHtml(sites) {
 		var gems = '';
 		$.each(PATHS, function(_, p){ if (num(s[p]) > 0) gems += '+'+num(s[p])+p; });
 		var units = [];
-		$.each([s.hcom, s.commanders, s.hmon, s.units, s.mon], function(_, list) {
+		$.each([s.hcom, s.commanders, s.com, s.hmon, s.units, s.mon], function(_, list) {
 			$.each(list || [], function(_, ref) {
 				var u = ref && modctx.unitlookup[ref];
 				if (u && units.indexOf(u) == -1) units.push(u);

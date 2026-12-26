@@ -529,7 +529,7 @@ MNation.prepareData_PostMod = function() {
 				continue;
 			}
 			o.capunits = o.capunits.concat(s.units, s.hmon, s.mon);
-			o.capcommanders = o.capcommanders.concat(s.commanders, s.hcom);
+			o.capcommanders = o.capcommanders.concat(s.commanders, s.hcom, s.com);
 			for (k in gemkeys) {
 				if (s[k])
 				gemkeys[k] += parseInt(s[k]);
@@ -546,7 +546,7 @@ MNation.prepareData_PostMod = function() {
 				continue;
 			}
 			o.futurecapunits = o.futurecapunits.concat(s.units, s.hmon, s.mon);
-			o.futurecapcommanders = o.futurecapcommanders.concat(s.commanders, s.hcom);
+			o.futurecapcommanders = o.futurecapcommanders.concat(s.commanders, s.hcom, s.com);
 		}
 		
 		//remove capunits duplicated in units (etc)
