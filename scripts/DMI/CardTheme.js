@@ -6,15 +6,18 @@ var CardTheme = DMI.CardTheme = DMI.CardTheme || {};
 var ELEMENTS = { F:'fire', A:'air', W:'water', E:'earth', S:'astral', D:'death', N:'nature', G:'glamour', B:'blood', H:'holy' };
 var CARDS = '.overlay, .nation-view, .nv-tile';
 
-//strongest first. holy gives way to magic of the same level. further ties keep the order they are listed in
+//strongest first. ties keep the order they are listed in
 function strongest(list) {
 	return list.filter(function(x){ return ELEMENTS[x.path] && x.level > 0; }).map(function(x, i){ return $.extend({ i:i }, x); })
 		.sort(function(a, b) {
-			return b.level - a.level || (a.path == 'H') - (b.path == 'H') || (b.extra || 0) - (a.extra || 0) || a.i - b.i;
+			return b.level - a.level || (b.extra || 0) - (a.extra || 0) || a.i - b.i;
 		});
 }
 //the main and second element, as an html attribute for the card
+//holy counts only when it is 2 levels above the best magic path, or there is no magic
 function attr(list) {
+	var magic = list.filter(function(x){ return x.path != 'H'; }), holy = list.filter(function(x){ return x.path == 'H'; });
+	if (magic.length) list = holy.length && holy[0].level >= magic[0].level + 2 ? holy.concat(magic) : magic;
 	if (!list.length) return '';
 	return ' data-magic="'+ELEMENTS[list[0].path]+' '+ELEMENTS[(list[1] || list[0]).path]+'"';
 }
@@ -41,10 +44,12 @@ CardTheme.unit = function(o) {
 	var maybe = strongest(list.filter(function(x){ return !sure[x.path] && x.extra; }).map(function(x){ return { path:x.path, level:x.extra }; }));
 	//many equally likely paths say nothing about the unit
 	if (maybe.length > 2 && maybe[0].level == maybe[2].level) maybe = [];
+	//a priest who only might have magic is still a priest
+	if (known.length == 1 && known[0].path == 'H') maybe = maybe.filter(function(x){ return x.level >= 0.5; });
 	return attr(known.concat(maybe));
 }
 
-//nations: every one has priests, so holy counts only for those with nothing else
+//nations: every one has priests, so holy never counts next to magic
 CardTheme.nation = function(o) {
 	var list = DMI.NationPage.strengths(o), magic = list.filter(function(x){ return x.path != 'H'; });
 	if (list.length) return attr(strongest(magic.length ? magic : list));
