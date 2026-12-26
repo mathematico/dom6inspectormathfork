@@ -139,7 +139,7 @@ MItem.prepareData_PostMod = function() {
 
 		//path: E1D1
 		if (o.mainpath) {
-			o.mpath = o.mainpath + o.mainlevel + (o.secondarypath || "") + (o.secondarylevel || "");
+			o.mpath = o.mainpath + (o.mainlevel || '') + (o.secondarypath || "") + (o.secondarylevel || "");
 		}
 
 		//gemcost: 5E5D
@@ -154,7 +154,9 @@ MItem.prepareData_PostMod = function() {
 			return Math.floor(base * (100 + m) / 100);
 		};
 
-		o.gemcost = lvlCost(o.mainlevel, o.itemcost1) + o.mainpath + (lvlCost(o.secondarylevel, o.itemcost2) || "") + (o.secondarypath || "");
+		// a path that costs nothing leaves no gems to show
+		var gems2 = o.secondarypath ? lvlCost(o.secondarylevel, o.itemcost2) : '';
+		o.gemcost = lvlCost(o.mainlevel, o.itemcost1) + o.mainpath + (gems2 ? gems2 + o.secondarypath : '');
 
 		//booster +DDD
 		o.boosters = "";
@@ -226,8 +228,11 @@ MItem.prepareData_PostMod = function() {
 // DEFINE GRID
 //////////////////////////////////////////////////////////////////////////
 
+//items above this construction level cannot be forged
+var MAX_FORGE_LEVEL = 9;
+
 function itemConFormatter(row, cell, value, columnDef, dataContext) {
-	if (value==12) return 'Unforgeable';
+	if (value > MAX_FORGE_LEVEL) return 'Unforgeable';
 	return "Constr " + value;
 }
 
@@ -295,7 +300,8 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 		args.properties = Utils.propertiesWithKeys(args.properties);
 
 
-		if ($.isEmptyObject(args.type)) delete args.type;
+		//"all item types" also covers modded items that never set a type
+		if ($.isEmptyObject(args.type) || $(that.domselp+" select.type option.default").prop('selected')) delete args.type;
 		
 		//whole era
 		if (args.nation == 'EA' || args.nation == 'MA' || args.nation == 'LA') {
@@ -320,9 +326,10 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.str && args.str == String(o.id)) return true;
 
 		//check construction level
-		if (args.constlevel==12 && o.constlevel!=12)
+		//(the grid rebuilds this function from its source: it can't use MAX_FORGE_LEVEL)
+		if (args.constlevel > 9 && !(o.constlevel > 9))
 			return false;
-		if (o.constlevel > args.constlevel)
+		if (args.constlevel <= 9 && o.constlevel > args.constlevel)
 			return false;
 
 		//search string
@@ -1027,8 +1034,10 @@ MItem.renderOverlay = function(o) {
 		h+='	<div class="overlay-wiki-link non-content">' + Utils.wikiLink(o.name) + '</div>';
 
 	//cost
-	if (o.constlevel == '12')
+	if (o.constlevel > MAX_FORGE_LEVEL)
 		h+='	<p class="firstline">Item cannot be forged.</p>';
+	else if (!o.mainpath || !o.mainlevel)
+		h+='	<p class="firstline">No forge cost is set.</p>';
 	else {
 		h+='	<p class="firstline">Requires '+Format.Gems(o.gemcost) +' to forge ('+Format.Paths(o.mpath)+')';
 		// the level cost above has already been scaled by these modifiers (see the gemcost calculation)

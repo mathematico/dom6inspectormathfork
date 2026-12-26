@@ -150,6 +150,14 @@ function dropPlaceholder(id) {
 		if (modctx.unitlookup[k] === o) delete modctx.unitlookup[k];
 }
 
+function dropNameless(data, lookup) {
+	for (var i=data.length-1, o; o= data[i]; i--) {
+		if (o.name) continue;
+		data.splice(i, 1);
+		if (lookup[o.id] === o) delete lookup[o.id];
+	}
+}
+
 //base data object
 var modctx = DMI.modctx = {
 	unitplaceholders: {},
@@ -3571,6 +3579,10 @@ modctx.parseMod = function(str, modnum, modname) {
 		if (modctx.unitplaceholders[pid].name) delete modctx.unitplaceholders[pid];
 		else dropPlaceholder(pid);
 	}
+
+	// Entries left without a name are empty blocks, or copies of something that does not exist.
+	dropNameless(modctx.unitdata, modctx.unitlookup);
+	dropNameless(modctx.itemdata, modctx.itemlookup);
 }
 
 

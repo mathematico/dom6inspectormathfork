@@ -216,7 +216,7 @@ MNation.prepareData_PostMod = function() {
 
 		o.eracode = modconstants.eracodes[o.era];
 		o.shortname = (o.eracode ? o.eracode+' ' : '')+o.name; //disabled nations have no era
-		o.fullname = (o.eracode ? o.eracode+' ' : '')+o.name+' - '+o.epithet;
+		o.fullname = (o.eracode ? o.eracode+' ' : '')+o.name+(o.epithet ? ' - '+o.epithet : '');
 
 		o.pretenders = pretendersOf(o);
 
@@ -740,7 +740,7 @@ MNation.renderOverlay = function(o) {
 	if (o.eracode) h+='	<p style="margin:0.4em 0 0 0"><a class="nation-overview-link" data-nation="'+o.id+'">open nation overview</a></p>';
 
 	//wikilink
-	h+='		<div class="overlay-wiki-link non-content" style="clear:both;">' + Utils.wikiLink(o.epithet) + '</div>';
+	h+='		<div class="overlay-wiki-link non-content" style="clear:both;">' + Utils.wikiLink(o.epithet || o.name) + '</div>';
 
 	//modded
 	if (o.modded) {

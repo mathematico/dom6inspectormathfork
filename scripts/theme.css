@@ -109,8 +109,50 @@ div#page-tabs button { color: var(--text); }
 .select2-container--default .select2-results__option--highlighted[aria-selected] { background: var(--pick); color: var(--pick-text); }
 .select2-container--default .select2-results__group { color: var(--muted); }
 
-#advanced-options select { font-size: 7pt; height: 16px; padding: 0; vertical-align: middle; }
-.theme-choices { white-space: nowrap; margin-left: 4px; }
+
+/****************************************
+	settings
+****************************************/
+#settings-btn {
+	position: fixed; top: 6px; right: 20px; z-index: 5;
+	width: 30px; height: 30px; padding: 0;
+	display: flex; align-items: center; justify-content: center;
+	background: var(--card); color: var(--text);
+	border: 1px solid var(--card-line); border-radius: 6px; cursor: pointer;
+}
+#settings-btn:hover, #settings-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+#settings {
+	position: fixed; inset: 42px 20px auto auto; margin: 0; padding: 0;
+	width: 300px; max-width: calc(100vw - 40px); box-sizing: border-box;
+	background: var(--card); color: var(--text);
+	border: 1px solid var(--card-line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+}
+#settings::backdrop { background: transparent; } /* leaves the page in view while trying themes */
+#settings, #settings * { font-size: 9pt; }
+#settings form { padding: 10px 14px 14px; }
+#settings .settings-head { display: flex; justify-content: space-between; align-items: center; }
+#settings .settings-head b { font-size: 12pt; }
+#settings .settings-head button { font-size: 14pt; line-height: 1; padding: 2px 6px; background: none; border: none; color: var(--muted); cursor: pointer; }
+#settings .settings-head button:hover { color: var(--text); }
+#settings fieldset { border: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#settings legend { padding: 0 0 4px; color: var(--muted); }
+#settings label { flex: 1; position: relative; cursor: pointer; }
+#settings label input { position: absolute; opacity: 0; margin: 0; }
+#settings label span {
+	display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; white-space: nowrap;
+	background: var(--field); border: 1px solid var(--field-line); border-radius: 5px;
+}
+#settings label:hover span { border-color: var(--accent); }
+#settings input:checked + span { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: bold; }
+#settings input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+#settings .swatch { width: 100%; max-width: 60px; height: 16px; border-radius: 3px; }
+/* head, accent and card colour of each theme */
+.swatch.classic { background: linear-gradient(90deg, #282f36 40%, #ac8400 40% 70%, #ded0b7 70%); }
+.swatch.steel { background: linear-gradient(90deg, #1f3a4d 40%, #2f7a8c 40% 70%, #d3dce4 70%); }
+.swatch.crimson { background: linear-gradient(90deg, #5b1420 40%, #a3283a 40% 70%, #e6d3d2 70%); }
+#settings select { width: 100%; padding: 5px; background: var(--field); color: var(--text); border: 1px solid var(--field-line); border-radius: 5px; }
+#settings p { margin: 0; color: var(--muted); }
 
 tr.row-head td { background: var(--row-head); }
 tr.row-plain td { background: var(--row); }
@@ -142,7 +184,7 @@ tr.row-plain td { background: var(--row); }
 .nv-nav {
 	position: sticky; top: 0; z-index: 2;
 	display: flex; flex-wrap: wrap; gap: 2px 14px;
-	padding: 7px 0; margin-bottom: 8px;
+	padding: 7px 40px 7px 0; margin-bottom: 8px; /* leaves room for the settings button */
 	background: var(--page); border-bottom: 2px solid var(--accent);
 }
 
@@ -212,6 +254,8 @@ tr.row-plain td { background: var(--row); }
 
 .nation-view .nv-credit { margin-top: 28px; padding-top: 8px; border-top: 1px solid var(--grid-line); color: var(--muted); }
 #page-tail { max-width: 210px; font-size: 8pt; line-height: 1.4; text-align: right; color: var(--muted); }
+/* the lists reach to 876px: keep the credit beside them */
+@media (max-width: 1100px) { #page-tail { max-width: calc(100vw - 890px); } }
 
 .nv-gods { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; }
 .nv-god { display: flex; align-items: center; gap: 6px; min-height: 42px; }
