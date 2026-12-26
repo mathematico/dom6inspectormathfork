@@ -292,3 +292,6 @@ div.slick-cell .scaleicon { vertical-align: middle; margin: -3px 3px 0 0; }
 .nv-table td.from { min-width: 150px; }
 #nation-page .nv-table details > summary, .nv-table td details > summary { font-size: 8.5pt; font-weight: normal; color: var(--link); cursor: pointer; margin: 4px 0; }
 .nv-guess { color: var(--muted); }
+
+/* the unit source list is wide: a checkbox moves to the next line whole */
+.filters-units label { white-space: nowrap; }
