@@ -1,13 +1,15 @@
 # Dominions 6 Mod Inspector
+**This is an unofficial fork.** Check out the original: [site](https://larzm42.github.io/dom6inspector/), [code](https://github.com/larzm42/dom6inspector). Please don't report problems with this version to the original team.
+
 An online reference for Illwinter's strategy game [Dominions 6](http://www.illwinter.com/dom6). This tool lists all of the Units, Spells, Items, Sites, Mercenaries, Events, Weapons and Armour in the game. All of the relevant statistics for each of these items is also listed. It's also possible to load game mods to see how they effects these objects.
 
 ### Documentation
 
 #### Can I download the mod inspector?
-Yes. There is a link [here](https://steamcommunity.com/app/2511500/discussions/0/4132682727131370992/) to a standalone version that can be run on Windows (coming soon!). Or, you can run a local web server using python and update the code yourself and not have to wait for the standalone app to be updated:
+Yes. You can run a local web server using python:
 
-    git clone https://github.com/larzm42/dom6inspector.git
-    cd dom6inspector
+    git clone https://github.com/mathematico/dom6inspectormathfork.git
+    cd dom6inspectormathfork
     python3 -m http.server
 
 Visit localhost:8000
@@ -19,10 +21,10 @@ Click "load mods" then "Choose files/Browse" to load a mod (.dm) file from the l
 
 Save the url of the 'permalink' button for a reloadable reference (the mod data is saved in the browser's local storage).
 
-Local mod files do not support custom unit pics. If you want a mod uploaded to the server for public consumption post here or send me a message.
+Local mod files do not support custom unit pics.
 
 #### Why is this wrong / missing / broken?
-Probably a bug or incorrect data. The mod inspector is under development.. problems are expected and feedback appreciated. Please post [here](https://steamcommunity.com/app/2511500/discussions/0/4132682727131370992/).
+Probably a bug or incorrect data in this fork. Compare with the [original](https://larzm42.github.io/dom6inspector/) to be sure.
 
 #### Why don't spells with a caster bonus match that shown in game?
 Caster bonuses (to damage / aoe / nbr-of-effects) are displayed differently. example:
@@ -69,12 +71,9 @@ Escape : close the top popup. If all popups are closed, clear all filters and fo
 
 Ctrl (over a popup) : disable dragging to enable text selection with the mouse (for copy,paste).
 
-### Feedback
-
-Post feedback [here](https://steamcommunity.com/app/2511500/discussions/0/4132682727131370992/).
-
 ### Credit
 
+* larzm42 and contributors - the original [Dominions 6 Mod Inspector](https://github.com/larzm42/dom6inspector)
 * dashleysmith - coding & design of Dominions 3 Mod Inspector
 * Illwinter - they made Dominions 6!
 * noblesse_oblige - creating data dumps from the Dominions executable
