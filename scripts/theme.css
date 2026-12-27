@@ -341,3 +341,4 @@ div.slick-cell .scaleicon { vertical-align: middle; margin: -3px 3px 0 0; }
 .pc-tabs .pathicon { margin-right: 4px !important; }
 .pc-badge { padding: 0 4px; border: 1px solid currentColor; border-radius: 8px; }
 .pc-none { opacity: 0.5; }
+h2 .pc-btn { margin-left: 6px; vertical-align: middle; }
