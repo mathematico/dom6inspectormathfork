@@ -77,6 +77,10 @@ function anyRange(rules, gods, key) {
 	var all = [null].concat(gods).map(function(g){ return scaleRange(rules, g, key); });
 	return [Math.min.apply(null, all.map(function(r){ return r[0]; })), Math.max.apply(null, all.map(function(r){ return r[1]; }))];
 }
+function rangeFor(view, key) {
+	var god = view.god();
+	return god ? scaleRange(view.rules, god, key) : anyRange(view.rules, view.gods, key);
+}
 //heat pays for every step away from the temperature the nation likes, to either side
 function scalePoints(rules, scales) {
 	var sum = 0;
@@ -212,9 +216,9 @@ function pathText(paths) {
 function button(action, arg, text, title, off, cls) {
 	return '<button type="button" class="pc-btn'+(cls ? ' '+cls : '')+'" data-do="'+action+'" data-arg="'+arg+'" title="'+title+'" aria-label="'+title+'"'+(off ? ' disabled' : '')+'>'+text+'</button>';
 }
-function stepper(kind, key, label, name, value, lo, hi, note) {
+function stepper(kind, key, label, name, value, lo, hi, note, shown) {
 	return '<div class="pc-step"><span class="pc-label">'+label+'</span>'
-		+button(kind, key+' -1', '&minus;', 'Lower '+name, value <= lo)+'<b class="pc-value">'+value+'</b>'+button(kind, key+' 1', '+', 'Raise '+name, value >= hi)
+		+button(kind, key+' -1', '&minus;', 'Lower '+name, value <= lo)+'<b class="pc-value">'+(shown || value)+'</b>'+button(kind, key+' 1', '+', 'Raise '+name, value >= hi)
 		+'<span class="pc-note">'+note+'</span></div>';
 }
 
@@ -297,9 +301,8 @@ function render(o, view) {
 	}).join('')+'</section>';
 
 	h += '<section class="pc-box pc-scales"><h4>Scales</h4>'+SCALES.map(function(s) {
-		var v = d.scales[s[0]], range = god ? scaleRange(rules, god, s[0]) : anyRange(rules, view.gods, s[0]);
-		return stepper('scale', s[0], scaleName(s[0], v), s[1], v > 0 ? '+'+v : v < 0 ? '&minus;'+(-v) : 0, 0, 0, '')
-			.replace(/( data-arg="\S+ -1"[^>]*?) disabled/, v > range[0] ? '$1' : '$&').replace(/( data-arg="\S+ 1"[^>]*?) disabled/, v < range[1] ? '$1' : '$&');
+		var v = d.scales[s[0]], range = rangeFor(view, s[0]);
+		return stepper('scale', s[0], scaleName(s[0], v), s[1], v, range[0], range[1], '', signed(v));
 	}).join('')+(rules.start.heat ? '<p class="nv-note">This nation likes '+scaleName('heat', rules.start.heat)+'</p>' : '');
 
 	var dom = dominion(d, god), start = god ? god.start : 1, wake = wakeRange(rules, god);
@@ -401,7 +404,7 @@ function tidy(v) {
 var ACTIONS = {
 	path: function(v, p, by) { v.auto = null; v.design.paths[p] = clamp(level(v.design, v.god(), p) + num(by), 0, TOP); },
 	dominion: function(v, _, by) { v.design.dominion = clamp(dominion(v.design, v.god()) + num(by), 1, TOP); },
-	scale: function(v, key, by) { v.design.scales[key] += num(by); },
+	scale: function(v, key, by) { var range = rangeFor(v, key); v.design.scales[key] = clamp(v.design.scales[key] + num(by), range[0], range[1]); },
 	wake: function(v, i) { v.design.wake = num(i); },
 	god: function(v, id) { v.design.god = id ? num(id) : null; if (v.auto) v.auto = id ? 'god' : null; tidy(v); },
 	auto: function(v) { v.auto = v.auto == 'all' ? null : 'all'; },
@@ -417,7 +420,7 @@ var ACTIONS = {
 		var needs = DMI.blessNeeds(modctx.blessdata.filter(function(b){ return b.id == id; })[0]);
 		$.each(needs.paths, function(p, n){ if (level(d, god, p) < n) d.paths[p] = Math.min(TOP, n); });
 		$.each(needs.scales, function(key, n) {
-			var range = god ? scaleRange(v.rules, god, key) : anyRange(v.rules, v.gods, key);
+			var range = rangeFor(v, key);
 			if (n > 0 ? d.scales[key] < n : d.scales[key] > n) d.scales[key] = clamp(n, range[0], range[1]);
 		});
 	}
