@@ -342,3 +342,23 @@ div.slick-cell .scaleicon { vertical-align: middle; margin: -3px 3px 0 0; }
 .pc-badge { padding: 0 4px; border: 1px solid currentColor; border-radius: 8px; }
 .pc-none { opacity: 0.5; }
 h2 .pc-btn { margin-left: 6px; vertical-align: middle; }
+/* the tabs reach over its old place. Esc still uses the button to clear every filter */
+#global-buttons { display: none !important; }
+.pc-top { container-type: inline-size; }
+.pc-builds { grid-column: 1 / -1; }
+@container (min-width: 1080px) {
+	.pc-boxes { grid-template-columns: 370px 370px minmax(0, 480px); max-width: none; }
+	.pc-builds { grid-column: auto; }
+}
+.nv-head + .pc-builds { clear: left; max-width: 480px; }
+.pc-code { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.nation-view .pc-code input { flex: 1; min-width: 0; padding: 3px 6px; }
+.nation-view .pc-codetext { font-family: Consolas, monospace; }
+.pc-builds .pc-codenote { margin: 4px 0; min-height: 15px; color: var(--muted); }
+.pc-codenote .pc-btn { margin-left: 4px; }
+.pc-saved { list-style: none; margin: 0; padding: 0; max-height: 210px; overflow-y: auto; }
+.pc-saved li { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 0; border-top: 1px solid var(--grid-line); }
+.pc-savedpic { flex: none; width: 32px; text-align: center; }
+.pc-saved .nation-flag { height: 28px; width: auto; margin: 0; float: none; vertical-align: middle; }
+.pc-saved .nv-sprite { max-width: 32px; max-height: 30px; }
+.pc-savedtext { flex: 1; min-width: 0; overflow-wrap: anywhere; }

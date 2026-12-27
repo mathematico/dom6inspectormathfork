@@ -177,3 +177,5 @@ html:where(.narrow):not(.filters-open) #advanced-options label { display: none; 
 :where(.narrow) .pc-tabs .pc-tabname { display: none; }
 :where(.narrow) .pc-tabs .pc-btn { min-width: 44px; }
 :where(.narrow) .pc-chip .pc-btn { min-width: 36px; }
+:where(.narrow) .nation-view .pc-codetext { min-height: 36px; font-size: 16px; }
+:where(.narrow) .nation-view .pc-name { min-height: 36px; font-size: 16px; }
