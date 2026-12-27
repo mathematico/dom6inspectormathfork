@@ -253,6 +253,12 @@ function solve(view) {
 	if (d) view.design.paths = d.paths;
 }
 
+//a bless that needs two paths is listed under its main one
+function blessTab(needs) {
+	for (var p in needs.paths) return p;
+	return 'other';
+}
+
 function render(o, view) {
 	var rules = view.rules, d = view.design, god = view.god(), now = price(rules, d, god);
 	var picked = rules.blesses.filter(function(b){ return d.blesses[b.id]; });
@@ -273,10 +279,8 @@ function render(o, view) {
 		+'<span class="pc-chosen">'+(god ? sprite(god.unit)+Utils.ref('unit '+god.unit.id, god.unit.name)+' '+button('god', '', 'Clear', 'Choose no pretender') : 'No pretender chosen')+'</span>'
 		+button('auto', '', 'Find cheapest pretender', picked.length ? 'The pretender and paths that carry these blesses for the fewest points' : 'Choose some blesses first', !picked.length, view.auto == 'all' ? 'pc-on' : '')
 		+button('reset', '', 'Start over', 'Clear this design')+'</div>';
-	if (view.auto) h += '<p class="pc-solved">'+(view.auto == 'god' ? 'Cheapest paths for your blesses on '+esc(god ? god.unit.name : 'this pretender')+'.'
-		: god ? 'Cheapest '+(view.chassis ? 'of the '+CHASSIS[view.chassis].toLowerCase() : 'pretender')+' for your blesses, with these scales, dominion and arrival. The list shows what every other one would leave.'
-		: 'No pretender can carry these blesses with these scales and this arrival.')+' Changing a path by hand turns this off.</p>';
 	var warn = (god ? now.why : []).map(function(w){ return god.unit.name+': '+w; });
+	if (view.auto && !god) warn.push('No pretender can carry these blesses with these scales and this arrival.');
 	if (unmet.length) warn.push('Not met yet: '+esc(unmet.join(', ')));
 	if (god && !god.sure) warn.push(unknown ? 'The game works out the cost of '+god.unit.name+' itself and it is not known here.' : 'The game works out the cost of '+god.unit.name+' itself. '+god.cost+' is a best guess.');
 	if (warn.length) h += '<p class="pc-warn">'+warn.join('<br />')+'</p>';
@@ -296,13 +300,44 @@ function render(o, view) {
 		var v = d.scales[s[0]], range = god ? scaleRange(rules, god, s[0]) : anyRange(rules, view.gods, s[0]);
 		return stepper('scale', s[0], scaleName(s[0], v), s[1], v > 0 ? '+'+v : v < 0 ? '&minus;'+(-v) : 0, 0, 0, '')
 			.replace(/( data-arg="\S+ -1"[^>]*?) disabled/, v > range[0] ? '$1' : '$&').replace(/( data-arg="\S+ 1"[^>]*?) disabled/, v < range[1] ? '$1' : '$&');
-	}).join('')+(rules.start.heat ? '<p class="nv-note">This nation likes '+scaleName('heat', rules.start.heat)+'. Every step away gives points.</p>' : '');
+	}).join('')+(rules.start.heat ? '<p class="nv-note">This nation likes '+scaleName('heat', rules.start.heat)+'</p>' : '');
 
 	var dom = dominion(d, god), start = god ? god.start : 1, wake = wakeRange(rules, god);
 	h += '<h4>Dominion</h4>'+stepper('dominion', 'd', 'Strength'+(god && dom < TOP ? ' <span class="nv-count">next '+(dominionCost(start, dom + 1) - dominionCost(start, dom))+'</span>' : ''), 'dominion', dom, start, TOP, '')
 		+'<h4>Arrival</h4><div class="pc-wake">'+WAKE.map(function(w, i) {
 			return button('wake', i, w[0]+(w[1] ? ' +'+w[1] : ''), w[0], i < wake[0] || i > wake[1], d.wake == i ? 'pc-on' : '');
 		}).join('')+'</div></section></div>';
+
+	//blesses
+	h += '<h2>Blesses <span class="nv-count">'+used+' of '+now.bless+' points used</span></h2>'
+		+(modctx.blessunknown ? '<p class="pc-warn">The mod changes '+modctx.blessunknown+' blesses by number; those changes are not shown.</p>' : '')+'<div class="pc-filter">'
+		+button('open', '', 'Only what I can take', 'Hide blesses whose needs are not met or that cost too much', false, view.open ? 'pc-on' : '')+'</div>';
+	//the chosen ones stay listed whichever path is open
+	h += '<div class="pc-mine">'+(picked.length ? picked.map(function(b) {
+		var n = d.blesses[b.id];
+		return '<span class="pc-chip">'+pathText(DMI.blessNeeds(b).paths)+esc(b.name)+(n > 1 ? ' <b>x'+n+'</b>' : '')+button('bless', b.id+' -1', '&minus;', 'Remove '+esc(b.name))
+			+(b.multi ? button('bless', b.id+' 1', '+', n >= REPEATS ? 'At most '+REPEATS+' times' : 'Add '+esc(b.name), n >= REPEATS) : '')+'</span>';
+	}).join('') : '<span class="nv-note">No bless chosen yet.</span>')+'</div>';
+	var list = rules.blesses.map(function(b) {
+		var needs = DMI.blessNeeds(b), n = d.blesses[b.id] || 0;
+		return { bless:b, needs:needs, n:n, tab:blessTab(needs), met:!blessMissing(d, god, needs).length, room:used + needs.points <= now.bless };
+	}).filter(function(r){ return !view.open || r.n || r.met && r.room; });
+	//one tab for each path, as in the game
+	var tabs = PATHS.concat('other').filter(function(p){ return rules.blesses.some(function(b){ return blessTab(DMI.blessNeeds(b)) == p; }); });
+	var tab = view.tab == 'all' || $.inArray(view.tab, tabs) >= 0 ? view.tab : tabs[0];
+	h += '<div class="pc-filter pc-tabs">'+tabs.map(function(p) {
+		var here = list.filter(function(r){ return r.tab == p; }), mine = here.filter(function(r){ return r.n; }).length, name = PATH_NAMES[p] || p;
+		return button('tab', p, (PATH_NAMES[p] ? Format.Paths(p) : '')+'<span class="pc-tabname">'+name+'</span>'+(mine ? ' <b class="pc-badge">'+mine+'</b>' : ''),
+			name+': '+here.length+' blesses'+(mine ? ', '+mine+' chosen' : ''), false, (tab == p ? 'pc-on' : '')+(here.length ? '' : ' pc-none'));
+	}).join('')+button('tab', 'all', 'All', 'Every bless in one list', false, tab == 'all' ? 'pc-on' : '')+'</div>';
+	list = list.filter(function(r){ return tab == 'all' || r.tab == tab; });
+	h += list.length ? '<div class="nv-scroll"><table class="nv-table pc-blesses"><thead><tr><th class="pc-take"></th><th class="magic">Needs</th><th class="num">Points</th><th class="name">Bless</th><th>Effect</th></tr></thead><tbody>'+list.map(function(r) {
+		var b = r.bless, scales = $.map(r.needs.scales, function(v, key){ return v ? '<span class="nv-path">'+scaleName(key, v)+'</span>' : ''; }).join('');
+		var take = (r.n ? button('bless', b.id+' -1', '&minus;', 'Remove '+esc(b.name))+' <b>'+r.n+'</b> ' : '')
+			+(!r.n || b.multi ? button('bless', b.id+' 1', r.n ? '+' : 'Add', r.n >= REPEATS ? 'At most '+REPEATS+' times' : 'Add '+esc(b.name), r.n >= REPEATS) : '');
+		return '<tr class="'+(r.n ? 'pc-picked' : '')+(!r.met || !r.n && !r.room ? ' pc-off' : '')+'"><td class="pc-take">'+take+'</td><td class="magic">'+pathText(r.needs.paths)+scales+'</td><td class="num">'+r.needs.points+'</td><td class="name">'+esc(b.name)
+			+(b.modded ? ' <span class="nv-count" title="Changed by the mod">mod</span>' : '')+'</td><td>'+esc(b.effect || '')+(b.incarnate ? '<span class="nv-why">Only while the pretender is in the world</span>' : '')+'</td></tr>';
+	}).join('')+'</tbody></table></div>' : '<p class="nv-note">'+(tab == 'all' ? 'No bless fits yet.' : 'No bless here fits yet.')+'</p>';
 
 	//pretenders
 	var chassis = {};
@@ -329,27 +364,9 @@ function render(o, view) {
 				+(p && p.why.length ? '<span class="nv-why">'+p.why.join(', ')+'</span>' : '')+'</td><td class="num"><b>'+(p ? signed(p.left).replace('+', '') : '?')+'</b></td><td class="num"'+(g.discount ? ' title="'+g.discount+' cheaper for this nation"' : '')+'>'
 				+(p ? (g.discount ? '<b>'+(g.cost - g.discount)+'</b>' : g.cost)+(g.sure ? '' : '?') : '?')+'</td><td class="num">'+num(g.unit.pathcost)+'</td><td class="num">'+g.start+'</td><td class="magic">'+pathText(p && view.auto ? p.levels : g.base)
 				+'</td><td class="num">'+(p ? p.bless : blessPoints(rules, d, g))+'</td><td class="notes">'+limits(g.unit)+'</td></tr>';
-		}).join('')+'</tbody></table></div>' : '<p class="nv-note">Nothing fits. Lower the magic, dominion or scales, or let the pretender arrive later.</p>';
+		}).join('')+'</tbody></table></div>' : '<p class="nv-note">Nothing fits.</p>';
 
-	//blesses
-	h += '<h2>Blesses <span class="nv-count">'+used+' of '+now.bless+' points used</span></h2><p class="nv-note">Every level above the first in a path gives 1 point'
-		+(rules.bless ? ', and this nation has '+signed(rules.bless) : '')+'. '+PATHS.filter(function(p){ return rules.pathbless[p]; }).map(function(p){ return signed(rules.pathbless[p])+' with '+PATH_NAMES[p]; }).join(', ').replace(/^(.+)$/, 'This nation also gets $1, as soon as the pretender has that path. ')+'Adding a bless raises the paths and scales it needs.'
-		+(modctx.blessunknown ? ' The mod changes '+modctx.blessunknown+' blesses by number; those changes are not shown.' : '')+'</p><div class="pc-filter">'
-		+button('open', '', 'Only what I can take', 'Hide blesses whose needs are not met or that cost too much', false, view.open ? 'pc-on' : '')
-		+button('mine', '', 'Only mine', 'Show the chosen blesses', false, view.mine ? 'pc-on' : '')+'</div>';
-	var list = rules.blesses.map(function(b) {
-		var needs = DMI.blessNeeds(b), n = d.blesses[b.id] || 0;
-		return { bless:b, needs:needs, n:n, met:!blessMissing(d, god, needs).length, room:used + needs.points <= now.bless };
-	}).filter(function(r){ return (!view.open || r.n || r.met && r.room) && (!view.mine || r.n); });
-	h += list.length ? '<div class="nv-scroll"><table class="nv-table pc-blesses"><thead><tr><th class="pc-take"></th><th class="magic">Needs</th><th class="num">Points</th><th class="name">Bless</th><th>Effect</th></tr></thead><tbody>'+list.map(function(r) {
-		var b = r.bless, scales = $.map(r.needs.scales, function(v, key){ return v ? '<span class="nv-path">'+scaleName(key, v)+'</span>' : ''; }).join('');
-		var take = (r.n ? button('bless', b.id+' -1', '&minus;', 'Remove '+esc(b.name))+' <b>'+r.n+'</b> ' : '')
-			+(!r.n || b.multi ? button('bless', b.id+' 1', r.n ? '+' : 'Add', r.n >= REPEATS ? 'At most '+REPEATS+' times' : 'Add '+esc(b.name), r.n >= REPEATS) : '');
-		return '<tr class="'+(r.n ? 'pc-picked' : '')+(!r.met || !r.n && !r.room ? ' pc-off' : '')+'"><td class="pc-take">'+take+'</td><td class="magic">'+pathText(r.needs.paths)+scales+'</td><td class="num">'+r.needs.points+'</td><td class="name">'+esc(b.name)
-			+(b.modded ? ' <span class="nv-count" title="Changed by the mod">mod</span>' : '')+'</td><td>'+esc(b.effect || '')+(b.incarnate ? '<span class="nv-why">Only while the pretender is in the world</span>' : '')+'</td></tr>';
-	}).join('')+'</tbody></table></div>' : '<p class="nv-note">'+(view.mine ? 'No bless chosen yet.' : 'No bless fits yet. Raise a path above 1.')+'</p>';
-
-	return h + '<p class="nv-note">Based on the <a href="https://zollqir.github.io/pretenders-dom6/" target="_blank" rel="noopener">pretender calculator by zollqir</a>, which also collected the costs of the base game\'s pretenders.</p>';
+	return h + '<p class="nv-note">Based on the <a href="https://zollqir.github.io/pretenders-dom6/" target="_blank" rel="noopener">pretender calculator by zollqir</a></p>';
 }
 function sprite(u) {
 	DMI.MUnit.prepareForRender(u);
@@ -366,7 +383,7 @@ function limits(u) {
 var views = {};
 function viewOf(o) {
 	if (views[o.id]) return views[o.id];
-	var v = views[o.id] = { auto:null, rules:nationRules(o), gods:godsOf(o), chassis:null, fits:false, open:false, mine:false };
+	var v = views[o.id] = { auto:null, rules:nationRules(o), gods:godsOf(o), chassis:null, fits:false, open:false, tab:null };
 	v.design = newDesign(v.rules);
 	v.god = function(){ return v.gods.filter(function(g){ return g.id === v.design.god; })[0] || null; };
 	return v;
@@ -391,8 +408,8 @@ var ACTIONS = {
 	reset: function(v) { v.auto = null; v.design = newDesign(v.rules); },
 	chassis: function(v, c) { v.chassis = c || null; },
 	fits: function(v) { v.fits = !v.fits; },
-	open: function(v) { v.open = !v.open; v.mine = false; },
-	mine: function(v) { v.mine = !v.mine; v.open = false; },
+	open: function(v) { v.open = !v.open; },
+	tab: function(v, p) { v.tab = p; },
 	bless: function(v, id, by) {
 		var d = v.design, god = v.god();
 		d.blesses[id] = clamp((d.blesses[id] || 0) + num(by), 0, REPEATS);
@@ -452,7 +469,12 @@ PretenderPage.CGrid = Utils.Class(function() {
 		ACTIONS[key](viewOf(o), args[0], args[1]);
 		solve(viewOf(o));
 		//the same row stays under the pointer, the same button keeps the focus
-		var same = function(){ return $view.find('.pc-btn').filter(function(){ return $(this).attr('data-do') == key && $(this).attr('data-arg') == arg; }).first(); };
+		var part = $(this).closest('.pc-mine').length ? '.pc-mine .pc-btn' : '.pc-btn:not(.pc-mine .pc-btn)';
+		var same = function() {
+			var find = function(arg){ return $view.find(part).filter(function(){ return $(this).attr('data-do') == key && $(this).attr('data-arg') == arg; }).first(); };
+			var $b = find(arg);
+			return $b.length || key != 'bless' ? $b : find(args[0]+' 1');
+		};
 		var top = $view.scrollTop(), at = $(this).offset().top;
 		draw(o);
 		$view.scrollTop(top);
