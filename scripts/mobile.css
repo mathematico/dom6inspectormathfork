@@ -174,3 +174,6 @@ html:where(.narrow):not(.filters-open) #advanced-options label { display: none; 
 :where(.narrow) .overlay.popup button.ec-open { min-height: 38px; }
 :where(.narrow) .overlay.popup .ec-row { padding: 10px 4px; }
 :where(.narrow) .nation-recent button { min-height: 36px; font-size: 11pt; }
+:where(.narrow) .pc-tabs .pc-tabname { display: none; }
+:where(.narrow) .pc-tabs .pc-btn { min-width: 44px; }
+:where(.narrow) .pc-chip .pc-btn { min-width: 36px; }
