@@ -189,7 +189,89 @@ function cheapestPaths(rules, god, total) {
 	return best[need] ? best[need].paths : null;
 }
 
-PretenderPage.rules = { nation:nationRules, gods:godsOf, price:price, range:scaleRange, total:blessTotal, cheapest:cheapestPaths };
+
+//////////////////////////////////////////////////////////////////////////
+// BUILD CODES
+// the whole design as one big number written in letters and digits. every part is a digit
+// with its own base, so nothing is wasted. new parts need a new CODE_VERSION
+//////////////////////////////////////////////////////////////////////////
+
+var LETTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+var CODE_VERSION = 0, VERSIONS = 8, CHECK = 997, MODS = 1000, NATIONS = 1000, MONSTERS = 20000, BLESS_IDS = 1000, MOST_BLESSES = 100;
+
+//mods count as the same in every version
+function modFamily(names) {
+	return names.map(function(n){ return n.toLowerCase().replace(/[\s_]*[v(]*\d.*$/, '').replace(/[^a-z]+/g, ' ').trim(); }).join('+');
+}
+function modMark(family) {
+	if (!family) return 0;
+	var n = 7;
+	for (var i=0; i<family.length; i++) n = (n * 31 + family.charCodeAt(i)) % 1000003;
+	return 1 + n % (MODS - 1);
+}
+var KNOWN_MODS = ['', 'Dominions Enhanced', 'Hellenika'];
+function modName(mark) {
+	var name = KNOWN_MODS.filter(function(n){ return modMark(modFamily(n ? [n] : [])) == mark; })[0];
+	return name === '' ? 'without mods' : 'with '+(name || 'another mod');
+}
+
+function encodeBuild(nation, design, god) {
+	var digits = [];
+	function put(value, base) { digits.push([value, base]); }
+	put(CODE_VERSION, VERSIONS);
+	put(modMark(modFamily(modctx.loadedmods)), MODS);
+	put(num(nation.id), NATIONS);
+	put(god ? god.id : 0, MONSTERS);
+	put(design.wake, WAKE.length);
+	put(dominion(design, god) - 1, TOP);
+	$.each(SCALES, function(_, s){ put(design.scales[s[0]] + 5, 11); });
+	//only the paths that were raised
+	var raised = PATHS.map(function(p){ var n = level(design, god, p); return n > (god ? num(god.base[p]) : 0) ? n : 0; });
+	$.each(raised, function(_, n){ put(n ? 1 : 0, 2); });
+	$.each(raised, function(_, n){ if (n) put(n - 1, TOP); });
+	//highest number first: each next one is lower
+	var ids = Object.keys(design.blesses).map(Number).filter(function(id){ return design.blesses[id]; }).sort(function(a, b){ return b - a; }), below = BLESS_IDS;
+	put(ids.length, MOST_BLESSES);
+	$.each(ids, function(_, id) {
+		put(id, below);
+		put(design.blesses[id] - 1, REPEATS);
+		below = id;
+	});
+
+	var n = BigInt(0), text = '', base = BigInt(LETTERS.length);
+	digits.reverse().forEach(function(d){ n = n * BigInt(d[1]) + BigInt(d[0]); });
+	n = n * BigInt(CHECK) + n % BigInt(CHECK);
+	for (; n > 0; n /= base) text = LETTERS.charAt(Number(n % base)) + text;
+	return text;
+}
+
+//{ nation, god, wake, ... } or { error }
+function decodeBuild(text) {
+	text = String(text).trim();
+	if (!text) return { error:'Paste a build code first.' };
+	var broken = { error:'This is not a complete build code.' }, n = BigInt(0);
+	if (!/^[0-9A-Za-z]{8,400}$/.test(text)) return broken;
+	for (var i=0; i<text.length; i++) n = n * BigInt(LETTERS.length) + BigInt(LETTERS.indexOf(text.charAt(i)));
+	function take(base) { var v = Number(n % BigInt(base)); n /= BigInt(base); return v; }
+	var check = take(CHECK);
+	if (Number(n % BigInt(CHECK)) != check) return broken;
+	if (take(VERSIONS) != CODE_VERSION) return { error:'This code was made by a newer version of this page. Reload the page and try again.' };
+	var mark = take(MODS), b = { nation:take(NATIONS), god:take(MONSTERS) || null, wake:take(WAKE.length), dominion:take(TOP) + 1, scales:{}, paths:{}, blesses:{} };
+	if (mark != modMark(modFamily(modctx.loadedmods))) return { error:'This build was made '+modName(mark)+'. Switch to that at the top, then try again.' };
+	$.each(SCALES, function(_, s){ b.scales[s[0]] = take(11) - 5; });
+	var raised = PATHS.filter(function(){ return take(2); });
+	$.each(raised, function(_, p){ b.paths[p] = take(TOP) + 1; });
+	for (var left = take(MOST_BLESSES), below = BLESS_IDS; left > 0; left--) {
+		if (below < 2) return broken;
+		var id = take(below);
+		if (!id) return broken;
+		b.blesses[id] = take(REPEATS) + 1;
+		below = id;
+	}
+	return n == 0 ? b : broken;
+}
+
+PretenderPage.rules = { encode:encodeBuild, decode:decodeBuild, nation:nationRules, gods:godsOf, price:price, range:scaleRange, total:blessTotal, cheapest:cheapestPaths };
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -293,7 +375,7 @@ function render(o, view) {
 		god && !unknown ? signed(-god.cost)+' '+god.unit.name : [], god && god.discount ? '+'+god.discount+' cheaper for this nation' : [],
 		now.magic ? signed(-now.magic)+' magic' : [], now.dominion ? signed(-now.dominion)+' dominion' : []).join(' &nbsp; ')+'</p>';
 
-	h += '<div class="pc-boxes"><section class="pc-box"><h4>Magic</h4>'+PATHS.map(function(p) {
+	h += '<div class="pc-top"><div class="pc-boxes"><section class="pc-box"><h4>Magic</h4>'+PATHS.map(function(p) {
 		var base = god ? num(god.base[p]) : 0, v = level(d, god, p);
 		var next = god ? pathCost(god.unit, base, v + 1) - pathCost(god.unit, base, v) : 0;
 		return stepper('path', p, Format.Paths(p)+PATH_NAMES[p]+(rules.pathbless[p] ? ' <span class="nv-count" title="Counts once the pretender has this path">'+signed(rules.pathbless[p])+' bless</span>' : ''), PATH_NAMES[p], v, base, TOP, god && v < TOP ? 'next '+next : '');
@@ -308,7 +390,8 @@ function render(o, view) {
 	h += '<h4>Dominion</h4>'+stepper('dominion', 'd', 'Strength'+(god && dom < TOP ? ' <span class="nv-count">next '+(dominionCost(start, dom + 1) - dominionCost(start, dom))+'</span>' : ''), 'dominion', dom, start, TOP, '')
 		+'<h4>Imprisonment</h4><div class="pc-wake">'+WAKE.map(function(w, i) {
 			return button('wake', i, w[0]+(w[1] ? ' +'+w[1] : ''), w[0], i < wake[0] || i > wake[1], d.wake == i ? 'pc-on' : '');
-		}).join('')+'</div></section></div>';
+		}).join('')+'</div></section>'+buildsBox(encodeBuild(o, d, god), view.note)+'</div></div>';
+	view.note = null;
 
 	//blesses
 	h += '<h2>Blesses <span class="nv-count">'+used+' of '+now.bless+' points used</span> '+button('fold', '', folded ? 'Show list' : 'Hide list', folded ? 'Show the blesses to choose from' : 'Hide the blesses to choose from')+'</h2>'
@@ -372,6 +455,48 @@ function render(o, view) {
 
 	return h + '<p class="nv-note">Based on the <a href="https://zollqir.github.io/pretenders-dom6/" target="_blank" rel="noopener">pretender calculator by zollqir</a></p>';
 }
+//copy, open and keep builds. without a code there is no nation yet: nothing to copy or save
+function buildsBox(code, note) {
+	var list = savedBuilds();
+	return '<section class="pc-box pc-builds"><h4>Builds</h4><div class="pc-code"><input type="text" class="pc-codetext" aria-label="Build code" spellcheck="false" autocomplete="off" placeholder="Paste a build code" value="'+code+'" />'
+		+(code ? '<button type="button" class="pc-btn pc-copy">Copy</button>' : '')+'<button type="button" class="pc-btn pc-import" title="Open the build of the code in the box">Import</button></div>'
+		+(code ? '<div class="pc-code"><input type="text" class="pc-name" aria-label="Name of the build" maxlength="'+LONGEST_NAME+'" autocomplete="off" placeholder="Name (optional)" value="'+esc(nameDraft)+'" />'
+			+'<button type="button" class="pc-btn pc-save">'+saveLabel(list)+'</button></div>' : '')
+		+'<p class="pc-codenote" role="status">'+esc(note || '')+'</p>'
+		+(list.length ? '<h4>Saved <span class="nv-count">'+list.length+' of '+MOST_SAVED+'</span></h4><ul class="pc-saved">'+list.map(savedLine).join('')+'</ul>' : '')+'</section>';
+}
+function savedLine(b, i) {
+	//pictures only for the mod in use: the numbers mean something else in another one
+	var d = decodeBuild(b.code), o = !d.error && modctx.nationlookup[d.nation], u = !d.error && d.god && modctx.unitlookup[d.god];
+	return '<li><span class="pc-savedpic">'+(o && o.eracode ? DMI.MNation.flag(o) : '')+'</span><span class="pc-savedpic">'+(u ? sprite(u) : '')+'</span><span class="pc-savedtext"><b>'+esc(b.name)+'</b><span class="nv-why">'
+		+esc([b.nation, b.god || 'no pretender'].concat((b.mod || '') != modLabel() ? b.mod || 'no mod' : []).join(', '))+'</span></span>'
+		+'<button type="button" class="pc-btn pc-load" data-index="'+i+'" title="Open '+esc(b.name)+'">Load</button><button type="button" class="pc-btn pc-delete" data-index="'+i+'" title="Delete '+esc(b.name)+'">Delete</button></li>';
+}
+function saveLabel(list) { return savedAs(list, nameDraft.trim()) >= 0 ? 'Replace' : 'Save'; }
+
+//builds the visitor keeps, in this browser only: [{ name, code, nation, god, mod }], newest first
+var SAVED = 'dmi-builds', MOST_SAVED = 20, LONGEST_NAME = 40;
+var nameDraft = '';
+
+function savedBuilds() {
+	try {
+		return (JSON.parse(window.localStorage.getItem(SAVED)) || []).filter(function(b){ return b && typeof b.code == 'string' && typeof b.name == 'string'; });
+	} catch (e) { return []; }
+}
+function storeBuilds(list) {
+	try { window.localStorage.setItem(SAVED, JSON.stringify(list)); return true; } catch (e) { return false; }
+}
+function savedAs(list, name) {
+	for (var i=0; i<list.length; i++) if (list[i].name.toLowerCase() == name.toLowerCase()) return i;
+	return -1;
+}
+//mod names without their version
+function modLabel() { return modctx.loadedmods.map(function(n){ return n.replace(/[\s_]*[v(]*\d.*$/, ''); }).join(', '); }
+//without a name: the pretender or the nation, numbered when taken
+function freeName(list, wanted) {
+	for (var n=1, name=wanted; savedAs(list, name) >= 0; ) name = wanted+' '+(++n);
+	return name;
+}
 function sprite(u) {
 	DMI.MUnit.prepareForRender(u);
 	return '<img class="nv-sprite" loading="lazy" alt="" src="'+u.sprite.url1+'" />';
@@ -403,6 +528,34 @@ function tidy(v) {
 		d.scales[s[0]] = clamp(d.scales[s[0]], range[0], range[1]);
 	});
 	d.wake = clamp(d.wake, wake[0], wake[1]);
+}
+
+//replaces the design of the nation in the code. returns that nation, or what is wrong
+function importBuild(text) {
+	var b = decodeBuild(text);
+	if (b.error) return b;
+	var o = modctx.nationlookup[b.nation];
+	if (!o || !o.eracode) return { error:'The nation of this build is not in this version of the mod.' };
+	var v = viewOf(o), d = v.design = newDesign(v.rules), lost = [];
+	v.auto = null;
+	d.god = b.god;
+	if (b.god && !v.god()) { d.god = null; lost.push('its pretender'); }
+	d.wake = b.wake;
+	d.dominion = b.dominion;
+	d.paths = b.paths;
+	$.each(SCALES, function(_, s) {
+		var range = rangeFor(v, s[0]);
+		d.scales[s[0]] = clamp(b.scales[s[0]], range[0], range[1]);
+		if (d.scales[s[0]] != b.scales[s[0]] && lost.indexOf('some scales') == -1) lost.push('some scales');
+	});
+	$.each(b.blesses, function(id, n) {
+		var bless = v.rules.blesses.filter(function(x){ return x.id == id; })[0];
+		if (bless) d.blesses[id] = bless.multi ? n : 1;
+		else if (lost.indexOf('some blesses') == -1) lost.push('some blesses');
+	});
+	tidy(v);
+	v.note = lost.length ? 'Imported, but '+lost.join(' and ')+' cannot be used here.' : 'Imported.';
+	return { nation:o };
 }
 
 var ACTIONS = {
@@ -446,6 +599,23 @@ PretenderPage.CGrid = Utils.Class(function() {
 		$view.attr('data-magic', (/"(.+)"/.exec(DMI.CardTheme.nation(o)) || [])[1] || null);
 		DMI.CardTheme.paint($view);
 	}
+	//the same page again, without moving it
+	function redraw() {
+		var top = $view.scrollTop(), down = $view.find('.pc-saved').scrollTop(), o = nation();
+		if (o) draw(o);
+		else {
+			shown = null;
+			update();
+		}
+		$view.scrollTop(top).find('.pc-saved').scrollTop(down);
+	}
+	function say(text) { $view.find('.pc-codenote').text(text); }
+	function open(code) {
+		var r = importBuild(code), now = nation();
+		if (r.error) return say(r.error);
+		if (now && now.id == r.nation.id) draw(r.nation);
+		else $('#nation').val(String(r.nation.id)).trigger('change');
+	}
 	function update() {
 		if (!visible) return;
 		var value = $('#nation').val(), o = nation(), era = /^[EML]A$/.test(value || '') ? value : null;
@@ -458,7 +628,7 @@ PretenderPage.CGrid = Utils.Class(function() {
 		cards.clear();
 		if (o) draw(o);
 		else {
-			$view.html(NationPage.renderPicker(era)).attr('data-magic', null);
+			$view.html(NationPage.renderPicker(era)).attr('data-magic', null).find('.nv-head').after(buildsBox('', ''));
 			DMI.CardTheme.paint($view.add($view.find('.nv-tile')));
 		}
 		$view.scrollTop(0);
@@ -471,7 +641,69 @@ PretenderPage.CGrid = Utils.Class(function() {
 	});
 	$(domselp+' input.clear-filters-btn').click(function(){ if (visible) $('#nation').val('any nation').trigger('change'); });
 	$view.on('click', '.nv-tile', function(){ $('#nation').val(String($(this).data('nation'))).trigger('change'); })
-	.on('click', '.pc-btn', function() {
+	.on('focus', '.pc-codetext', function(){ this.select(); })
+	//typing here is not a shortcut for the page
+	.on('keydown', '.pc-codetext', function(e) {
+		e.stopPropagation();
+		if (e.which == 13) $view.find('.pc-import').click();
+	})
+	.on('input', '.pc-name', function() {
+		nameDraft = this.value;
+		$view.find('.pc-save').text(saveLabel(savedBuilds()));
+	})
+	.on('keydown', '.pc-name', function(e) {
+		e.stopPropagation();
+		if (e.which == 13) $view.find('.pc-save').click();
+	})
+	.on('click', '.pc-save', function() {
+		var o = nation(), v = viewOf(o), god = v.god(), list = savedBuilds(), name = nameDraft.trim(), at = name ? savedAs(list, name) : -1;
+		if (at < 0 && list.length >= MOST_SAVED) return say('You have '+MOST_SAVED+' saved builds. Delete one first.');
+		if (!name) name = freeName(list, god ? god.unit.name : o.name);
+		var build = { name:name, code:encodeBuild(o, v.design, god), nation:modconstants.eracodes[o.era]+' '+o.name, god:god ? god.unit.name : '', mod:modLabel() };
+		if (at < 0) list.unshift(build);
+		else list[at] = build;
+		if (!storeBuilds(list)) return say('This browser does not allow saving. Copy the code instead.');
+		nameDraft = '';
+		redraw();
+		say((at < 0 ? 'Saved as ' : 'Replaced ')+name+'.');
+	})
+	.on('click', '.pc-load', function(){ var b = savedBuilds()[$(this).attr('data-index')]; if (b) open(b.code); else redraw(); })
+	.on('click', '.pc-delete', function() {
+		var list = savedBuilds(), i = num($(this).attr('data-index')), gone = list.splice(i, 1)[0];
+		if (!gone || !storeBuilds(list)) return redraw();
+		redraw();
+		say('Deleted '+gone.name+'. ');
+		$('<button type="button" class="pc-btn">Undo</button>').appendTo($view.find('.pc-codenote')).click(function() {
+			var now = savedBuilds();
+			if (now.length >= MOST_SAVED) return;
+			now.splice(i, 0, gone);
+			storeBuilds(now);
+			redraw();
+		});
+	})
+	.on('click', '.pc-copy', function() {
+		var $b = $(this), box = $view.find('.pc-codetext')[0], code = encodeBuild(nation(), viewOf(nation()).design, viewOf(nation()).god());
+		function done(ok) {
+			if (!ok) return say('Press Ctrl+C to copy.');
+			$b.text('Copied');
+			window.setTimeout(function(){ $b.text('Copy'); }, 1500);
+		}
+		//what was typed in the box does not count
+		box.value = code;
+		function old() {
+			box.focus();
+			box.select();
+			var ok = false;
+			try { ok = document.execCommand('copy'); } catch (e) {}
+			done(ok);
+		}
+		if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(function(){ done(true); }, old);
+		else old();
+	})
+	.on('click', '.pc-import', function() {
+		open($view.find('.pc-codetext').val());
+	})
+	.on('click', '.pc-btn[data-do]', function() {
 		var o = nation(), key = $(this).attr('data-do'), arg = $(this).attr('data-arg'), args = arg.split(' ');
 		if (!o) return;
 		ACTIONS[key](viewOf(o), args[0], args[1]);
