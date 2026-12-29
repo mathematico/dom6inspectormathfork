@@ -26,7 +26,7 @@ function spellBonus(v, baselvl) {
 	baselvl = parseInt(baselvl || '0');
 
 	var mod;
-	if (v > 99 && v < 999) {
+	if (v >= 500 && v < 999) {
 		mod = 500;
 	} else {
 		mod = 1000;
@@ -61,6 +61,15 @@ function spellBonus(v, baselvl) {
 	}
 
 	return String(vbase) + suf;
+}
+
+//the same for the number of effects, with the growth always spelled out:  2014 at level 1  ->  16+ [2/lvl]
+MSpell.effectCount = function(v, baselvl) {
+	v = parseInt(v) || 0;
+	if (v < 500) return String(v);
+	var lvl = parseInt(baselvl) || 0, bonus = Math.floor(v / 1000), base = v % 1000 + lvl * bonus;
+	if (!bonus) return (v - 500) + '+ [1/2 lvl]';
+	return base + '+ [' + bonus + '/lvl]';
 }
 
 //format functions for spell fields

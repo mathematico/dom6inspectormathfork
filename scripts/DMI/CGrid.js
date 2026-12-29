@@ -260,7 +260,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	$(that.domselp+" .clear-filters-btn").each( checkClearFilters );
 
 	//wire up filter controls
-	$(that.domselp+" input[type=text], "+that.domselp+" textarea").bind('change keyup', 	function(e) {
+	$(that.domselp+" input[type=text], "+that.domselp+" textarea").bind('change keyup input', 	function(e) {
 		//skip if unchanged (to support other key commands)
 		if ($(this).val() == $(this).prop("lastval"))
 			return;
@@ -370,7 +370,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 	this.grid.onActiveCellChanged.subscribe( function (e) {
 		var activeCell = that.grid.getActiveCell();
-		staticOverlayDetails(activeCell.row);
+		if (activeCell) staticOverlayDetails(activeCell.row);	//none when the selection was cleared
 	});
 
 	function hideStaticOverlayDetails(rown) {
@@ -457,6 +457,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 
 			return (value1 == value2 ? 0 : (value1 > value2 ? 1 : -1)) * sign;
 		};
+		that.grid.resetActiveCell();
 		that.dataView.sort(currentSortCmp);
 
 		that.grid.invalidate();
@@ -479,6 +480,9 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	function filterAndUpdate() {
 		var args = that.getSearchArgs(that.domsel);
 		that.dataView.setFilterArgs(args);
+
+		//the clicked row will hold something else
+		that.grid.resetActiveCell();
 
 		//do it
 		that.dataView.refresh();

@@ -254,7 +254,8 @@ MSpell.prepareData_PostMod = function() {
 				}
 			}
 			if (parseInt(o.effects_count) > 0) {
-				o.nreff = o.effects_count;
+				o.nreff = MSpell.effectCount(o.effects_count, o.pathlevel1);
+				o.nreffcode = o.effects_count;
 			}
 			if (effects.area_battlefield_pct) {
 				o.aoe_s = effects.area_battlefield_pct + "% of battlefield";
@@ -553,7 +554,7 @@ MSpell.prepareData_PostMod = function() {
 			$.each(brought, function(i, u) {
 				//the first of these two hosts leads it
 				var leader = i == 0 && noted == 0 && (o.id == 380 || o.id == 1081);
-				o.summons.push({ unit:u, pool:pool, cmdr:leader || !/^(1|31|37|38|43|126)$/.test(_effects.effect_number), count:leader ? 1 : _o.nreff || _o.effects_count });
+				o.summons.push({ unit:u, pool:pool, cmdr:leader || !/^(1|31|37|38|43|126)$/.test(_effects.effect_number), count:leader ? 1 : _o.nreffcode || _o.nreff || _o.effects_count });
 			});
 			noted = (o.summonsunits || []).length;
 			if (_o == _o.nextspell) break;
@@ -887,7 +888,7 @@ var ignorekeys = {
 	fatiguecostsort:1,gemcostsort:1,
 	next_spell:1,
 	effect_record_id:1,
-	effects_count:1,
+	effects_count:1, nreffcode:1,	//as the game stores it, see spellBonus
 	range:1,
 	aoe:1,
 
