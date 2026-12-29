@@ -273,14 +273,15 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		checkClearFilters.call(this);
 	});
 	$(that.domselp+" input[type=checkbox]").bind('change click', 	function(e) { that.doSearch(); $(this).saveState(); checkClearFilters.call(this); });
-	//- and + under each path level, instead of the browser's own arrows
+	//- and + around each path level, instead of the browser's own arrows
 	$(that.domselp+" input.level-path").each(function() {
-		var $input = $(this), $steps = $('<span class="level-steps">').appendTo($input.parent());
+		var $input = $(this).wrap('<span class="level-row">');
 		$.each([[-1, '\u2212', 'lower '], [1, '+', 'raise ']], function(_, b) {
-			$('<button type="button" class="level-step">').text(b[1]).attr('aria-label', b[2]+$input.attr('name')+' level').click(function() {
+			var $step = $('<button type="button" class="level-step">').text(b[1]).attr('aria-label', b[2]+$input.attr('name')+' level').click(function() {
 				var now = parseInt($input.val(), 10), to = Math.max(0, Math.min((isNaN(now) ? 9 : now) + b[0], 9));
 				if (to !== now) $input.val(to).trigger('change');
-			}).appendTo($steps);
+			});
+			if (b[0] < 0) $step.insertBefore($input); else $step.insertAfter($input);
 		});
 	});
 	$(that.domselp+" input[type=number]").bind('change click', 	function(e) { that.doSearch(); $(this).saveState(); checkClearFilters.call(this); });

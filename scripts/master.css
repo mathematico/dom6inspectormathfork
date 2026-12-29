@@ -349,36 +349,87 @@ input.zero-levels-btn{
 	-webkit-appearance: none;
 	margin: 0;
 }
+/* a card per path: the path is the big button, its level sits below */
 .path-cell {
 	display: inline-block;
-	width: 42px;
-	margin: 2px 0;
-	text-align: center;
-	white-space: nowrap;
-}
-.path-cell .toggle-path {
-	width: 11px;
-	height: 11px;
-}
-.level-steps { display: block; }
-.filters-pathlevels .level-step {
-	width: 19px;
-	height: 15px;
-	margin: 2px 0 0;
-	padding: 0;
-	border: 1px solid var(--line, currentColor);
-	border-radius: 4px 0 0 4px;
-	background: transparent;
-	color: inherit;
-	font: bold 9pt/11px sans-serif;
+	width: 40px;
+	margin: 2px 1px;
+	box-sizing: border-box;
+	border: 1px solid var(--line, #888);
+	border-radius: 6px;
+	overflow: hidden;
 	vertical-align: top;
+}
+.path-cell label {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 28px;
 	cursor: pointer;
 }
-.filters-pathlevels .level-step + .level-step {
-	border-left: 0;
-	border-radius: 0 4px 4px 0;
+/* selected shows as the lit card */
+.path-cell .toggle-path {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
 }
-.filters-pathlevels .level-step:hover {
+.path-cell .pathicon {
+	position: static;	/* in lists they are nudged onto the line of text */
+	display: block;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	background: none;
+	object-fit: contain;
+}
+.path-cell label:hover {
+	background: color-mix(in srgb, var(--accent, #888) 25%, transparent);
+}
+.path-cell:has(:checked) {
+	border-color: var(--accent, #888);
+	box-shadow: 0 0 0 1px var(--accent, #888);
+}
+.path-cell label:has(:checked) {
+	background: color-mix(in srgb, var(--accent, #888) 55%, transparent);
+}
+.path-cell:has(:focus-visible) {
+	outline: 2px solid var(--accent, #888);
+	outline-offset: 1px;
+}
+.level-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr 1fr;
+	height: 16px;
+	border-top: 1px solid var(--line, #888);
+}
+.level-row .level-path, .level-row .level-step {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: 8pt/1 sans-serif;
+	text-align: center;
+}
+.level-row .level-path {
+	font-weight: bold;
+}
+.level-row .level-step {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+.level-row .level-step:hover {
 	background: var(--accent, #888);
 	color: var(--side-low, #fff);
 }
@@ -393,12 +444,14 @@ input.zero-levels-btn{
 	margin-right:-5px;
 }
 
-.inclusive-search {
+.path-modes label {
+	display: inline-block;
+	margin-right: 8px;
+	white-space: nowrap;
+}
+.path-modes input {
+	margin: 0 3px 0 0;
 	vertical-align: middle;
-	padding:0px; margin:0px;
-	display:block;
-	float:left;
-	clear:left;
 }
 
 .filters-text {
