@@ -641,8 +641,7 @@ var COL_NAME	= ['Name', 'name', function(r){ return unitRef(r.unit) + sacred(r.u
 var COL_PLACE	= ['Where', 'where', function(r){ return placesText(r.places); }];
 var COL_COST	= [stat('Gold', 'goldcost'), ['Res', 'num', function(r){ return r.unit.rcostsort || r.unit.recruitres; }]];
 var COL_POINTS	= ['<span title="commander points">CP</span>', 'num', function(r) {
-	var p = DMI.MUnit.commanderPoints(r.unit);
-	return p.sure ? p.cost : '<span class="nv-guess" title="a guess: the game works this one out and the rule for it is not confirmed">'+p.cost+'?</span>';
+	return DMI.MUnit.commanderPoints(r.unit);
 }];
 var COL_MAGIC	= ['Magic', 'magic', function(r){ return magicText(r.magic); }];
 

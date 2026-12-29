@@ -582,80 +582,59 @@ MUnit.sources = function(o) {
 	return is;
 }
 
-//commander points, {cost, sure}. a small #rpcost is the cost itself, from 10 the game works it out (Oni Shugo: 10 -> 2):
-//2 with a magic path or holy 2 and up, otherwise 1, and slow to recruit doubles it.
-//checked in the game with LA Marignon and Mekone, where a 20% chance of magic does not make a mage.
-//slow to recruit does not double a set cost (Starspawn Dreamer in DE: 4).
-//not sure: those with a bigger chance of magic
+//The points the game asks for in the recruitment screen. All of it was measured in the game with test mods.
+//
+//Commander points: an #rpcost from 1 to 6 is the cost itself, anything else is ignored. Otherwise mages and priests
+//(any path, holy 2, or random magic adding up to 100%) cost 2, or 4 when slow to recruit. Other commanders cost 1,
+//or 2 when slow to recruit or an expert or superior leader (not both: that is still 2).
 MUnit.commanderPoints = function(u) {
 	var set = intval(u.rpcost), slow = !!u.slow_to_recruit;
-	if (set > 0 && set < 10) return { cost:set, sure:true };
+	if (set > 0 && set < 7) return set;
 	var chance = 0;
-	$.each(u.randompaths || [], function(_, r) {
-		if (/[FAWESDNGB]/.test(r.paths)) chance = Math.max(chance, intval(r.chance));
-	});
-	var mage = intval(u.H) >= 2 || chance >= 100 || 'FAWESDNGB'.split('').some(function(p){ return intval(u[p]) > 0; });
-	var cost = mage || chance >= 50 ? 2 : 1;
-	return { cost:slow ? cost * 2 : cost, sure:mage || chance <= 20 };
+	$.each(u.randompaths || [], function(_, r){ chance += intval(r.chance); });
+	if (intval(u.H) >= 2 || chance >= 100 || 'FAWESDNGB'.split('').some(function(p){ return intval(u[p]) > 0; }))
+		return slow ? 4 : 2;
+	return slow || intval(u.leader) - intval(u.leaderbonus) >= 150 ? 2 : 1;	//the leader type, without #command
 }
 
-//what the recruitment screen asks for: {cost, sure}, {auto} when the game works it out in a way we don't know,
-//or nothing when nobody recruits this version of the unit. a mount's own set cost comes on top (Temple Charioteer in DE: 41 + 15 = 56)
+//nothing when nobody recruits this version of the unit
 MUnit.recPoints = function(o) {
 	if (!MUnit.isRecruit(o)) return null;
 	if (/^(cmdr|commander)/.test(o.typechar)) return MUnit.commanderPoints(o);
-	var cost = intval(o.rpcost), mount = intval(o.mountmnr) > 0 && modctx.unitlookup[o.mountmnr];
-	if (!cost && !mount) return null;
-	if (mount && intval(mount.rpcost) >= 1000) return { auto:true };
-	var sure = true;
-	if (cost >= 1000) {
-		var p = MUnit.autoRecPoints(o);
-		if (!p) return { auto:true };
-		cost = p.cost;
-		sure = p.sure;
-	}
-	return { cost:cost + (mount ? intval(mount.rpcost) : 0), sure:sure };
+	var mount = intval(o.mountmnr) > 0 && modctx.unitlookup[o.mountmnr];
+	if (!intval(o.rpcost) && !mount) return null;
+	//a mount comes on top. when the game works that out too, only one of the two is rounded up
+	var extra = !mount ? 0 : intval(mount.rpcost) >= 500 ? MUnit.troopPoints(mount) - 1 : intval(mount.rpcost);
+	return MUnit.troopPoints(o) + extra;
 }
 
-//Recruitment points the game works out itself: from the base gold cost against the usual price of the race
-//(#rpcost / 1000, what is left over is added on top) and how long the race lives. Slaves and undisciplined troops are
-//cheaper. Armor, stats and being sacred don't matter.
-//Costs seen in the game, by lifespan/usual price/base cost, with s for slaves and u for undisciplined:
-var SEEN_POINTS = {
-	'50/10/8':5, '50/10/10':9, '50/10/14':18, '50/10/15':21, '50/10/20':31,	//LA Marignon
-	'50/10/7s':3, '50/10/4s':2, '125/10/13s':16, '100/10/35s':25,	//MA R'lyeh, MA Ashdod
-	'50/10/7u':2, '50/9/9u':6,	//MA Nazca, EA Pangaea
-	'200/30/30':17, '200/30/40':24, '200/30/50':31, '1000/100/130':43	//EA Niefelheim and Muspelheim
-};
-//the same for humans by base cost, to read the costs in between from. 4 and 7 are worked back from slaves
-var HUMAN_POINTS = [[4,2], [7,4], [8,5], [10,9], [14,18], [15,21], [20,31]];
-
-//{cost, sure}, or nothing when it is too far from what we have seen. The formula was fitted to those costs
-//and to the "Cost n RP" notes in DE
-MUnit.autoRecPoints = function(o) {
-	var usual = Math.round(intval(o.rpcost) / 1000), extra = intval(o.rpcost) - usual*1000;
-	var base = intval(o.basecost), slave = intval(o.slave) > 0, wild = intval(o.undisciplined) > 0;
+//A troop's #rpcost below 500 is the cost itself. Above that it is 1000 times the usual price of the race, with what is left
+//over added on top, and the cost follows from how old recruits are and the base gold cost against that price.
+//Slaves pay three quarters, undisciplined troops half. Armor, stats and being sacred don't matter.
+MUnit.troopPoints = function(o) {
+	var set = intval(o.rpcost);
+	if (set < 500) return set;
+	var usual = Math.round(set / 1000), base = intval(o.basecost);
 	if (base >= 5000) base -= 10000;
-	//some slaves are listed as living to 500 but start, and are priced, like humans (22 of 50 years)
-	var age = Math.round(Math.min(intval(o.maxage), intval(o.startage) * 50/22));
 
-	var seen = SEEN_POINTS[age+'/'+usual+'/'+base+(slave ? 's' : '')+(wild ? 'u' : '')];
-	if (seen) return { cost:Math.max(seen + extra, 1), sure:!extra };
+	var ratio = Math.min(base / usual, 2);
+	var steps = Math.max(0, Math.min(Math.floor((ratio - 1) * 10 + 1e-6), 5));
+	var cost = Math.floor(2 * Math.sqrt(MUnit.recruitAge(o) + steps) + 20 * (ratio - 1) + 1e-6) + 1;
+	cost = Math.max(cost, 2);
+	if (intval(o.undisciplined) > 0) cost = Math.floor(cost / 2);
+	else if (intval(o.slave) > 0) cost = Math.ceil(cost * 0.75);
+	return Math.max(cost + set - usual * 1000, 2);
+}
 
-	var ratio = base / usual, cost;
-	if (!(ratio >= 0.4) || age < 50 || age > 1000) return null;
-	if (age == 50 && usual == 10) {
-		cost = 31;	//it stops going up at twice the usual price
-		for (var i=1; i<HUMAN_POINTS.length; i++) {
-			var a = HUMAN_POINTS[i-1], b = HUMAN_POINTS[i];
-			if (base >= a[0] && base <= b[0]) cost = a[1] + (b[1] - a[1]) * (base - a[0]) / (b[0] - a[0]);
-		}
-	} else {
-		cost = 1.1*Math.sqrt(age) + 2 + 26.5*(Math.pow(Math.min(ratio, 2), 0.85) - 1);
-	}
-	if (slave) cost *= 0.75;
-	if (wild) cost *= 0.65;
-	return { cost:Math.max(Math.max(Math.floor(cost + 1e-6), 2) + extra, 1), sure:false };
+//the age recruits start from. cards show a tenth more
+MUnit.recruitAge = function(o) {
+	if (o.recruitage !== undefined) return o.recruitage;	//kept from before the defaults and magic were filled in
+	var given = intval(o.startage);
+	if (given) return Math.max(Math.round(given / 1.1), 0);
+	return (MUnit.lifespan(o) + 10) / 3;
+}
+MUnit.lifespan = function(o) {
+	return intval(o.maxage) || (Utils.is(o.undead) ? 500 : Utils.is(o.inanimate) ? 200 * intval(o.size) : Utils.is(o.demon) ? 1000 : 50);
 }
 
 MUnit.autocalc = function (o) {
@@ -1127,7 +1106,7 @@ MUnit.prepareData_PostSiteData = function(o) {
 		}
 
 		var points = MUnit.recPoints(o);
-		if (points && points.cost) o.recpoints = String(points.cost);	//to search by
+		if (points) o.recpoints = String(points);	//to search by
 
 		o.unprep = true;
 	}
@@ -1179,52 +1158,30 @@ MUnit.prepareForRender = function(o) {
 				o.titles[stat]+= ' '+Format.Signed(String(inc)) +' ('+reason+')';
 				if (!nochange) {
 					o[stat] = sum(oldv, inc);
+					if (stat == 'leader') o.leaderbonus = intval(o.leaderbonus) + inc;	//its type stays the same
 				}
 			}
 		}
 
 		//init age
 		if (o.startage == '0') delete o.startage;
+		o.recruitage = MUnit.recruitAge(o);
 		if (o.startage == '-1') o.startage = '0';
 		if (o.maxage == '0') delete o.maxage;
 
 		//default age
+		if (o.startage === undefined || o.startage === '') o.startage = String(Math.ceil(o.recruitage * 1.1 - 0.5));
+		if (!o.maxage) o.maxage = String(MUnit.lifespan(o));
 		if (is(o.undead)) {
-			if (!o.startage) {
-				if (o.maxage) {
-					o.startage = parseInt(mult(o.maxage, 0.4));
-				} else {
-					o.startage = '187';
-				}
-			}
-			if (!o.maxage) o.maxage = '500';
 			if (o.D) bonus('death magic', 'maxage', mult(o.maxage, parseInt(o.D) * 0.5));
-		} 
+		}
 		else if (is(o.inanimate)) {
-			if (!o.startage) o.startage = mult( 180, o.size );
-			if (!o.maxage) o.maxage = mult( 400, o.size );
 			if (o.E) bonus('earth magic', 'maxage', mult(o.maxage, parseInt(o.E) * 0.5));
 		}
 		else if (is(o.demon)) {
-			if (!o.startage) {
-				if (o.maxage) {
-					o.startage = parseInt(mult(o.maxage, 0.4));
-				} else {
-					o.startage = '370';
-				}
-			}
-			if (!o.maxage) o.maxage = '1000';
 			if (o.B) bonus('blood magic', 'maxage', mult(o.maxage, parseInt(o.B) * 0.5));
 		}
 		else {
-			if (!o.startage) {
-				if (o.maxage) {
-					o.startage = parseInt(mult(o.maxage, 0.5)) + parseInt(mult(o.maxage, 0.1));
-				} else {
-					o.startage = '22';
-				}
-			}
-			if (!o.maxage) o.maxage = '50';
 			if (o.N) bonus('nature magic', 'maxage', mult(o.maxage, parseInt(o.N) * 0.5));
 			if (o.F) {
 				if (parseInt(o.maxage) >= 200)
@@ -1908,10 +1865,7 @@ var displayorder3 = Utils.cutDisplayOrder(aliases, formats,
 		[
 			//	dbase key	displayed key		function/dict to format value
 			'rpcost',	'rec points', function(v,o){
-				var p = MUnit.recPoints(o);
-				if (!p) return '0';	//not shown
-				if (p.auto) return '<span title="worked out by the game from the unit\'s stats ('+o.rpcost+' in the data)">auto</span>';
-				return p.sure ? p.cost : '<span title="a guess: the rule for this one is not confirmed">'+p.cost+'?</span>';
+				return MUnit.recPoints(o) || '0';	//0 is not shown
 			},
 			'mapmove',	'map move',	function(v,o){ return (parseInt(o.mapmove)); },
 			'enc',	'encumbrance',	{'0':'0 '},
@@ -2653,6 +2607,7 @@ var ignorekeys = {
 	ap:1,
 
 	startage:1,
+	recruitage:1,	// startage before the extra tenth
 	casting_enc:1,
 
 	searchable:1,

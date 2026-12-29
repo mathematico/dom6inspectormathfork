@@ -156,7 +156,9 @@ MItem.prepareData_PostMod = function() {
 
 		// a path that costs nothing leaves no gems to show
 		var gems2 = o.secondarypath ? lvlCost(o.secondarylevel, o.itemcost2) : '';
-		o.gemcost = lvlCost(o.mainlevel, o.itemcost1) + o.mainpath + (gems2 ? gems2 + o.secondarypath : '');
+		var gems1 = lvlCost(o.mainlevel, o.itemcost1);
+		o.gemcost = gems1 + o.mainpath + (gems2 ? gems2 + o.secondarypath : '');
+		o.gemcostsort = o.constlevel > MAX_FORGE_LEVEL || gems1 === '' ? -1 : gems1 + (gems2 || 0);
 
 		//booster +DDD
 		o.boosters = "";
@@ -236,6 +238,11 @@ function itemConFormatter(row, cell, value, columnDef, dataContext) {
 	return "Constr " + value;
 }
 
+//what cannot be forged has no cost
+function itemCostFormatter(row, cell, value, columnDef, dataContext) {
+	return value < 0 ? '' : Format.Gems(dataContext.gemcost);
+}
+
 function itemNameFormatter(row, cell, value, columnDef, dataContext) {
 	if (dataContext.restricted)
 		return '<div class="national-spell">'+value+'</div>';
@@ -249,12 +256,13 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 		{ id: "type",     width: 60, name: "Type", field: "type", sortable: true, sortCmp: 'text' },
 		{ id: "constlevel",      width: 70, name: "Research", field: "constlevel", sortable: true, formatter: itemConFormatter },
 		{ id: "mpath",    width: 70, name: "Path req", field: "mpath", sortable: true, formatter: DMI.GridFormat.Paths, sortCmp: 'text' },
+		{ id: "gemcost",  width: 70, name: "Cost", field: "gemcostsort", sortable: true, formatter: itemCostFormatter },
 		{ id: "boosterssort", width: 165, name: "Boosters", field: "boosterssort", sortable: true, formatter: DMI.GridFormat.Booster }
 	];
 
 	this.superClass.call(this, 'item', modctx.itemdata, columns); //superconstructor
 
-	$(this.domsel+' .grid-container').css('width', 530);//set table width
+	$(this.domsel+' .grid-container').css('width', 600);//set table width
 
 
 	//in closure scope
@@ -874,6 +882,7 @@ var flagorder = DMI.Utils.cutDisplayOrder(aliases, formats,
 	'onlyuseablebyfliersormounted', 'can only be used by fliers or mounted',
 	'commaster', 'communion master',
 	'comslave', 'communion slave',
+	'grandcom', 'grand communicant',
 	'chestwound', 'applies chest wound',
 	'feeblemind', 'applies feeblemind',
 	'enlargement', 'enlargement',
@@ -921,7 +930,7 @@ var ignorekeys = {
 	animalawe2:1,iceprot2:1,
 	eracodes:1,
 
-	gemcost:1,
+	gemcost:1, gemcostsort:1,
 	itemcost1:1, itemcost2:1,
 	wpnclass:1,
 	alch:1,

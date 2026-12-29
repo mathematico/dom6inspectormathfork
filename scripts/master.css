@@ -336,11 +336,51 @@ input.zero-levels-btn{
 }
 
 .level-path {
-	width:30px;
-	/*height:10px;*/
+	width:15px;
+	height:16px;
+	box-sizing: border-box;
 	vertical-align: middle;
 	padding:0px; margin:0px;
-	margin-left:0px;
+	text-align: center;
+	appearance: textfield;	/* no arrows, there are buttons for that */
+	-moz-appearance: textfield;
+}
+.level-path::-webkit-inner-spin-button, .level-path::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+.path-cell {
+	display: inline-block;
+	width: 42px;
+	margin: 2px 0;
+	text-align: center;
+	white-space: nowrap;
+}
+.path-cell .toggle-path {
+	width: 11px;
+	height: 11px;
+}
+.level-steps { display: block; }
+.filters-pathlevels .level-step {
+	width: 19px;
+	height: 15px;
+	margin: 2px 0 0;
+	padding: 0;
+	border: 1px solid var(--line, currentColor);
+	border-radius: 4px 0 0 4px;
+	background: transparent;
+	color: inherit;
+	font: bold 9pt/11px sans-serif;
+	vertical-align: top;
+	cursor: pointer;
+}
+.filters-pathlevels .level-step + .level-step {
+	border-left: 0;
+	border-radius: 0 4px 4px 0;
+}
+.filters-pathlevels .level-step:hover {
+	background: var(--accent, #888);
+	color: var(--side-low, #fff);
 }
 .level-path + label {
 	padding:0px; margin:0px;
