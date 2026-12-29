@@ -650,6 +650,7 @@ MSpell.CGrid = DMI.Utils.Class( DMI.CGrid, function() {
 			type: $(that.domselp+" select.type").val(),
 			schools: Utils.splitToLookup( $(that.domselp+" select.school").val(), ','),
 			inclusive: $(that.domselp+" input.inclusive-search:checked").val(),
+			twopaths: $(that.domselp+" input.two-paths:checked").val(),
 			generic: $(that.domselp+" input.generic:checked").val(),
 			national: $(that.domselp+" input.national:checked").val(),
 
@@ -772,9 +773,11 @@ MSpell.CGrid = DMI.Utils.Class( DMI.CGrid, function() {
 				return false;
 		}
 
-		//magic paths
+		//magic paths. with two paths only, a single pick means that path and any other
+		if (args.twopaths && !o.path2)
+			return false;
 		if (args.mpaths) {
-			if(args.inclusive) {
+			if(args.inclusive || (args.twopaths && args.mpaths.length == 1)) {
 				if(args.mpaths.indexOf(o.path1) == -1) {
 					if(!o.path2) {
 						return false;

@@ -299,6 +299,7 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 			type: Utils.splitToLookup( $(that.domselp+" select.type").val(), ','),
 			constlevel: parseInt( $(that.domselp+" select.constlevel").val() ),
 			inclusive: $(that.domselp+" input.inclusive-search:checked").val(),
+			twopaths: $(that.domselp+" input.two-paths:checked").val(),
 			nation: $(that.domselp+" select.nation").val(),
 			generic: $(that.domselp+" input.generic:checked").val(),
 			national: $(that.domselp+" input.national:checked").val(),
@@ -351,9 +352,11 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 				return false;
 		}
 
-		//magic paths
+		//magic paths. with two paths only, a single pick means that path and any other
+		if (args.twopaths && !o.secondarypath)
+			return false;
 		if (args.mpaths) {
-			if(args.inclusive) {
+			if(args.inclusive || (args.twopaths && args.mpaths.length == 1)) {
 				if(args.mpaths.indexOf(o.mainpath) == -1) {
 					if(!o.secondarypath) {
 						return false;
@@ -365,7 +368,7 @@ MItem.CGrid = Utils.Class( DMI.CGrid, function() {
 			} else {
 				if (args.mpaths.indexOf(o.mainpath) == -1)
 					return false;
-				if (o.path2 && args.mpaths.indexOf(o.secondarypath) == -1)
+				if ((o.path2 || args.twopaths) && args.mpaths.indexOf(o.secondarypath) == -1)
 					return false;
 			}
 		}
