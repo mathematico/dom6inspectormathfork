@@ -582,7 +582,8 @@ MUnit.sources = function(o) {
 	return is;
 }
 
-//The points the game asks for in the recruitment screen. All of it was measured in the game with test mods.
+//The points the game asks for in the recruitment screen. These follow the game's own code (Dominions6.exe 6.39),
+//whole number steps included, so keep the order and the rounding.
 //
 //Commander points: an #rpcost from 1 to 6 is the cost itself, anything else is ignored. Otherwise mages and priests
 //(any path, holy 2, or random magic adding up to 100%) cost 2, or 4 when slow to recruit. Other commanders cost 1,
@@ -590,51 +591,90 @@ MUnit.sources = function(o) {
 MUnit.commanderPoints = function(u) {
 	var set = intval(u.rpcost), slow = !!u.slow_to_recruit;
 	if (set > 0 && set < 7) return set;
-	var chance = 0;
-	$.each(u.randompaths || [], function(_, r){ chance += intval(r.chance); });
-	if (intval(u.H) >= 2 || chance >= 100 || 'FAWESDNGB'.split('').some(function(p){ return intval(u[p]) > 0; }))
-		return slow ? 4 : 2;
-	return slow || intval(u.leader) - intval(u.leaderbonus) >= 150 ? 2 : 1;	//the leader type, without #command
+	if (intval(u.H) >= 2 || MUnit.magicLevels(u) > 0) return slow ? 4 : 2;
+	return slow || leaderType(u) >= 150 ? 2 : 1;
 }
 
-//nothing when nobody recruits this version of the unit
+//nothing when nobody recruits this version of the unit. a mount pays for itself
 MUnit.recPoints = function(o) {
 	if (!MUnit.isRecruit(o)) return null;
 	if (/^(cmdr|commander)/.test(o.typechar)) return MUnit.commanderPoints(o);
 	var mount = intval(o.mountmnr) > 0 && modctx.unitlookup[o.mountmnr];
 	if (!intval(o.rpcost) && !mount) return null;
-	//a mount comes on top. when the game works that out too, only one of the two is rounded up
-	var extra = !mount ? 0 : intval(mount.rpcost) >= 500 ? MUnit.troopPoints(mount) - 1 : intval(mount.rpcost);
-	return MUnit.troopPoints(o) + extra;
+	return MUnit.troopPoints(o) + (mount ? MUnit.troopPoints(mount) : 0);
 }
 
 //A troop's #rpcost below 500 is the cost itself. Above that it is 1000 times the usual price of the race, with what is left
 //over added on top, and the cost follows from how old recruits are and the base gold cost against that price.
-//Slaves pay three quarters, undisciplined troops half. Armor, stats and being sacred don't matter.
+//Undisciplined troops pay half, slaves three quarters, slow to recruit ones double. Armor, stats and being sacred don't matter.
 MUnit.troopPoints = function(o) {
 	var set = intval(o.rpcost);
-	if (set < 500) return set;
-	var usual = Math.round(set / 1000), base = intval(o.basecost);
-	if (base >= 5000) base -= 10000;
+	if (set >= 0 && set < 500) return set;
+	var usual = usualPrice(set), more = Math.min(truncate((basePrice(o) - usual) * 100 / usual), 100);
+	if (intval(o.standard) > 0) more = Math.min(more, 50);
 
-	var ratio = Math.min(base / usual, 2);
-	var steps = Math.max(0, Math.min(Math.floor((ratio - 1) * 10 + 1e-6), 5));
-	var cost = Math.floor(2 * Math.sqrt(MUnit.recruitAge(o) + steps) + 20 * (ratio - 1) + 1e-6) + 1;
-	cost = Math.max(cost, 2);
-	if (intval(o.undisciplined) > 0) cost = Math.floor(cost / 2);
-	else if (intval(o.slave) > 0) cost = Math.ceil(cost * 0.75);
-	return Math.max(cost + set - usual * 1000, 2);
+	var cost = Math.floor(Math.sqrt(4 * MUnit.recruitAge(o))) + 1 + truncate(more * 20 / 100) + set - Math.floor((set + 500) / 1000) * 1000;
+	if (intval(o.undisciplined) > 0) cost = truncate(cost / 2);
+	else if (intval(o.slave) > 0) cost -= truncate(cost / 4);
+	if (Utils.is(o.mounted) && !intval(o.mountmnr)) cost += 15;	//the old #mounted, without a unit for the mount
+	if (o.slow_to_recruit) cost *= 2;
+	return Math.max(cost, 2);
+}
+function usualPrice(set) { return Math.max(Math.floor((set + 500) / 1000), 1); }
+function basePrice(o) { var base = intval(o.basecost); return base > 5000 ? base - 10000 : base; }
+function leaderType(o) { return intval(o.leader) - intval(o.leaderbonus); }	//without #command
+
+//levels in any path but holy. a 100% random counts as one
+MUnit.magicLevels = function(o) {
+	var sum = 0;
+	$.each(o.randompaths || [], function(_, r){ sum += intval(r.chance); });
+	$.each('FAWESDNGB'.split(''), function(_, p){ sum += 100 * intval(o[p]); });
+	return Math.floor(sum / 100);
 }
 
-//the age recruits start from. cards show a tenth more
+//the age the cost counts with. cards show a tenth more
 MUnit.recruitAge = function(o) {
 	if (o.recruitage !== undefined) return o.recruitage;	//kept from before the defaults and magic were filled in
-	var given = intval(o.startage);
-	if (given) return Math.max(Math.round(given / 1.1), 0);
-	return (MUnit.lifespan(o) + 10) / 3;
+	var given = intval(o.startage), extra = truncate(intval(o.addrandomage) / 3);
+	if (given) return Math.max(Math.round(given / 1.1), 0) + extra;
+
+	var age = MUnit.defaultAge(o) + intval(o.older), set = intval(o.rpcost);
+	//troops that cost more than their race usually does are older, cheaper ones younger
+	if (!intval(o.older) && set >= 500) {
+		var usual = usualPrice(set);
+		age += Math.max(-5, Math.min(truncate((basePrice(o) - usual) * 10 / usual), 5));
+	}
+	return Math.max(age + extra, 0);
+}
+MUnit.defaultAge = function(o) {
+	var span = MUnit.lifespan(o), age = truncate(span / 3) + (span > 10 ? 4 : 1);
+	var mage = MUnit.magicLevels(o), holy = intval(o.H), years = Math.max(span, 40);
+	if (span >= 400) {
+		years = Math.min(years, 750);
+		age += Math.max(truncate(years * mage / 12), truncate(years * holy / 8));
+	}
+	else if (span >= 200) age += Math.max(truncate(years * mage / 9), truncate(years * holy / 6));
+	else age += Math.max(truncate(years * mage / 7), truncate(years * holy / 5));
+
+	var leader = leaderType(o);
+	if (leader >= 100) age += truncate(Math.min(span, 100) / (leader >= 200 ? 2 : leader >= 150 ? 5 : 10));
+	return age;
 }
 MUnit.lifespan = function(o) {
-	return intval(o.maxage) || (Utils.is(o.undead) ? 500 : Utils.is(o.inanimate) ? 200 * intval(o.size) : Utils.is(o.demon) ? 1000 : 50);
+	var is = Utils.is;
+	if (intval(o.maxage) > 0) return intval(o.maxage);
+	var span = 50, size = intval(o.size);
+	if (is(o.demon)) span = 1000;
+	else if (is(o.undead)) span = is(o.ethereal) ? 1000 : 500;
+	else if (is(o.inanimate)) span = 200 * size;
+	else if (is(o.ethereal)) span = 150;
+	else {
+		if (is(o.heal)) span = 90;
+		else if (is(o.animal)) span = size * (intval(o.mr) > 5 ? 8 : 4);
+		if (intval(o.regeneration) > 0) span *= 3;
+	}
+	if (is(o.coldblood)) span += truncate(span / 2);
+	return span;
 }
 
 MUnit.autocalc = function (o) {
