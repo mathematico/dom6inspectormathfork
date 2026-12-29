@@ -115,7 +115,7 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 	}
 
 	//columns left out on a narrow screen (the card has them)
-	var LESS = { unit:['sorttype', 'rcostsort', 'sacredsort'], item:['boosterssort'], spell:['type', 'fatiguecost'], site:['rarirt', 'scalesheader'] };
+	var LESS = { unit:['sorttype', 'rcostsort', 'sacredsort'], item:['gemcost', 'boosterssort'], spell:['type', 'fatiguecost'], site:['rarirt', 'scalesheader'] };
 	var NARROW_WIDTHS = { name:135, nation:70, goldcost:46, listed_mpath:112, constlevel:62, type:56, research:80, mpath:70, gemcost:48, level:44, rarity:74, chain:48, minpaysort:58, eramask:40 };
 	var fittedTo = 'wide'; //the narrow layout sets its widths again for every window size
 	var baseColumns = columns.slice(), extraColumns = [], baseWidth = null, extraWidth = 0;
@@ -273,6 +273,16 @@ DMI.CGrid = Utils.Class(function( domname, data, columns, options) {
 		checkClearFilters.call(this);
 	});
 	$(that.domselp+" input[type=checkbox]").bind('change click', 	function(e) { that.doSearch(); $(this).saveState(); checkClearFilters.call(this); });
+	//- and + under each path level, instead of the browser's own arrows
+	$(that.domselp+" input.level-path").each(function() {
+		var $input = $(this), $steps = $('<span class="level-steps">').appendTo($input.parent());
+		$.each([[-1, '\u2212', 'lower '], [1, '+', 'raise ']], function(_, b) {
+			$('<button type="button" class="level-step">').text(b[1]).attr('aria-label', b[2]+$input.attr('name')+' level').click(function() {
+				var now = parseInt($input.val(), 10), to = Math.max(0, Math.min((isNaN(now) ? 9 : now) + b[0], 9));
+				if (to !== now) $input.val(to).trigger('change');
+			}).appendTo($steps);
+		});
+	});
 	$(that.domselp+" input[type=number]").bind('change click', 	function(e) { that.doSearch(); $(this).saveState(); checkClearFilters.call(this); });
 	$(that.domselp+" select").bind('change', 			function(e) { that.doSearch(); $(this).saveState(); checkClearFilters.call(this); });
 	$(that.domselp+" input.clear-filters-btn").click(function(e) {

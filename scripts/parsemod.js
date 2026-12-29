@@ -1345,7 +1345,7 @@ var modctx = DMI.modctx = {
 				fireshield:1, heat:1, cold:1, iceprot:1,
 				trample:1, entangle:1, eyeloss:1,
 				horrormark:1, poisonarmor:1, poisoncloud:1, diseasecloud:1, bloodvengeance:1, castledef:1, siegebonus:1, patrolbonus:1, pillagebonus:1,
-				researchbonus:1, forgebonus:1, douse:1, nobadevents:1, incunrest:1, spreaddom:1, leper:1, popkill:1, inquisitor:1, heretic:1
+				researchbonus:1, forgebonus:1, douse:1, nobadevents:1, incunrest:1, spreaddom:1, leper:1, popkill:1, inquisitor:1, heretic:1, commaster:1, grandcom:1
 			};
 			for (var k in deletestats)
 				if (o[k]) delete o[k];
@@ -1571,7 +1571,8 @@ var modctx = DMI.modctx = {
 		farthronekill:	_num,
 		adeptsacr:	_num,
 
-		startage:	_num,
+		//the game adds a tenth. the base data has that in already
+		startage:	function(c,a,t){ var n = Number(argnum(a)); modctx[t][c] = n > 0 ? String(Math.ceil(n * 1.1 - 0.5)) : argnum(a); },
 		maxage:		_num,
 		older:		_num,
 		addrandomage:	_num,
