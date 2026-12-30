@@ -262,6 +262,17 @@ DMI.initGrids = function() {
 		$('input.overlay-pin:visible').trigger('click');
 		$('input.search-box:visible').focusForTyping();
 	});
+	//the bar for pinned cards, shown from two cards on
+	$('#cards-tidy').click(PaneManager.tidy);
+	$('#cards-close').click(function(){ $('#global-unpin-all-btn').trigger('click'); });
+	PaneManager.onUpdate( function() {
+		var n = $('div.overlay.popup').length;
+		$('#cards-bar').prop('hidden', n < 2);
+		$('#cards-close').text('Close all ('+n+')');
+		PaneManager.placeBar();
+	});
+	//the list changes its width with the tab and the window
+	document.addEventListener('dmi-layout', function(){ window.setTimeout(PaneManager.placeBar, 50); });
 	//show or hide unpin all button on pane changes
 	PaneManager.onUpdate( function() {
 		if ($("input.overlay-pin:visible").length)

@@ -238,6 +238,94 @@ PM.openPane = function(ref, position) {
 }
 
 
+////////////////////////////////////////////////////////////
+// lines the open cards up in the free space right of the list, in the order they were opened
+////////////////////////////////////////////////////////////
+
+var GAP = 4;
+
+//where that free space starts. without room for a card it is the right edge, over the list
+function freeSpace(cardw) {
+	var width = document.documentElement.clientWidth;
+	var list = $('.page:visible .grid-container')[0];
+	var start = list ? Math.max(0, list.getBoundingClientRect().right) + GAP : 0;
+	var free = start + cardw + GAP <= width;
+	return { start: free ? start : Math.max(0, width - cardw - GAP), width:width, free:free };
+}
+
+//the bar with the buttons sits under the cards, clear of the text in the corner
+PM.placeBar = function() {
+	var $bar = $('#cards-bar:visible');
+	if (!$bar.length) return;
+	var space = freeSpace($('div.overlay.popup').outerWidth());
+	var tail = $('#page-tail')[0].getBoundingClientRect();
+	var hits = space.start + $bar.outerWidth() > tail.left;
+	$bar.css({ left:space.start, bottom: hits ? window.innerHeight - tail.top + 4 : 8 });
+}
+
+PM.tidy = function() {
+	var title = 44; //how much of a covered card stays in view
+	var cards = $('div.overlay.popup').stop(true, true).get().map(function(el, i) {
+		var pos = el.getBoundingClientRect();
+		return { el:el, i:i, w:pos.width, h:pos.height, left:pos.left, top:pos.top };
+	});
+	if (!cards.length) return;
+	PM.placeBar();
+
+	var cardw = Math.min.apply(null, cards.map(function(c){ return c.w; })), colw = cardw + GAP;
+	var space = freeSpace(cardw);
+	var n = Math.max(1, Math.floor((space.width - space.start) / colw));
+
+	//each column stays clear of the settings button above and of what is at the bottom
+	var gear = $('#settings-btn')[0].getBoundingClientRect();
+	var below = $('#cards-bar:visible, #page-tail:visible').get().map(function(el){ return el.getBoundingClientRect(); });
+	var cols = [];
+	for (var k=0; k<n; k++) {
+		var x = space.start + k*colw, col = { x:x, top:GAP, bottom:window.innerHeight - GAP, cards:[] };
+		if (x + cardw > gear.left) col.top = gear.bottom + GAP;
+		below.forEach(function(r){ if (x < r.right && x + cardw > r.left) col.bottom = Math.min(col.bottom, r.top - GAP); });
+		col.next = col.top;
+		cols.push(col);
+	}
+
+	//wide cards first, they take several columns
+	cards.slice().sort(function(a, b){ return (b.w > colw) - (a.w > colw) || a.i - b.i; }).forEach(function(c) {
+		var span = Math.min(n, Math.ceil((c.w + GAP) / colw)), best = 0, y = Infinity;
+		for (var k=0; k+span<=n; k++) {
+			var next = Math.max.apply(null, cols.slice(k, k+span).map(function(col){ return col.next; }));
+			if (next < y) { y = next; best = k; }
+		}
+		for (k=best; k<best+span; k++) cols[k].next = y + c.h + GAP;
+		c.x = Math.max(0, Math.min(cols[best].x, space.width - c.w - GAP));
+		c.y = y;
+		cols[best].cards.push(c);
+	});
+
+	var z = maxZIndex;
+	cols.forEach(function(col) {
+		//too tall: slide the cards of the column over each other, every title still in view
+		var last = col.cards[col.cards.length-1], scale = 1, step = title;
+		col.cards.forEach(function(c) {
+			if (c.y > col.top && c.y + c.h > col.bottom) scale = Math.min(scale, Math.max(0, col.bottom - c.h - col.top) / (c.y - col.top));
+		});
+		if (col.cards.length > 1) step = Math.max(22, Math.min(title, (col.bottom - last.h - col.top) / (col.cards.length-1)));
+		var prev = -Infinity;
+		col.cards.forEach(function(c) {
+			prev = c.y = Math.max(prev + step, col.top + (c.y - col.top) * scale);
+			c.el.style.zIndex = ++z;
+		});
+	});
+	maxZIndex = z;
+	$lastPane = null;
+
+	var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	cards.forEach(function(c) {
+		$(c.el).css({ left:c.left, top:c.top, right:'auto' }).animate({ left:c.x, top:c.y }, still ? 0 : 200);
+	});
+	$(cards.map(function(c){ return c.el; })).promise().done(triggerCallbacks); //saves the new places
+}
+
+
 // PM.toText = function($pane) {
 // 	$pane.draggable({ disabled: true }).css({ opacity: 1 });
 // 	$pane.find('img').each(function() {

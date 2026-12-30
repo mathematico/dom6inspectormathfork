@@ -361,3 +361,15 @@ h2 .pc-btn { margin-left: 6px; vertical-align: middle; }
 .pc-saved .nation-flag { height: 28px; width: auto; margin: 0; float: none; vertical-align: middle; }
 .pc-saved .nv-sprite { max-width: 32px; max-height: 30px; }
 .pc-savedtext { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/****************************************
+	bar for pinned cards
+****************************************/
+#cards-bar {
+	position: fixed; bottom: 8px; left: 8px; z-index: 1000000;
+	display: flex; gap: 6px; padding: 5px;
+	background: var(--card); border: 1px solid var(--card-line); border-radius: 8px; box-shadow: 0 2px 8px var(--shadow);
+}
+#cards-bar[hidden], html.narrow #cards-bar { display: none; }
+#cards-bar button { padding: 5px 12px; background: transparent; color: var(--text); border: 1px solid var(--card-line); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+#cards-bar button:hover, #cards-bar button:focus-visible { border-color: var(--accent); color: var(--accent); }
