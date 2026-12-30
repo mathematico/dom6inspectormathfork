@@ -1227,9 +1227,8 @@ MSpell.getEffect = function(spell) {
 
 	if (spell.range) {
 		effect.range_base = parseInt(spell.range) % 1000;
-		if (parseInt(spell.range) > 999) {
-			effect.range_per_level = Math.round(parseInt(spell.range) / 1000);
-		}
+		//also when it is 0: a flat range replaces the growth of the original spell
+		effect.range_per_level = Math.floor(parseInt(spell.range) / 1000);
 	} else if (!effect.range_base) {
 		effect.range_base = '0';
 		effect.range_per_level = '0';
