@@ -1,4 +1,4 @@
-//what random events bring on average with given scales: gold, gems, items and lasting income, from the loaded events.
+//what random events bring on average with given scales: gold, gems, items, lasting income and attacks, from the loaded events.
 //the rolls and the gem amounts are as in the event code of Dominions6.exe, version 6.35
 (function( DMI, $, undefined ){
 
@@ -12,7 +12,7 @@ var SCALES = [
 ];
 var PROVINCES = 300;   //made-up provinces the events are tried on
 var TOP = 8;
-var setup = { luck:0, order:0, prod:0, growth:0, magic:0, heat:0, provinces:15, turn:20, era:2, rare:0, undersea:0 };
+var setup = { luck:0, order:0, prod:0, growth:0, magic:0, heat:0, provinces:15, pd:10, turn:20, era:2, rare:0, undersea:0 };
 var events = null;
 
 function num(v) { return parseInt(v) || 0; }
@@ -62,7 +62,6 @@ function makeProvinces(land) {
 		p.pop = p.capital ? 3000 : 200 + Math.floor(roll() * 1300); //in tens, as the events count it
 		p.dominion = p.capital ? 8 : 1 + Math.floor(roll() * 7);
 		p.unrest = chance(0.7) ? 0 : Math.floor(roll() * 40);
-		p.def = Math.floor(roll() * 25);
 		p.troops = p.fort ? Math.floor(roll() * 60) : chance(0.5) * Math.floor(roll() * 40);
 		p.season = Math.floor(roll() * 4);
 		p.freesites = Math.floor(roll() * 4);
@@ -73,8 +72,8 @@ function makeProvinces(land) {
 var onLand = makeProvinces(1), underwater = makeProvinces(0);
 
 var YES_NO = ['land', 'capital', 'cave', 'forest', 'mountain', 'farm', 'swamp', 'waste', 'coast', 'freshwater', 'fort', 'lab', 'temple', 'commander', 'researcher', 'claimedthrone'];
-var AT_LEAST = { minpop:'pop', dominion:'dominion', minunrest:'unrest', mindef:'def', mintroops:'troops', freesites:'freesites' };
-var AT_MOST = { maxpop:'pop', maxdominion:'dominion', maxunrest:'unrest', maxdef:'def', maxtroops:'troops' };
+var AT_LEAST = { minpop:'pop', dominion:'dominion', minunrest:'unrest', mindef:'pd', mintroops:'troops', freesites:'freesites' };
+var AT_MOST = { maxpop:'pop', maxdominion:'dominion', maxunrest:'unrest', maxdef:'pd', maxtroops:'troops' };
 //these hardly ever stand in the way
 var IGNORED = /^(pop0ok|indepok|unique|permonth|notnation|notfornation|notforally|nomnr|nomonster|nositenbr|noench|notcode|notanycode|notpoptype)$/;
 
@@ -111,8 +110,23 @@ function readNeeds(o) {
 var MANY = { Elemental:4, Sorcery:4, All:8, 51:4, 52:4, 53:8, 56:8 };
 function isBlood(kind) { return String(kind) == 'B' || String(kind) == '8'; }
 var DICE = /^_?(?:force)?(\d+)d(\d+)vis$/;
+//does it bring units that fight for your province? they are independents unless the event names a nation, -2 being you.
+//a nation counts for the units after it, so units listed before the first one are independents too.
+//units that come with a stealthy commander join them in hiding
+function isAttack(o) {
+	if (list(o.stealthcom).length) return false;
+	var nations = list(o.nation), yours = nations.length && nations.every(function(n){ return num(n) == -2; });
+	for (var key in o) {
+		if (key == 'nation' && yours) return false;
+		if (/^_?(\d*com|1unit|\d+d\d+units)$/.test(key) && list(o[key]).length) return true;
+	}
+	return false;
+}
 function readRewards(o) {
-	var r = { gold:0, lost:0, gems:0, gemsLost:0, items:0, income:0 };
+	var r = { gold:0, lost:0, gems:0, gemsLost:0, items:0, income:0, attacks:0, rebellions:0 };
+	//in a rebellion the province is lost at once
+	if (num(o.revolt) > 0) r.rebellions = 1;
+	else if (isAttack(o)) r.attacks = 1;
 	$.each(list(o.gold), function(_, v){ v = num(v); if (v > 0) r.gold += v; else r.lost -= v; });
 	$.each(list(o.landgold), function(_, v){ r.income += num(v); });
 	r.items = list(o.magicitem).length;
@@ -132,11 +146,18 @@ function readRewards(o) {
 	return r;
 }
 
+//does the event only come some turns after the one before it? 6E00, 6F00, 7000 and 8900: as the base game's events have them
+function isFollowUp(id) {
+	var before = modctx.eventlookup[id-1] || {}, second = modctx.eventlookup[id-2] || {};
+	return ['delay', 'delay25', 'delay50', '6E00', '6F00', '7000'].some(function(key){ return list(before[key]).length; })
+		|| list(second.delayskip).length > 0 || list(second['8900']).length > 0;
+}
+
 function readEvents() {
 	events = [];
 	$.each(modctx.eventdata, function(_, o) {
 		var rarity = num(o.rarity);
-		if (Math.abs(rarity) != 1 && Math.abs(rarity) != 2) return;
+		if (Math.abs(rarity) != 1 && Math.abs(rarity) != 2 || isFollowUp(o.id)) return;
 		var needs = readNeeds(o);
 		if (needs) events.push({ event:o, good:rarity < 0, common:Math.abs(rarity) == 1, needs:needs, gives:readRewards(o) });
 	});
@@ -146,9 +167,9 @@ function fitsGame(e, s) {
 	return s.turn >= n.turn && s.turn <= n.maxturn && n.notEras.indexOf(s.era) == -1 && n.eras.every(function(era){ return era == s.era; })
 		&& n.scales.every(function(t){ return s[t[0]] * t[1] >= t[2]; });
 }
-function fitsProvince(e, p) {
+function fitsProvince(e, p, s) {
 	for (var i=0, t; t = e.needs.province[i]; i++) {
-		var v = p[t[1]];
+		var v = t[1] == 'pd' ? s.pd : p[t[1]];
 		if (t[0] == 'is' ? v != t[2] : t[0] == 'not' ? v == t[2] : t[0] == 'min' ? v < t[2] : v > t[2]) return false;
 	}
 	return true;
@@ -158,14 +179,14 @@ function fitsProvince(e, p) {
 EventRewards.average = function(s) {
 	if (!events) readEvents();
 	var provinces = s.undersea ? underwater : onLand, count = EventRewards.count(s), share = EventRewards.goodShare(s), uncommon = modctx.eventrules.eventisrare / 100;
-	var r = { events:count, good:count*share, bad:count*(1-share), gold:0, lost:0, gems:0, gemsLost:0, items:0, income:0, list:[] };
+	var r = { events:count, good:count*share, bad:count*(1-share), gold:0, lost:0, gems:0, gemsLost:0, items:0, income:0, attacks:0, rebellions:0, list:[] };
 	$.each([true, false], function(_, good) {
 		var side = events.filter(function(e){ return e.good == good && fitsGame(e, s); });
 		var odds = side.map(function(){ return 0; }), amount = good ? r.good : r.bad;
 		$.each(provinces, function(_, p) {
 			var total = { true:0, false:0 }, can = [];
 			$.each(side, function(i, e) {
-				if (!fitsProvince(e, p)) return;
+				if (!fitsProvince(e, p, s)) return;
 				can.push(i);
 				total[e.common] += e.needs.chance;
 			});
@@ -202,6 +223,44 @@ function goldRange(amounts) {
 	return signed(least, 0)+(most != least ? ' to '+signed(most, 0) : '');
 }
 
+//the province defence from which on an event can't happen, or 0
+function stoppedBy(e) {
+	var most = e.needs.province.filter(function(t){ return t[0] == 'max' && t[1] == 'pd'; }).map(function(t){ return t[2] + 1; });
+	return most.length ? Math.min.apply(null, most) : 0;
+}
+function isHostile(e) { return e.gives.attacks || e.gives.rebellions; }
+function every(times) { return times >= 0.0005 ? fixed(1 / times, 0)+' turns' : 'hardly ever'; }
+
+//attacks and rebellions: how many with each amount of province defence that makes a difference, and by which events
+function attacks(r) {
+	var from = { 0:1 }, rows = [], places = setup.undersea ? underwater : onLand;
+	//those that could come with the right province defence
+	var possible = events.filter(function(e) {
+		return isHostile(e) && !e.good && fitsGame(e, setup) && places.some(function(p){ return fitsProvince(e, p, { pd:stoppedBy(e) ? stoppedBy(e) - 1 : 125 }); });
+	});
+	$.each(possible, function(_, e) {
+		$.each(e.needs.province, function(_, t){ if (t[1] == 'pd') from[t[0] == 'max' ? t[2] + 1 : t[2]] = 1; });
+	});
+	$.each(Object.keys(from).map(Number).sort(function(a, b){ return a - b; }), function(_, pd) {
+		var o = EventRewards.average($.extend({}, setup, { pd:pd })), last = rows[rows.length-1];
+		var stopped = possible.filter(function(e){ return stoppedBy(e) && pd >= stoppedBy(e); }).length;
+		//steps that stop no event and change nothing worth showing become one row
+		if (last && last.stopped == stopped && fixed(last.attacks, 3) == fixed(o.attacks, 3) && fixed(last.rebellions, 3) == fixed(o.rebellions, 3)) return;
+		rows.push({ pd:pd, stopped:stopped, attacks:o.attacks, rebellions:o.rebellions });
+	});
+	var h = '<h4>Attacks with other province defence</h4><table class="er-table"><tr><th>Province defence</th><th>Events stopped</th><th>Attacks a turn</th><th>Once every</th><th>Rebellions a turn</th></tr>'+rows.map(function(row, i) {
+		var next = rows[i+1], now = setup.pd >= row.pd && (!next || setup.pd < next.pd);
+		return '<tr'+(now ? ' class="er-now"' : '')+'><td>'+(!next ? row.pd+' or more' : next.pd - 1 > row.pd ? row.pd+' to '+(next.pd - 1) : row.pd)+'</td><td>'+row.stopped+' of '+possible.length+'</td><td>'
+			+fixed(row.attacks, 3)+'</td><td>'+every(row.attacks)+'</td><td>'+fixed(row.rebellions, 3)+'</td></tr>';
+	}).join('')+'</table>';
+
+	var top = r.list.filter(function(x){ return isHostile(x.e); }).sort(function(a, b){ return b.times - a.times; }).slice(0, TOP);
+	if (top.length) h += '<h4>Most likely attacks</h4><table class="er-table"><tr><th>Event</th><th>Stopped by defence of</th><th>Once every</th></tr>'+top.map(function(x) {
+		return '<tr><td>'+Utils.eventRef(x.e.event.id)+(x.e.gives.rebellions ? ' (rebellion)' : '')+'</td><td>'+(stoppedBy(x.e) || '&ndash;')+'</td><td>'+every(x.times)+'</td></tr>';
+	}).join('')+'</table>';
+	return h;
+}
+
 function results() {
 	var r = EventRewards.average(setup);
 	function tile(value, label, note) { return '<div class="er-tile"><b>'+value+'</b><span>'+label+'</span><small>'+note+'</small></div>'; }
@@ -211,13 +270,14 @@ function results() {
 		+tile(signed(r.gems, 1), 'gems a turn', 'not counting losses, up to '+fixed(r.gemsLost, 1))
 		+tile(fixed(r.items, 2), 'magic items a turn', r.items >= 0.005 ? 'one every '+fixed(1 / r.items, 0)+' turns' : 'hardly ever')
 		+tile(signed(r.income, 1), 'lasting income', 'gold a month, added each turn')
+		+tile(fixed(r.attacks + r.rebellions, 2), 'attacks a turn', r.attacks + r.rebellions >= 0.0005 ? 'one every '+every(r.attacks + r.rebellions) : 'hardly ever')
 		+'</div>';
 
-	h += '<h4>The same with other luck</h4><table class="er-table"><tr><th>Scale</th><th>Events</th><th>Good</th><th>Gold</th><th>Gems</th><th>Items</th><th>Income</th></tr>';
+	h += '<h4>The same with other luck</h4><table class="er-table"><tr><th>Scale</th><th>Events</th><th>Good</th><th>Gold</th><th>Gems</th><th>Items</th><th>Income</th><th>Attacks</th></tr>';
 	for (var luck=5; luck>=-5; luck--) {
 		var o = EventRewards.average($.extend({}, setup, { luck:luck }));
 		h += '<tr'+(luck == setup.luck ? ' class="er-now"' : '')+'><td>'+(luck ? scaleName(SCALES[0], luck) : 'Neutral')+'</td><td>'+fixed(o.events, 2)+'</td><td>'+Math.round(100 * EventRewards.goodShare({ luck:luck }))+'%</td><td>'
-			+signed(o.gold - o.lost, 0)+'</td><td>'+signed(o.gems, 1)+'</td><td>'+fixed(o.items, 2)+'</td><td>'+signed(o.income, 1)+'</td></tr>';
+			+signed(o.gold - o.lost, 0)+'</td><td>'+signed(o.gems, 1)+'</td><td>'+fixed(o.items, 2)+'</td><td>'+signed(o.income, 1)+'</td><td>'+fixed(o.attacks + o.rebellions, 2)+'</td></tr>';
 	}
 	h += '</table>';
 
@@ -226,7 +286,7 @@ function results() {
 	if (top.length) h += '<h4>Events that move the most gold</h4><table class="er-table"><tr><th>Event</th><th>Gold</th><th>Once every</th></tr>'+top.map(function(x) {
 		return '<tr><td>'+Utils.eventRef(x.e.event.id)+'</td><td>'+goldRange(x.e.event.gold)+'</td><td>'+fixed(1 / x.times, 0)+' turns</td></tr>';
 	}).join('')+'</table>';
-	return h;
+	return h+attacks(r);
 }
 
 EventRewards.render = function() {
@@ -239,6 +299,7 @@ EventRewards.render = function() {
 		return '<label><span class="er-name">'+scaleName(s, setup[s[0]])+'</span><input type="range" min="-5" max="5" step="1" data-er="'+s[0]+'" value="'+setup[s[0]]+'" aria-label="'+s[1]+' or '+s[2]+'" /></label>';
 	}).join('')+'</div><div class="er-inputs er-game">'
 		+'<label>Provinces <input type="number" min="1" max="200" data-er="provinces" value="'+setup.provinces+'" /></label>'
+		+'<label>Province defence <input type="number" min="0" max="125" data-er="pd" value="'+setup.pd+'" /></label>'
 		+'<label>Turn <input type="number" min="1" max="500" data-er="turn" value="'+setup.turn+'" /></label>'
 		+'<label>Era <select data-er="era">'+['Early', 'Middle', 'Late'].map(function(name, i){ return '<option value="'+(i+1)+'"'+(setup.era == i+1 ? ' selected' : '')+'>'+name+'</option>'; }).join('')+'</select></label>'
 		+'<label>Random events <select data-er="rare"><option value="0">common</option><option value="1"'+(setup.rare ? ' selected' : '')+'>rare</option></select></label>'
