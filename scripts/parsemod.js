@@ -113,6 +113,33 @@ function _ref_optional(c,a,t) {
 		modctx[t][c] = 1;
 	}
 }
+
+//item slots, as the game keeps them: bits 1-8 hands, 9-12 bows, 13-15 heads, 16 body, 17 feet, 18-23 misc, 24 only crowns on the head
+var SLOTS_FULL = 0xf2206, SLOTS_NOFEET = 0xd2206, SLOTS_MISC = 0xc0000;
+function setSlots(o, bits) {
+	//units of the base game without a bow entry are the ones that cannot use items
+	var noitem = o.noitem || (!o.bow && o.hand == '0');
+	if (noitem) o.noitem = '1';
+	o.slotsgiven = bits > 0;
+	if (!(bits > 0)) bits = noitem ? SLOTS_MISC : o.nofeet ? SLOTS_NOFEET : SLOTS_FULL;
+	//the game repairs values that leave a gap
+	$.each([[0x6000, 0x4000, 0x2000], [6, 4, 2], [12, 8, 4], [24, 16, 8], [0xc0000, 0x80000, 0x40000]], function(_, fix) {
+		if ((bits & fix[0]) == fix[1]) bits |= fix[2];
+	});
+	function count(from, to) {
+		for (var n=0, b=from; b<=to; b++) if (bits & (1 << b)) n++;
+		return String(n);
+	}
+	o.hand = count(1, 8);
+	o.bow = count(9, 12);
+	o.head = count(13, 15);
+	o.body = count(16, 16);
+	o.foot = count(17, 17);
+	o.misc = count(18, 23);
+	if (bits & 0x1000000) o.crownonly = '1';
+	else delete o.crownonly;
+}
+
 function _bool(c,a,t) {
 	// A flag command with a value: Dominions accepts it, so record what the mod actually wrote
 	// (e.g. "#weapon 1808", "#giftofwater 90") instead of rejecting the line.
@@ -1328,6 +1355,7 @@ var modctx = DMI.modctx = {
 			o.armor = [];
 			o.weapons = [];
 			o.randompaths = [];
+			setSlots(o, 0);
 		},
 		clearweapons: function(c,a,t){ modctx.unit.weapons = []; },
 		cleararmor: function(c,a,t){ modctx.unit.armor = []; },
@@ -1353,6 +1381,10 @@ var modctx = DMI.modctx = {
 			};
 			for (var k in deletestats)
 				if (o[k]) delete o[k];
+			delete o.noitem;
+			delete o.nofeet;
+			delete o.hand;
+			setSlots(o, 0);
 		},
 		clearmagic: function(c,a,t){
 			var o = modctx.unit;
@@ -1511,7 +1543,14 @@ var modctx = DMI.modctx = {
 		unify:		_bool,
 
 		female:		_bool,
-		mounted:	_bool,
+		//not a command of the game: mods tell the inspector alone
+		mountedinspector:	function(c,a,t){ _bool('mounted', a, t); },
+		mounted:	function(c,a,t){
+			_bool(c,a,t);
+			//no feet, unless the slots were given
+			modctx.unit.nofeet = '1';
+			if (!modctx.unit.slotsgiven) setSlots(modctx.unit, 0);
+		},
 		holy:		_bool,
 		animal:		_bool,
 		undead:		_bool,
@@ -1663,33 +1702,10 @@ var modctx = DMI.modctx = {
 		sailsize:	_num,
 		latehero:	_num,
 
-		itemslots:	function(c,a,t){
-			var bitfield = parseInt(argnum(a));
-			var slotmasks = {
-				2: 'hand',	4: 'hand',	8: 'hand',	16: 'hand',	32: 'hand',	64: 'hand',
-				128: 'head',	256: 'head',	512: 'head',
-				1024: 'body',
-				2048: 'foot',
-				4096: 'misc',	8192: 'misc',	16384: 'misc',	32768: 'misc',	65536: 'misc',	131072: 'misc'
-			};
-			var o = modctx.unit;
-			o.hand = o.head = o.body = o.foot = o.misc = '0';
-			//if (! (bitfield & 1)) {
-				for (var k in slotmasks) {
-					if (bitfield & parseInt(k)) {
-						var slot = slotmasks[k];
-						o[slot] = Utils.sum( o[slot], 1 );
-					}
-				}
-			//}
-		},
+		itemslots:	function(c,a,t){ setSlots(modctx.unit, parseInt(argnum(a))); },
 		noitem:	function(c,a,t){
-			var o = modctx.unit;
-			o.hand = '0';
-			o.head = '0';
-			o.body = '0';
-			o.foot = '0';
-			//just leaves misc
+			modctx.unit.noitem = '1';
+			setSlots(modctx.unit, 0);
 		},
 
 		//magic
@@ -2055,16 +2071,17 @@ var modctx = DMI.modctx = {
 		snow: _bool,
 		bringeroffortune: _num,
 
-		humanoid: _bool,
-		mountedhumanoid: _bool,
-		quadruped: _ignore,
-		lizard: _ignore,
-		naga: _ignore,
-		snake: _ignore,
-		bird: _ignore,
-		djinn: _ignore,
-		troglodyte: _ignore,
-		miscshape: _ignore,
+		//the shape of a body also decides its slots
+		humanoid:	function(c,a,t){ _bool(c,a,t); setSlots(modctx.unit, 0); },
+		mountedhumanoid:	function(c,a,t){ _bool(c,a,t); setSlots(modctx.unit, SLOTS_NOFEET); },
+		naga:	function(c,a,t){ setSlots(modctx.unit, SLOTS_NOFEET); },
+		djinn:	function(c,a,t){ setSlots(modctx.unit, SLOTS_NOFEET); },
+		quadruped:	function(c,a,t){ setSlots(modctx.unit, SLOTS_MISC); },
+		snake:	function(c,a,t){ setSlots(modctx.unit, SLOTS_MISC); },
+		bird:	function(c,a,t){ setSlots(modctx.unit, SLOTS_MISC); },
+		miscshape:	function(c,a,t){ setSlots(modctx.unit, SLOTS_MISC); },
+		lizard:	function(c,a,t){ setSlots(modctx.unit, 0x10c2000); },
+		troglodyte:	function(c,a,t){ setSlots(modctx.unit, 0xf0206); },
 
 		animated: _ignore,
 		appetite: _num,

@@ -63,6 +63,8 @@ function recruits(o, commanders) {
 	return found;
 }
 
+NationPage.recruits = recruits;
+
 //magic of a unit: base levels, and random picks [{paths, levels, chance}]
 NationPage.magic = function(u) {
 	var m = { base:{}, randoms:[] };
@@ -249,7 +251,7 @@ NationPage.gather = function(o) {
 		var r = list.filter(function(r){ return r.unit == u; })[0];
 		if (!r) list.push(r = { unit:u, magic:NationPage.magic(u), from:[] });
 		var count = DMI.MSpell.spellBonus(summon.count, row.spell.pathlevel1);
-		if (!r.from.some(function(f){ return f.row == row; })) r.from.push({ row:row, count:count, pool:summon.pool });
+		if (!r.from.some(function(f){ return f.row == row; })) r.from.push({ row:row, count:count, pool:summon.pool, note:summon.where });
 	}
 	//spells, with who can cast them and what they bring
 	d.rituals = []; d.combat = []; d.otherspells = []; d.summoned = []; d.summons = { commanders:[], units:[], events:[], forms:[], kinds:[] };
@@ -875,7 +877,17 @@ function godScales(u) {
 }
 var LIMITS = { moreorder:['Order', 'Turmoil'], moreprod:['Productivity', 'Sloth'], moreheat:['Heat', 'Cold'], moregrowth:['Growth', 'Death'], moreluck:['Luck', 'Misfortune'], moremagic:['Magic', 'Drain'] };
 
-NationPage.render = function(o) {
+//parts of a nation's page: [key, title]
+var TABS = [['overview', 'Overview'], ['climb', 'Path climbing']];
+function headHtml(o, tab) {
+	return '<div class="nv-head">'+DMI.MNation.flag(o)+'<h1>'+o.name+'</h1><p class="nv-epithet">'+(o.epithet || '')+'</p>'
+		+'<p class="nv-facts">'+(modconstants.eranames[o.era] || '')+(o.gems ? ' &middot; capital income '+Format.Gems(o.gems) : '')+'</p></div>'
+		+'<div class="nv-tabs" role="tablist">'+TABS.map(function(t) {
+			return '<button type="button" role="tab" data-tab="'+t[0]+'" aria-selected="'+(t[0] == tab)+'">'+t[1]+'</button>';
+		}).join('')+'</div>';
+}
+NationPage.render = function(o, tab) {
+	if (tab == 'climb') return headHtml(o, tab)+DMI.PathClimb.render(o);
 	var d = NationPage.gather(o), t = d.troops;
 	var sections = [];
 	function section(id, title, count, html, closed) {
@@ -915,8 +927,7 @@ NationPage.render = function(o) {
 			+' <span class="nv-count">'+gods.length+'</span></h4><div class="nv-gods">'+gods.map(godTile).join('')+'</div>' : '';
 	}).join(''), true);
 
-	var h = '<div class="nv-head">'+DMI.MNation.flag(o)+'<h1>'+o.name+'</h1><p class="nv-epithet">'+(o.epithet || '')+'</p>';
-	h += '<p class="nv-facts">'+(modconstants.eranames[o.era] || '')+(o.gems ? ' &middot; capital income '+Format.Gems(o.gems) : '')+'</p></div>';
+	var h = headHtml(o, 'overview');
 
 	h += '<nav class="nv-nav">'+sections.map(function(s) {
 		return '<a data-goto="'+s.id+'">'+s.title+(s.count ? ' <span class="nv-count">'+s.count+'</span>' : '')+'</a>';
@@ -1017,7 +1028,7 @@ NationPage.hoverCards = function($view, $card, isVisible) {
 NationPage.CGrid = Utils.Class(function() {
 	var domsel = '#nation-page', domselp = 'div.panel.nationview';
 	var $view = $(domsel+' .nation-view'), $card = $(domsel+' .fixed-overlay');
-	var visible = false, shown = null;
+	var visible = false, shown = null, tab = 'overview';
 	var cards = NationPage.hoverCards($view, $card, function(){ return visible; });
 
 	function update() {
@@ -1030,12 +1041,12 @@ NationPage.CGrid = Utils.Class(function() {
 		$('#global-clear-filters-btn').hide();
 		$('#count-results').html(o ? '' : modctx.nationdata.filter(function(n){ return n.eracode && (!era || n.eracode == era); }).length+' nations');
 
-		var key = o ? 'nation '+o.id : 'era '+era;
+		var key = o ? 'nation '+o.id+' '+tab : 'era '+era;
 		if (key == shown) return;
 		shown = key;
 		if (o) rememberNation(o);
 		cards.clear();
-		$view.html(o ? NationPage.render(o) : NationPage.renderPicker(era))
+		$view.html(o ? NationPage.render(o, tab) : NationPage.renderPicker(era))
 			.append($('<p class="nv-credit">').html($('#page-tail .credit').html())).scrollTop(0);
 		$view.attr('data-magic', o ? (/"(.+)"/.exec(DMI.CardTheme.nation(o)) || [])[1] || null : null);
 		DMI.CardTheme.paint($view.add($view.find('.nv-tile')));
@@ -1072,10 +1083,24 @@ NationPage.CGrid = Utils.Class(function() {
 	}).on('input', '.select2-search__field', function(){ $('.nation-recent').toggle(!this.value); });
 
 	$view.on('click', '.nv-tile', function(){ choose(String($(this).data('nation'))); })
-	.on('click', '.nv-nav a', function() {
+	.on('click', '.nv-tabs button', function() {
+		tab = $(this).data('tab');
+		update();
+	})
+	.on('change', '[data-climb]', function() {
+		DMI.PathClimb.option(this);
+		shown = null;
+		var name = $(this).data('climb'), top = $view.scrollTop();
+		update();
+		$view.scrollTop(top).find('[data-climb="'+name+'"]').focus();
+	})
+	.on('click', '.nv-nav a, .pc-tile', function() {
 		var $s = $view.find('[data-section="'+$(this).data('goto')+'"]').prop('open', true);
-		$view.scrollTop($view.scrollTop() + $s.offset().top - $view.offset().top - $view.find('.nv-nav').outerHeight() - 4);
+		$view.scrollTop($view.scrollTop() + $s.offset().top - $view.offset().top - ($view.find('.nv-nav').outerHeight() || 0) - 4);
 	});
+
+	//opening a <details> does not bubble
+	$view[0].addEventListener('toggle', function(e){ if (e.target.hasAttribute('data-branch')) DMI.PathClimb.grow(e.target); }, true);
 
 	this.show = function() {
 		if (visible) return;

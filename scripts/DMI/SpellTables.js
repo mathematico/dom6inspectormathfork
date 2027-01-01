@@ -221,13 +221,15 @@ MSpell.uniqueSummon = {
 	   	    1748, 3635, 3636]
 }
 
+//all of them come, as the game does it: [leader, mage, troops, troops]. all but the leader only on the right terrain
+MSpell.terrainOnly = { 2:'only in a waste', 3:'only in a cave' };
 MSpell.terrainSummon = {
 		1: /* Hidden in Snow */ [
 			1201, 1200, 1202, 1203],
 		2: /* Hidden in Sand */ [
 			1979, 1978, 1980, 1981],
 		3: /* Hidden Underneath */
-			[2522, 2523, 2524, 2525]
+			[2523, 2522, 2524, 2525]
 }
 
 //used in effectlookup
@@ -394,7 +396,10 @@ MSpell.effectlookup = {
 		98:	damage_untested,
 		99:	damage,
 		100:	function (spell, effect) {
-			return list_summons(spell, effect);
+			var where = MSpell.terrainOnly[effect.raw_argument];
+			return MSpell.terrainSummon[effect.raw_argument].map(function(id, i) {
+				return show_summon(id, 1) + (i > 1 ? ' (several)' : '') + (i && where ? ' ('+where+')' : '');
+			}).join(', <br />');
 		},
 		101:	damage,
 		102:	damage_untested,
