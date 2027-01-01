@@ -215,6 +215,26 @@ MUnit.prepareData_PreMod = function() {
 }
 
 
+//which monsters form a trinity: {id: {lead, parts}}. the game only looks at the pretender that is picked:
+//with #triple3mon the others are the next two ids, whatever those are tagged with, without it they are copies
+function findTrinities() {
+	var found = {};
+	$.each(modctx.unitdata, function(_, u) {
+		if (u.typechar != 'Pretender' || !(parseInt(u.triplegod) > 0)) return;
+		//the further parts of the base game's trinities are in the pretender lists too, without a dominion strength
+		if (u.startdom === undefined || u.startdom === '') return;
+		var id = Math.floor(u.id), parts = null;
+		if (parseInt(u.triple3mon) > 0) parts = [u, modctx.unitlookup[id + 1], modctx.unitlookup[id + 2]];
+		var tri = { lead:u, parts:parts };
+		found[parseFloat(u.id)] = tri;
+		for (var i=1; parts && i<3; i++) {
+			var key = parts[i] && parseFloat(parts[i].id);
+			if (key && !(found[key] && found[key].lead === parts[i])) found[key] = tri;
+		}
+	});
+	return found;
+}
+
 MUnit.prepareData_PostMod = function() {
 	//helpers
 	for (var oi=0, o;  o= modctx.unitdata[oi];  oi++) {
@@ -949,6 +969,7 @@ MUnit.getArmorParry = function (o, a) {
 }
 
 MUnit.prepareData_PostSiteData = function(o) {
+	var trinities = findTrinities();
 	//spells call everything they bring a commander, unless it is a plain ritual. go by what each of them really brings
 	for (var i=0, u; u= modctx.unitdata[i]; i++) {
 		if (u.typechar != 'cmdr (Summon)' || !u.summonedby) continue;
@@ -1056,52 +1077,33 @@ MUnit.prepareData_PostSiteData = function(o) {
 		}
 		
 		//trinity pretender: three chassis sharing one pretender slot
-		//(#triplegod selects the path-split rule, #triple3mon makes the parts different monsters —
-		// the two siblings are the next two ids — #triplegodmag the magic penalty while apart)
-		if (o.triplegod && parseInt(o.triplegod) > 0) {
-			var tleader = null;
-			if (/^\d+$/.test(o.id)) {
-				var tid = parseInt(o.id);
-				// the primary is the earliest part of the run with the same #triplegod value
-				for (var tback = 2; tback >= 0; tback--) {
-					var tcand = modctx.unitlookup[String(tid - tback)];
-					if (tcand && tcand.triple3mon && parseInt(tcand.triple3mon) > 0 &&
-						String(tcand.triplegod) === String(o.triplegod)) {
-						tleader = tid - tback;
-						break;
-					}
-				}
-			}
-			o.trinity = tleader !== null ? '3*' : '3';
-			o.trinitysort = 3;
-			o.trinityparts = tleader !== null
-				? [String(tleader), String(tleader + 1), String(tleader + 2)]
-				: null;
-			o.trinityprimary = tleader !== null ? String(tleader) : null;
-
-			//nations only list the primary: the other parts are pretenders of the same nations
-			var tprimary = modctx.unitlookup[tleader];
-			if (tprimary && tprimary !== o && tprimary.typechar == 'Pretender' && !o.nations) {
+		var tri = trinities[o.id];
+		o.trinity = '';
+		o.trinitysort = 0;
+		if (tri) {
+			var tlead = tri.lead;
+			if (tlead !== o && (o.typechar == 'Pretender' || !o.nations)) {
+				//a further part comes with the one that is picked: same nations, same price
 				o.typechar = 'Pretender';
 				o.sorttype = MUnit.unitSortableTypes[o.typechar];
-				o.nations = tprimary.nations;
-				o.eracodes = tprimary.eracodes;
-				o.nationname = tprimary.nationname;
+				o.nations = tlead.nations;
+				o.eracodes = tlead.eracodes;
+				o.nationname = tlead.nationname;
 				delete o.rcost;
 				delete o.rcostsort;
 				delete o.goldcost;
 			}
-		}
-		//only means something for a pretender a nation can actually pick
-		if (o.typechar != 'Pretender' || !(parseInt(o.triplegod) > 0)) {
-			o.trinity = '';
-			o.trinitysort = 0;
-			o.trinityparts = null;
-			o.trinityprimary = null;
+			if (o.typechar == 'Pretender') {
+				o.trinity = tri.parts ? '3*' : '3';
+				o.trinitysort = 3;
+				o.trinitylead = tlead;
+				o.trinityparts = tri.parts;
+			}
 		}
 		if (o.typechar == 'Pretender') {
-			o.pathcostsort = parseInt(o.pathcost) || 0;
-			o.startdomsort = parseInt(o.startdom) || 1;
+			var pricedas = o.trinitylead || o;
+			o.pathcostsort = parseInt(pricedas.pathcost) || 10;
+			o.startdomsort = parseInt(pricedas.startdom) || 1;
 		}
 
 		//show magic paths on grid for commanders only
@@ -1246,21 +1248,14 @@ MUnit.prepareForRender = function(o) {
 		}
 
 		//magic boost
-		if (is(o.magicboost_all)) {
-			for (var i=0, k; k= modconstants.pathkeys[i]; i++) {
-				o['magicboost_'+k] ++;
-				o['magicboost'] = Format.Signed(o.magicboost_all);
-			}
-		}
+		var boostall = parseInt(o.magicboost_all) || 0;
+		if (boostall) o['magicboost'] = Format.Signed(boostall);
 		var mbstr = '';
 		var display_individual_boosts = false;
 		for (var i=0, k; k= modconstants.pathkeys[i]; i++) {
-			var b = o['magicboost_'+k];
-			if (b) {
-		 		mbstr += Format.Signed(b) + k + ' ';
-		 		if (b != o.magicboost_all)
-		 			display_individual_boosts = true;
-		 	}
+			var b = (parseInt(o['magicboost_'+k]) || 0) + boostall;
+			if (b) mbstr += Format.Signed(b) + k + ' ';
+			if (b != boostall) display_individual_boosts = true;
 		}
 		if (display_individual_boosts)
 			o['magicboost'] = mbstr;
@@ -1553,10 +1548,11 @@ MUnit.prepareForRender = function(o) {
 	if (!o.trinity) return '';
 	var different = !!o.trinityparts;
 	var tip = 'trinity pretender: three chassis share one pretender slot';
-	tip += different ? ' (each a different monster: ids ' + o.trinityparts.join(', ') + ')'
+	tip += different ? ' (each a different monster: ids ' + o.trinityparts.map(function(u){ return u ? u.id : '?'; }).join(', ') + ')'
 	                 : ' (three copies of this chassis)';
-	var rule = DMI.MUnit.trinityRule ? DMI.MUnit.trinityRule(o.triplegod) : '';
-	if (rule) tip += ' — path split: ' + rule;
+	tip += ' — paths: ' + [0, 1, 2].map(function(i) {
+		return MUnit.trinityLevels(o.trinitylead, different ? o.trinityparts[i] || o.trinitylead : o.trinitylead, i).map(function(g){ return g.label+' '+g.paths; }).join(', ');
+	}).join(' / ');
 	return '<span title="' + tip + '">3' + (different ? '*' : '') + '</span>';
  }
 
@@ -2704,7 +2700,7 @@ var ignorekeys = {
 	trinity:1,
 	trinitysort:1,
 	trinityparts:1,
-	trinityprimary:1,
+	trinitylead:1,
 	researchwithoutmagic:1,
 	changetargetgenderforseductionandseductionimmune:1,
 	isashah:1,
@@ -2722,19 +2718,92 @@ var ignorekeys = {
 };
 MUnit.propLabels = { names: aliases, formats: formats, ignore: ignorekeys };
 
-//how a trinity splits the pretender's magic paths (#triplegod, 0-10)
-MUnit.trinityRule = function(n) {
-	n = parseInt(n) || 0;
-	switch (n) {
-		case 1: return 'every part keeps the full paths chosen at pretender creation';
-		case 2: return 'one part keeps all Earth, one all Water, the third everything else (Hooded Spirit rule)';
-		case 3: return '−2 to all paths; one part −1 Air, one −1 Death, one −1 Astral (Morrigna rule)';
-		case 4: return 'Death and Water halved; one part keeps Blood+Nature, one Fire+Earth, one Astral+Death (Grey Ones rule)';
-		case 5: return '−2 to all paths; one part −1 Death, one −1 Astral, one −1 Nature (Titan of Crossroads rule)';
+//what the three parts of a trinity get of the designed paths, by #triplegod (read from the game's own code).
+//the first part is the one picked on the design screen. one letter for each of TRINITY_PATHS:
+//f full, m two less, k two less but then one more, u/d half rounded up/down, b only its own base magic, 0 nothing
+var TRINITY_PATHS = 'FAWESDNGB';
+function trinitySplit(n) {
+	switch (parseInt(n) || 0) {
+		case 1: return ['fffffffff', 'fffffffff', 'fffffffff'];
+		case 2: return ['ff00fffff', '000f00000', '00f000000'];
+		case 3: return ['mmmmmkmmm', 'mmmmkmmmm', 'mkmmmmmmm'];
+		case 4: return ['00u00ufuf', 'f0uf0d0d0', '0fd0fu0d0'];
+		case 5: return ['mmmmmkmmm', 'mmmmkmmmm', 'mmmmmmkmm'];
 	}
-	if (n >= 6) return 'two parts keep only the chassis\' base magic, the third gets the paths from the design screen';
-	return '';
+	return ['fffffffff', 'bbbbbbbbb', 'bbbbbbbbb'];
+}
+
+//magic bonus of a monster in one path, with its bonus to all paths
+function ownBoost(u, path) {
+	function num(v) { return parseInt(v) || 0; }
+	return num(u['magicboost_'+path] || u['magicboost'+path]) + num(u.magicboost_all || u.magicboostALL);
+}
+
+//levels of one part compared with the design screen: [{label, paths}].
+//its own bonuses count only in paths where the split leaves it at least level 1
+MUnit.trinityLevels = function(lead, part, i) {
+	var split = trinitySplit(lead.triplegod)[i], groups = [], none = '';
+	TRINITY_PATHS.split('').forEach(function(path, at) {
+		var kind = split.charAt(at), boost = ownBoost(part, path), base = parseInt(part[path]) || 0, label = null, rank = 0;
+		function relative(net) { rank = net; return net ? Format.Signed(net).replace('-', '−') : 'full'; }
+		if (kind == 'b') {
+			if (base > 0 && base + boost > 0) { label = 'always '+(base + boost); rank = base + boost; }
+		} else if (kind != '0' && boost > -9) {
+			if (kind == 'f') label = relative(boost);
+			else if (kind == 'm') label = relative(boost - 2) + (boost > 0 ? ' (from 3 up)' : '');
+			else if (kind == 'k') label = relative(boost - 1) + (boost >= 0 ? ' (at least '+(1 + boost)+')' : '');
+			else { label = 'half, rounded '+(kind == 'u' ? 'up' : 'down') + (boost ? ', '+Format.Signed(boost).replace('-', '−') : ''); rank = -20; }
+		}
+		if (!label) { none += path; return; }
+		var g = groups.filter(function(g){ return g.label == label; })[0];
+		if (g) g.paths += path;
+		else groups.push({ label:label, paths:path, rank:rank });
+	});
+	groups.sort(function(a, b){ return b.rank - a.rank; });
+	if (none) groups.push({ label:'none', paths:none });
+	return groups;
 };
+
+//the trinity box on a pretender's card
+function trinityHtml(o) {
+	var lead = o.trinitylead, parts = o.trinityparts;
+	var levels = [0, 1, 2].map(function(i){ return MUnit.trinityLevels(lead, parts ? parts[i] || lead : lead, i); });
+	var full = levels.every(function(g){ return g.length == 1 && g[0].label == 'full'; });
+	var h = '	<p class="firstline" style="margin-bottom:2px"><b>Trinity</b> — one pretender in 3 parts'
+		+(parts ? '' : ', three copies of this chassis')+(full ? ', each with all designed paths' : '. Levels compared with the design screen:')+'</p>';
+	if (parts || !full) {
+		h += '	<ul style="margin:0 0 2px 0; padding-left:18px">';
+		for (var i=0; i<3; i++) {
+			var who = !parts ? ['First', 'Second', 'Third'][i] : parts[i] ? Utils.unitRef(parts[i].id) : '?';
+			var mark = !parts ? '' : parts[i] === o && i ? ' <span class="tiny">(this one)</span>' : !i ? ' <span class="tiny">(primary)</span>' : '';
+			h += '<li style="margin-bottom:3px">'+who+mark+(full ? '' : '<br />'+levels[i].map(function(g) {
+				return '<span style="white-space:nowrap">'+(g.paths == TRINITY_PATHS ? 'all paths ' : '')+g.label+(g.paths == TRINITY_PATHS ? '' : ' '+Format.Paths(g.paths))+'</span>';
+			}).join(' · '))+'</li>';
+		}
+		h += '</ul>';
+	}
+
+	//each part has its own penalty
+	var members = parts ? parts.filter(function(u){ return u; }) : [lead], info = [], groups = {};
+	var alike = members.some(function(u, i){ return i && u.name == members[0].name; });
+	function named(list) {
+		return list.map(function(u){ return alike ? 'the '+['first', 'second', 'third'][parts.indexOf(u)]+' part' : u.name; }).join(' and ');
+	}
+	members.forEach(function(u) {
+		var n = Math.max(0, parseInt(u.triplegodmag) || 0);
+		(groups[n] = groups[n] || []).push(u);
+	});
+	var levels = Object.keys(groups).sort();
+	levels.forEach(function(n) {
+		n = parseInt(n);
+		info.push((levels.length > 1 ? named(groups[n])+': ' : '')+(n
+			? '−'+n+' to all paths when alone'+(n > 1 ? ', −'+(n - 1)+' with only two together' : '')
+			: 'no magic lost while apart'));
+	});
+	var callers = members.filter(function(u){ return parseInt(u.unify) > 0; });
+	if (callers.length) info.push((callers.length == members.length ? 'every part' : named(callers))+' can call the others to it');
+	return h+'	<p style="margin:0 0 4px 0">'+info.join(' · ')+'</p>';
+}
 
 MUnit.renderOverlay = function(o, isPopup) {
 	MUnit.prepareForRender(o);
@@ -2764,32 +2833,7 @@ MUnit.renderOverlay = function(o, isPopup) {
 	h+='	<div class="overlay-main" style="clear:both;">';
 
 	//trinity pretender: three chassis, one pretender slot
-	if (o.trinity) {
-		var tparts = [];
-		if (o.trinityparts) {
-			for (var tp = 0; tp < o.trinityparts.length; tp++) {
-				var tpu = modctx.unitlookup[o.trinityparts[tp]];
-				if (!tpu) continue;
-				var tmark = '';
-				if (String(tpu.id) === String(o.trinityprimary)) tmark = ' <span class="tiny">(primary)</span>';
-				else if (String(tpu.id) === String(o.id)) tmark = ' <span class="tiny">(this one)</span>';
-				tparts.push('<span style="white-space:nowrap">' + Utils.unitRef(tpu.id) + tmark + '</span>');
-			}
-		} else {
-			tparts.push('three copies of this chassis');
-		}
-		h+='	<p class="firstline" style="margin-bottom:2px"><b>Trinity</b> — one pretender in 3 parts: ' +
-			tparts.join(', ') + '</p>';
-		var tinfo = [];
-		if (parseInt(o.triplegodmag) > 0) {
-			var tmag = parseInt(o.triplegodmag);
-			tinfo.push('apart: −' + tmag + ' magic when alone' + (tmag > 1 ? ', −' + (tmag - 1) + ' with two together' : ''));
-		}
-		if (o.unify) tinfo.push('can unify (calls the other parts to it)');
-		if (tinfo.length) h+='	<p style="margin:0 0 2px 0">' + tinfo.join(' · ') + '</p>';
-		var trule = MUnit.trinityRule(o.triplegod);
-		if (trule) h+='	<p style="margin:0 0 4px 0">Path split: ' + trule + '</p>';
-	}
+	if (o.trinity) h += trinityHtml(o);
 
 	h+='		<table class="overlay-table"><tr>';
 	h+='		<td><table class="overlay-table"> ';
@@ -2864,9 +2908,9 @@ MUnit.renderOverlay = function(o, isPopup) {
 	else if (o.typechar=='Pretender') {
 		h+='<p class="firstline">';
 		// h+= ' Cost: ' + o.goldcost +' pts ';
-		h+= ' +<span class="internal-inline"> [pathcost]</span> '+o.pathcost + ' pts per magic path';
+		h+= ' +<span class="internal-inline"> [pathcost]</span> '+(o.trinitylead || o).pathcost + ' pts per magic path';
 		h+='<br />';
-		h+= ' Dominion<span class="internal-inline"> [startdom]</span>: '+(o.startdom ? o.startdom : '1');
+		h+= ' Dominion<span class="internal-inline"> [startdom]</span>: '+((o.trinitylead || o).startdom || '1');
 		h+='</p>';
 	}
 	h+='	<div class="modding-block">';

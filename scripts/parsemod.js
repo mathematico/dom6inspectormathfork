@@ -198,6 +198,21 @@ function validCmdContexts(cmd) {
 	return ctxs;
 }
 
+//the game gives a name to the monster with the lowest id that has it
+function nameUnit(o, name) {
+	var lookup = modctx.unitlookup, key = name.toLowerCase(), oldkey = (o.name || '').toLowerCase();
+	o.name = name;
+	var holder = lookup[key];
+	if (!holder || (holder.name || '').toLowerCase() != key || parseInt(holder.id) > parseInt(o.id)) lookup[key] = o;
+
+	//the old name goes to the next monster that has it. if there is none it still finds this one
+	if (!oldkey || oldkey == key || lookup[oldkey] !== o) return;
+	var next = null;
+	for (var i=0, u; u= modctx.unitdata[i]; i++)
+		if ((u.name || '').toLowerCase() == oldkey && (!next || parseInt(u.id) < parseInt(next.id))) next = u;
+	if (next) lookup[oldkey] = next;
+}
+
 //forgets a monster that #selectmonster created for an unused id
 function dropPlaceholder(id) {
 	var o = modctx.unitplaceholders[id];
@@ -1335,9 +1350,7 @@ var modctx = DMI.modctx = {
 			if (!name) throw 'unnamed unit';
 		},
 		name: function(c,a,t){
-			//if (modctx.unit.name) delete modctx.unitlookup[modctx.unit.name.toLowerCase()];
-			modctx.unit.name = argtrim(a);
-			modctx.unitlookup[argtrim(a).toLowerCase()] = modctx.unit;
+			nameUnit(modctx.unit, argtrim(a));
 		},
 		fixedname: _str,
 		clear: function(c,a,t){
