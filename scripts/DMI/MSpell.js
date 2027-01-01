@@ -542,7 +542,7 @@ MSpell.prepareData_PostMod = function() {
     						u.typechar = 'unit (Summon)';
     						u.sorttype = MUnit.unitSortableTypes[u.typechar];
     					} else  {
-    						u.typechar = 'cmdr (Summon)';
+    						u.typechar = _effects.effect_number == "100" && i > 1 ? 'unit (Summon)' : 'cmdr (Summon)';
     					}
                     }
 				}
@@ -550,11 +550,13 @@ MSpell.prepareData_PostMod = function() {
 			}
 			var brought = (o.summonsunits || []).slice(noted).filter(function(u, i, all){ return u && all.indexOf(u) == i; });
 			//out of several that could come. some spells bring all of them
-			var pool = /^(81|120)$/.test(_effects.effect_number) || o.id == 380 || o.id == 1081 ? 1 : brought.length;
+			var pool = /^(81|100|120)$/.test(_effects.effect_number) || o.id == 380 || o.id == 1081 ? 1 : brought.length;
 			$.each(brought, function(i, u) {
 				//the first of these two hosts leads it
 				var leader = i == 0 && noted == 0 && (o.id == 380 || o.id == 1081);
-				o.summons.push({ unit:u, pool:pool, cmdr:leader || !/^(1|31|37|38|43|126)$/.test(_effects.effect_number), count:leader ? 1 : _o.nreffcode || _o.nreff || _o.effects_count });
+				var army = _effects.effect_number == "100";
+				if (army) o.summons.push({ unit:u, pool:1, cmdr:i < 2, count:i < 2 ? 1 : undefined, where:i ? MSpell.terrainOnly[_effects.raw_argument] : undefined });
+				else o.summons.push({ unit:u, pool:pool, cmdr:leader || !/^(1|31|37|38|43|126)$/.test(_effects.effect_number), count:leader ? 1 : _o.nreffcode || _o.nreff || _o.effects_count });
 			});
 			noted = (o.summonsunits || []).length;
 			if (_o == _o.nextspell) break;
