@@ -69,28 +69,96 @@ function boosterActions(o, options) {
 	return found;
 }
 
-//rituals that bring commanders with magic
+function hasMagic(magic) { return PATHS.some(function(p){ return magic.base[p]; }) || magic.randoms.some(function(r){ return /[^H]/.test(r.paths); }); }
+function canCast(o, options, s) {
+	return s.type == 'Ritual' && parseInt(s.school) >= 0 && parseInt(s.researchlevel) <= options.research && (!s.nations || !!s.nations[o.id]);
+}
+
+//troops have no use for their magic until somebody makes them commanders (Gift of Reason and the like).
+//that is when the game gives them their random paths as well
+var LEADER = 39, KILLS_CASTER = 91;
+//who such a spell works on: bits of its effect
+function worksOn(mask, u) {
+	function bit(n) { return Math.floor(mask / n) % 2 == 1; }
+	function is(key) { return parseInt(u[key]) > 0; }
+	if (bit(131072) && (parseInt(u.mor) == 50 || u.mind)) return false;
+	if (bit(16) && !is('magicbeing')) return false;
+	if (bit(8) && !is('demon') && !is('undead')) return false;
+	if (bit(524288) && is('undead')) return false;
+	if (bit(268435456) && is('demon')) return false;
+	if (bit(536870912) && is('inanimate')) return false;
+	if (bit(32768) && !is('holy')) return false;
+	if (bit(281474976710656) && !is('animal')) return false;
+	return true;
+}
+function leaderSpells(o, options) {
+	var found = [], water = livesInWater(o);
+	$.each(modctx.spelldata, function(_, s) {
+		if (!canCast(o, options, s)) return;
+		var effect = DMI.MSpell.getEffect(s), reqs = requirements(s, ['path1', 'pathlevel1', 'path2', 'pathlevel2']);
+		if (effect.effect_number != LEADER || !reqs.length) return;
+		var mask = num(effect.modifiers_mask), wrong = water && !(Math.floor(mask / 8388608) % 2 || Math.floor(mask / 33554432) % 2);
+		found.push({ spell:s, mask:mask, reqs:reqs, gems:readGems(s.gemcost), school:parseInt(s.school), level:parseInt(s.researchlevel), national:!!s.nations,
+			kills:!!s.nextspell && s.nextspell.id == KILLS_CASTER, terrain:wrong ? 'only on land' : '' });
+	});
+	return found;
+}
+function gemCount(gems) { var n = 0; for (var p in gems) n += gems[p]; return n; }
+//how many a spell brings at least
+function howMany(count) {
+	var n = parseInt(count) || 1;
+	return Math.max(1, n > 1000 ? n - 1000 : n > 500 ? n - 500 : n);
+}
+//one for each unit: {key, members, ways: [each spell that makes it a commander, with each way to get the unit]}
+function leaderActions(o, options, brings) {
+	var spells = options.leaders ? leaderSpells(o, options) : [], byUnit = {}, found = [];
+	if (!spells.length) return found;
+	function add(u, magic, from, count, weight, where) {
+		if (!hasMagic(magic) || (!options.uniqueunits && parseInt(u.unique))) return;
+		var key = 'leader '+u.id, a = byUnit[key];
+		$.each(spells, function(_, l) {
+			if (!worksOn(l.mask, u)) return;
+			if (!a) found.push(a = byUnit[key] = { key:key, kind:'leader', members:[{ unit:u, magic:magic, weight:1, slots:slotKey(u) }], ways:[] });
+			var value = gemValue(l.gems) + (l.kills ? WAIT : 0);
+			//again: once more for other random paths, and the gems of that
+			a.ways.push($.extend({}, l, { key:key, kind:'leader', from:from, members:[{ unit:u, where:where }], value:value,
+				again:value + (from.kind == 'recruit' ? WAIT : gemValue(from.gems) / count / weight), more:gemCount(l.gems) + gemCount(from.gems) / count / weight }));
+		});
+	}
+	$.each(DMI.NationPage.recruits(o, false), function(_, r) {
+		var magic = DMI.NationPage.magic(r.unit);
+		add(r.unit, magic, { key:'unit '+r.unit.id, kind:'recruit', places:r.places, gems:{}, members:[{ unit:r.unit, magic:magic, weight:1 }] }, 1, 1);
+	});
+	$.each(brings, function(_, b) {
+		$.each(b.members, function(_, m){ add(m.unit, m.magic, b, m.count, m.weight, m.where); });
+	});
+	return found;
+}
+
+//rituals that bring commanders with magic. and those that bring troops with magic: kind bring
 function ritualActions(o, options) {
 	var found = [], water = livesInWater(o);
 	$.each(modctx.spelldata, function(_, s) {
 		var level = parseInt(s.researchlevel), school = parseInt(s.school);
-		if (s.type != 'Ritual' || !(school >= 0) || !(level <= options.research) || (s.nations && !s.nations[o.id])) return;
+		if (!canCast(o, options, s)) return;
 		var reqs = requirements(s, ['path1', 'pathlevel1', 'path2', 'pathlevel2']);
 		if (!reqs.length) return;
-		var members = [];
+		var members = [], troops = [];
 		for (var spell = s, steps = 0; spell && steps < 10; spell = spell.nextspell, steps++) {
 			$.each(spell.summons || [], function(_, m) {
-				if (!m.cmdr || !m.unit || (!options.uniqueunits && parseInt(m.unit.unique)) || members.some(function(x){ return x.unit == m.unit; })) return;
+				var list = m.cmdr ? members : troops;
+				if (!m.unit || (!options.uniqueunits && parseInt(m.unit.unique)) || list.some(function(x){ return x.unit == m.unit; })) return;
 				var magic = DMI.NationPage.magic(m.unit);
-				if (!PATHS.some(function(p){ return magic.base[p]; }) && !magic.randoms.some(function(r){ return /[^H]/.test(r.paths); })) return;
-				members.push({ unit:m.unit, magic:magic, weight:1 / (m.pool || 1), where:m.where, slots:slotKey(m.unit) });
+				if (!hasMagic(magic)) return;
+				list.push({ unit:m.unit, magic:magic, weight:1 / (m.pool || 1), where:m.where, count:howMany(m.count), slots:slotKey(m.unit) });
 			});
 			if (spell.nextspell == spell) break;
 		}
-		if (!members.length) return;
 		var wrong = s.uwonly ? !water : water && !s.uwok;
-		found.push({ key:'spell '+s.id, kind:'cast', spell:s, reqs:reqs, members:members, gems:readGems(s.gemcost), school:school, level:level,
-			national:!!s.nations, terrain:wrong ? (s.uwonly ? 'only underwater' : 'only on land') : '' });
+		$.each([['cast', 'spell ', members], ['bring', 'troops ', troops]], function(_, k) {
+			if (k[2].length) found.push({ key:k[1]+s.id, kind:k[0], spell:s, reqs:reqs, members:k[2], gems:readGems(s.gemcost), school:school, level:level,
+				national:!!s.nations, terrain:wrong ? (s.uwonly ? 'only underwater' : 'only on land') : '' });
+		});
 	});
 	return found;
 }
@@ -103,8 +171,7 @@ function recruitSources(o, options) {
 		var magic = DMI.NationPage.magic(r.unit);
 		return { key:'unit '+r.unit.id, kind:'recruit', places:r.places, gems:{}, members:[{ unit:r.unit, magic:magic, weight:1, slots:slotKey(r.unit) }] };
 	}).filter(function(r) {
-		var m = r.members[0].magic;
-		return PATHS.some(function(p){ return m.base[p]; }) || m.randoms.some(function(x){ return /[^H]/.test(x.paths); });
+		return hasMagic(r.members[0].magic);
 	});
 }
 
@@ -177,7 +244,7 @@ function score(plan) {
 		if (a.kind == 'recruit') total += WAIT * (tries(s) - 1);
 		else if (a.kind == 'empower') total += a.value * EMPOWER_DEAR + EMPOWER_TURN;
 		else {
-			total += a.value * tries(s) + (a.terrain ? WRONG_TERRAIN : 0) + 1;
+			total += a.value + (a.again || a.value) * (tries(s) - 1) + (a.terrain ? WRONG_TERRAIN : 0) + 1;
 			research[a.school] = Math.max(research[a.school] || 0, a.level);
 		}
 	});
@@ -188,7 +255,11 @@ function score(plan) {
 //best plans for one nation: the cheapest wins, with empowering or without.
 //{find: function(reqs) -> {plan, by, score} or null}
 function solver(o, options) {
-	var sources = recruitSources(o, options), actions = boosterActions(o, options).concat(ritualActions(o, options));
+	var sources = recruitSources(o, options), rituals = ritualActions(o, options), brings = rituals.filter(function(a){ return a.kind == 'bring'; }),
+		leaders = leaderActions(o, options, brings), needed = {};
+	//troops only matter if they can become commanders
+	$.each(leaders, function(_, l){ $.each(l.ways, function(_, w){ needed[w.from.key] = 1; }); });
+	var actions = boosterActions(o, options).concat(rituals.filter(function(a){ return a.kind != 'bring' || needed[a.key]; }));
 	//what is within reach so far: action key -> {plan, score}
 	//pure: only what needs no empowering. that has its own list, since the cheapest plan may need it
 	var plain = {}, known = plain, all = plain, chances = {}, tables = {}, pure = true, choices = CHOICES[0];
@@ -198,6 +269,7 @@ function solver(o, options) {
 		a.value = gemValue(a.gems);
 		if (a.kind == 'cast') sources.push(a);
 	});
+	sources = sources.concat(leaders);
 	$.each(sources, function(_, s) {
 		$.each(s.members, function(_, m){ m.key = m.unit.id; });
 		if (s.kind == 'recruit') known[s.key] = { plan:[], score:0 };
@@ -307,7 +379,7 @@ function solver(o, options) {
 						});
 						total = Math.min(1, total);
 						if (total < options.luck - 1e-9) return;
-						var luck = (1 / total - 1) * (s.kind == 'recruit' ? WAIT : s.value);
+						var luck = (1 / total - 1) * (s.kind == 'recruit' ? WAIT : have.again || s.value);
 						found({ low:have.score + own + w.cost + luck, least:Math.max(have.score + own + w.cost + luck, t.own + t.rest), most:have.score + t.sum + w.cost + luck, source:s, items:t.items, empower:w.steps, chance:total, need:w.need, right:right });
 					});
 				});
@@ -347,7 +419,7 @@ function solver(o, options) {
 	//the whole plan for somebody found
 	function build(c, reqs) {
 		var s = c.source, own = known[s.key].plan, want = [{ need:c.need, chance:c.chance }];
-		var getting = s.kind == 'recruit' ? [{ action:s, wants:want }] : own.slice(0, -1).concat({ action:s, by:own[own.length-1].by, wants:want });
+		var getting = s.kind == 'recruit' ? [{ action:s, wants:want }] : own.slice(0, -1).concat({ action:own[own.length-1].action, by:own[own.length-1].by, wants:want });
 		$.each(c.empower, function(_, e) {
 			for (var n=e.from; n<e.to; n++) {
 				var gems = {};
@@ -406,9 +478,14 @@ function solver(o, options) {
 			last = gather(reqs, avoid, best);
 		}
 		//some of both
-		var half = Math.ceil(most / 2), n = Math.max(half, most - last.length);
+		function byScore(a, b) { return a.score - b.score; }
+		function led(w) { return w.by.source.kind == 'leader'; }
+		var half = Math.ceil(most / 2), n = Math.max(half, most - last.length), leader = found.concat(last).filter(led).sort(byScore)[0];
 		found = found.slice(0, n);
-		return found.concat(last.slice(0, most - found.length)).sort(function(a, b){ return a.score - b.score; });
+		found = found.concat(last.slice(0, most - found.length)).sort(byScore);
+		//and always the best with a troop made commander
+		if (leader && !found.some(led)) found = found.slice(0, most - 1).concat(leader).sort(byScore);
+		return found;
 	}
 	//the same requirements met by somebody who is needed for the next level anyway.
 	//best: the cheapest way without looking ahead. next: the plan to go on with
@@ -417,7 +494,7 @@ function solver(o, options) {
 		//a climb without empowering does not make detours for one that needs it
 		var most = best.pure && !next.pure ? best.score + 5 : best.score * 1.3 + 20;
 		function total(way) { return way.score + score(merge([way.plan, next.plan])) - after; }
-		next.plan.forEach(function(s){ if (s.action.kind == 'recruit' || s.action.kind == 'cast') those[s.action.key] = 1; });
+		next.plan.forEach(function(s){ if (/^(recruit|cast|leader)$/.test(s.action.kind)) those[s.action.key] = 1; });
 		only(!options.empower);
 		search(reqs, function(){ return most; }, function(c){ list.push(c); }, those);
 		list.sort(function(a, b){ return a.low - b.low; });
@@ -466,23 +543,50 @@ function solver(o, options) {
 		only(true);
 		$.each(sources, function(_, s) {
 			var have = within(s.key), total = 0, right = [];
-			if (!have || have.plan.some(function(x){ return x.action == action; })) return;
+			if (!have || have.plan.some(function(x){ return x.action.key == action.key; })) return;
 			$.each(s.members, function(_, m) {
 				var c = chance(m, action.reqs);
 				if (c) { total = either(total, m, c); right.push(m); }
 			});
-			if (total) list.push({ source:s, right:right, chance:Math.min(1, total), recruit:s.kind == 'recruit', score:have.score });
+			if (total) list.push({ source:s, right:right, chance:Math.min(1, total), recruit:s.kind == 'recruit', leader:s.kind == 'leader', score:have.score });
 		});
 		return list.sort(function(a, b){ return (a.chance < 0.05) - (b.chance < 0.05) || b.recruit - a.recruit || (a.recruit ? b.chance - a.chance : a.score - b.score); });
 	}
 
 	//every new item or mage can make others possible or cheaper: go on until nothing gets better
-	var reached = {}; //requirements -> cost of the best way so far
+	var reached = {}, reachedBy = {}; //requirements -> cost of the best way so far, and that way
 	climb();
 	if (options.empower) {
 		all = $.extend({}, plain);
 		only(false);
 		climb();
+	}
+	//the cheapest way to get a unit and make it a commander
+	function promote(l, solved) {
+		var list = [], had = known[l.key], better = false;
+		$.each(l.ways, function(_, a) {
+			var k = a.reqs.join(';'), way, got = a.from.kind == 'recruit' ? { plan:[{ action:a.from, wants:[{ need:[], chance:1 }] }], score:0 } : known[a.from.key];
+			if (!got) return;
+			if (solved[k] === undefined && (solved[k] = cheapest(a.reqs, 0, reached[k]))) {
+				reached[k] = solved[k].score;
+				reachedBy[k] = solved[k];
+			}
+			way = reachedBy[k];
+			//a caster who dies takes the items and gems spent on them along: only somebody recruited for it
+			if (!way || (a.kills && (way.by.source.kind != 'recruit' || way.by.items.length || way.by.empower.length))) return;
+			list.push({ a:a, got:got, way:way, low:Math.max(got.score, way.score) + a.value, least:got.score + way.score + a.value });
+		});
+		list.sort(function(a, b){ return a.least - b.least; });
+		$.each(list.slice(0, 4), function(_, x) {
+			if (had && x.low >= had.score) return;
+			var before = merge([x.got.plan, x.way.plan]);
+			if (before.some(function(s){ return s.action.key == l.key; })) return;
+			var plan = before.concat({ action:x.a, by:x.way.by, wants:[{ need:[], chance:1 }] }), value = score(plan);
+			if (had && value >= had.score - 1e-6) return;
+			had = known[l.key] = { plan:plan, score:value, again:x.a.again };
+			better = true;
+		});
+		return better;
 	}
 	function climb() {
 		for (var round=0, better=true; better && round<15; round++) {
@@ -493,12 +597,14 @@ function solver(o, options) {
 				var k = a.reqs.join(';'), way = solved[k] !== undefined ? solved[k] : (solved[k] = cheapest(a.reqs, 0, reached[k]));
 				if (!way) return;
 				reached[k] = way.score;
+				reachedBy[k] = way;
 				if (way.plan.some(function(s){ return s.action == a; })) return;
 				var plan = way.plan.concat({ action:a, by:way.by, wants:[{ need:[], chance:1 }] }), value = score(plan);
 				if (known[a.key] && value >= known[a.key].score - 1e-6) return;
 				known[a.key] = { plan:plan, score:value };
 				better = true;
 			});
+			$.each(leaders, function(_, l){ if (promote(l, solved)) better = true; });
 		}
 	}
 	
@@ -515,8 +621,9 @@ function costs(plan) {
 		if (a.kind == 'recruit') return;
 		for (var p in a.gems) {
 			gems[p] = (gems[p] || 0) + a.gems[p] * s.wants.length;
-			average += a.gems[p] * tries(s);
+			average += a.gems[p] * (a.again ? 1 : tries(s));
 		}
+		if (a.again) average += a.more * (tries(s) - 1);
 		if (a.school !== undefined) research[a.school] = Math.max(research[a.school] || 0, a.level);
 	});
 	//luck: that every random path and random summon comes out right the first time
@@ -526,7 +633,7 @@ function costs(plan) {
 
 //sets of boosters kept for each bonus: while working out what is within reach, and for the levels shown
 var CHOICES = [4, 8];
-var DEFAULTS = { uniqueitems:false, uniqueunits:true, empower:true, research:9, luck:0.2 };
+var DEFAULTS = { uniqueitems:false, uniqueunits:true, empower:true, leaders:true, research:9, luck:0.2 };
 //[{path, rungs: [{from, level, plan, by, score, ..}]}], from: the lowest level that takes just as much
 PathClimb.climb = function(o, options) {
 	options = $.extend({}, DEFAULTS, options);
@@ -601,7 +708,7 @@ function stepText(s) {
 	if (a.kind == 'empower') return '<b>Empower</b> '+names(a.right)+' '+Format.Paths(a.path)+a.from+' &rarr; '+a.to+' '+gemText(a.gems);
 	if (a.kind == 'forge') return '<b>Forge</b> '+itemName(a)+' '+gemText(a.gems)+' '+levels(a.reqs)+tag
 		+'<span class="pc-by">'+byText(s.by)+' &middot; Construction '+a.level+'</span>';
-	return '<b>Cast</b> '+Utils.spellRef(a.spell.id)+' '+gemText(a.gems)+' '+levels(a.reqs)+tag+' &rarr; '+names(a.members)+' '+wantText(s)
+	return '<b>Cast</b> '+Utils.spellRef(a.spell.id)+' '+gemText(a.gems)+' '+levels(a.reqs)+tag+' &rarr; '+names(a.members)+(a.kind == 'leader' ? ' becomes a commander' : '')+' '+wantText(s)
 		+'<span class="pc-by">'+byText(s.by)+' &middot; '+SCHOOLS[a.school]+' '+a.level+'</span>';
 }
 var SCHOOLS = ['Conjuration', 'Alteration', 'Evocation', 'Construction', 'Enchantment', 'Thaumaturgy', 'Blood'];
@@ -612,6 +719,8 @@ function priceText(w) {
 		+'<span class="pc-chance" title="chance that every random path and random summon is right the first time">'+(w.luck > 1 - 1e-9 ? 'certain' : w.luck < 0.01 ? '&lt;1%' : percent(w.luck))+'</span>';
 }
 
+//how this way gets to somebody who was made a commander
+function lastStep(w, s) { return w.plan.filter(function(x){ return x.action.key == s.key; })[0].action; }
 //who summons and who crafts what this way takes
 function makersText(w) {
 	var s = w.by.source, parts = [];
@@ -620,6 +729,11 @@ function makersText(w) {
 		if (step) parts.push('<span class="pc-made">'+text+' by '+byText(step.by)+' '+levels(a.reqs)+(a == s ? whereText(w.by.right) : '')+'</span>');
 	}
 	if (s.kind == 'cast') add(s, 'Summoned');
+	if (s.kind == 'leader') {
+		var made = lastStep(w, s);
+		if (made.from.kind == 'bring') add(made.from, 'Summoned');
+		add(made, 'Made commander with '+Utils.spellRef(made.spell.id));
+	}
 	w.by.items.forEach(function(i){ add(i, itemName(i)+' crafted'); });
 	return parts.length ? '<span class="pc-by">'+parts.join('')+'</span>' : '';
 }
@@ -627,7 +741,7 @@ function makersText(w) {
 var MAKERS = 6;
 function canText(a, by) {
 	var list = PathClimb.solver.makers(a), text = list.slice(0, MAKERS).map(function(m) {
-		return names(m.right)+(m.chance < 1 - 1e-9 ? ' '+(m.chance < 0.01 ? '&lt;1%' : percent(m.chance)) : '')+(m.recruit ? '' : ' <span class="pc-with">(summoned)</span>');
+		return names(m.right)+(m.chance < 1 - 1e-9 ? ' '+(m.chance < 0.01 ? '&lt;1%' : percent(m.chance)) : '')+(m.recruit ? '' : ' <span class="pc-with">('+(m.leader ? 'made commander' : 'summoned')+')</span>');
 	}).join(', ')+(list.length > MAKERS ? ' and '+(list.length - MAKERS)+' more' : '');
 	return '<span class="pc-by">'+(a.kind == 'forge' ? 'Can craft it: ' : 'Can cast it: ')+(text || (by ? byText(by)+', nobody without help' : 'nobody without help'))+'</span>';
 }
@@ -650,6 +764,14 @@ function wayHtml(w, avoid, first) {
 	w.plan.forEach(function(x){ made[x.action.key] = x.by; });
 	var s = w.by.source, own = { action:s, wants:[{ need:w.by.need, chance:w.by.chance }] }, h = '';
 	if (s.kind == 'recruit') h += leaf('<b>Recruit</b> '+unitName(s.members[0].unit)+' '+(wantText(own) || levels(w.by.need))+' <span class="nv-count">'+s.places.join(', ')+'</span>');
+	else if (s.kind == 'leader') {
+		var a = lastStep(w, s), from = a.from;
+		if (from.kind == 'recruit') h += leaf('<b>Recruit</b> '+unitName(from.members[0].unit)+' <span class="nv-count">'+from.places.join(', ')+'</span>');
+		else h += node('<b>Cast</b> '+Utils.spellRef(from.spell.id)+' '+gemText(from.gems)+' '+levels(from.reqs)+tags(from)+' &rarr; '+names(a.members)+whereText(a.members)
+			+' <span class="nv-count">'+SCHOOLS[from.school]+' '+from.level+'</span>'+canText(from, made[from.key]), from.reqs, avoid.concat(from.key, s.key));
+		h += node('<b>Cast</b> '+Utils.spellRef(a.spell.id)+' '+gemText(a.gems)+' '+levels(a.reqs)+tags(a)+' &rarr; '+names(a.members)+' becomes a commander '+wantText(own)
+			+' <span class="nv-count">'+SCHOOLS[a.school]+' '+a.level+'</span>'+canText(a, made[s.key]), a.reqs, avoid.concat(s.key));
+	}
 	else h += node('<b>Cast</b> '+Utils.spellRef(s.spell.id)+' '+gemText(s.gems)+' '+levels(s.reqs)+tags(s)+' &rarr; '+names(w.by.right)+whereText(w.by.right)+' '+wantText(own)
 		+' <span class="nv-count">'+SCHOOLS[s.school]+' '+s.level+'</span>'+canText(s, made[s.key]), s.reqs, avoid.concat(s.key));
 	(w.by.empower || []).forEach(function(e) {
@@ -677,7 +799,7 @@ function inRow(plan) {
 	return steps;
 }
 function tags(a) {
-	return (a.national ? ' <span class="pc-tag">national</span>' : '')+(a.terrain ? ' <span class="pc-tag">'+a.terrain+'</span>' : '')
+	return (a.national ? ' <span class="pc-tag">national</span>' : '')+(a.terrain ? ' <span class="pc-tag">'+a.terrain+'</span>' : '')+(a.kills ? ' <span class="pc-tag">kills the caster</span>' : '')
 		+((a.item && (parseInt(a.item.unique) || a.level >= ARTIFACT)) || (a.members && a.members.every(function(m){ return parseInt(m.unit.unique); })) ? ' <span class="pc-tag">unique</span>' : '');
 }
 //somebody opened a part of the tree: fill it in
@@ -716,7 +838,7 @@ PathClimb.render = function(o) {
 	branches = [];
 	var h = '<div class="pc-options">'+select('luck', 'Random paths at least', [[0.1, '10% likely'], [0.2, '20% likely'], [0.5, '50% likely'], [1, 'certain']])
 		+select('research', 'Research up to', [9,8,7,6,5,4,3,2,1].map(function(n){ return [n, 'level '+n]; }))
-		+checkbox('uniqueitems', 'Unique items')+checkbox('uniqueunits', 'Unique units')+checkbox('empower', 'Empowerment')+'</div>';
+		+checkbox('uniqueitems', 'Unique items')+checkbox('uniqueunits', 'Unique units')+checkbox('empower', 'Empowerment')+checkbox('leaders', 'Troops made commanders')+'</div>';
 	h += '<div class="pc-tiles">'+paths.map(function(r) {
 		var n = reach(r);
 		return '<a class="pc-tile'+(n.top ? '' : ' none')+'" data-goto="climb'+r.path+'" title="recruits alone: '+n.own+', with items and summons: '+n.top+(n.most > n.top ? ', with empowerment: '+n.most : '')+'">'+Format.Paths(r.path)+'<b>'+n.own+(n.top > n.own ? ' &rarr; '+n.top : '')+'</b></a>';
