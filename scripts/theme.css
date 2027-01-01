@@ -249,7 +249,7 @@ tr.row-plain td { background: var(--row); }
 .event-chain .overlay-main { max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; padding: 6px 12px 16px; cursor: default; }
 .ec-note { margin: 4px 0 8px; color: var(--muted); }
 .ec-open, .ec-jump { cursor: pointer; text-decoration: underline; color: var(--link); }
-button.ec-open { text-decoration: none; padding: 4px 10px; color: var(--text); background: var(--field); border: 1px solid var(--field-line); border-radius: 4px; }
+button.ec-open, .er-open { cursor: pointer; text-decoration: none; padding: 4px 10px; color: var(--text); background: var(--field); border: 1px solid var(--field-line); border-radius: 4px; }
 .ec-event { margin: 7px 0; }
 .ec-box { padding: 5px 9px; background: var(--row); border: 1px solid var(--grid-line); border-left: 4px solid var(--grid-line); border-radius: 4px; }
 .ec-event.good > .ec-box { border-left-color: #5c9a45; }
@@ -373,3 +373,20 @@ h2 .pc-btn { margin-left: 6px; vertical-align: middle; }
 #cards-bar[hidden], html.narrow #cards-bar { display: none; }
 #cards-bar button { padding: 5px 12px; background: transparent; color: var(--text); border: 1px solid var(--card-line); border-radius: 6px; cursor: pointer; white-space: nowrap; }
 #cards-bar button:hover, #cards-bar button:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+/* average event rewards (EventRewards.js) */
+.er-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 20px; margin: 6px 0 12px; }
+.er-inputs label { display: block; }
+.er-inputs input[type=range] { display: block; width: 100%; margin: 2px 0 0; accent-color: var(--accent); }
+.er-game { display: flex; flex-wrap: wrap; }
+.er-game input[type=number] { width: 56px; }
+.er-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; }
+.er-tile { padding: 8px 10px; background: var(--row); border: 1px solid var(--grid-line); border-radius: 6px; }
+.er-tile b { display: block; font-size: 15pt; font-variant-numeric: tabular-nums; }
+.er-tile span, .er-tile small { display: block; }
+.er-tile small { color: var(--muted); }
+.event-rewards h4 { margin: 14px 0 4px; }
+.event-rewards .er-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.event-rewards .er-table th, .event-rewards .er-table td { float: none; width: auto; padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--grid-line); }
+.event-rewards .er-table th:first-child, .event-rewards .er-table td:first-child { text-align: left; }
+.er-table .er-now td { background: var(--pick); color: var(--pick-text); font-weight: bold; }

@@ -574,6 +574,7 @@ PaneManager.renderPane = function(ref, isPopup) {
 		case 'merc': 	o = DMI.modctx.merclookup[args[1]]; break;
 		case 'event': 	o = DMI.modctx.eventlookup[args[1]]; break;
 		case 'chain': 	return DMI.EventChain.render(args[1]);
+		case 'rewards': 	return DMI.EventRewards.render();
 		case 'affliction': o = DMI.MAffliction.lookup[args[1]]; break;
 
 		case 'rndmagic':

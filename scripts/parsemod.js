@@ -123,6 +123,8 @@ function _bool_num(c,a,t) {
 	modctx[t][c] = '1';
 }
 function _ignore(c,a,t) {  }
+//how likely random events are. the game keeps these between 0 and max
+function _eventRule(max) { return function(c,a) { modctx.eventrules[c] = Math.max(0, Math.min(max, argnum(a))); }; }
 function _num_pair(c,a,t) {
 	if (a.s) throw "unexpected argument (string)";
 	if (!a.n1) throw "argument missing (number expected)";
@@ -190,6 +192,8 @@ function dropNameless(data, lookup) {
 var modctx = DMI.modctx = {
 	unitplaceholders: {},
 	unloadedevents: [],
+	//the base game's odds of random events: percent of uncommon ones, then percent for each step of a scale
+	eventrules: { eventisrare:15, turmoilevents:2, misfortune:10, luckevents:5 },
 
 	//main mod command switch
 	processCommand: function(cmd, args, warningFn) {
@@ -312,9 +316,9 @@ var modctx = DMI.modctx = {
 		supplymult: _ignore,
 		unresthalfinc: _ignore,
 		unresthalfres: _ignore,
-		eventisrare: _ignore,
+		eventisrare: _eventRule(100),
 		turmoilincome: _ignore,
-		turmoilevents: _ignore,
+		turmoilevents: _eventRule(25),
 		deathincome: _ignore,
 		deathsupply: _ignore,
 		deathdeath: _ignore,
@@ -322,8 +326,8 @@ var modctx = DMI.modctx = {
 		slothresources: _ignore,
 		coldincome: _ignore,
 		coldsupply: _ignore,
-		misfortune: _ignore,
-		luckevents: _ignore,
+		misfortune: _eventRule(100),
+		luckevents: _eventRule(25),
 		researchscale: _ignore,
 		disableoldnations: function(cmd, args) {
 			modctx.disableoldnations = true;

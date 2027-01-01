@@ -16,15 +16,15 @@ id	name	rarity	description	requirements	effects	end
 14	A band of robbers has been roo	-1	A band of robbers has been rooted out and their treasures confiscated.	minunrest 3	gold 250|unrest -10	
 15	A band of robbers has been roo	-1	A band of robbers has been rooted out and their treasures confiscated.	minunrest 3|order 2	gold 350|unrest -20	
 16	A handful of gems have been fo	-1	A handful of gems have been found in a hot valley.	pop0ok 1|heat 1	1d6vis F	
-17	A handful of gems have been fo	-1	A handful of gems have been found in a hot valley.	pop0ok 1|heat 1|luck 0	1d6vis F	
+17	A handful of gems have been fo	-1	A handful of gems have been found in a hot valley.	pop0ok 1|heat 1|luck 0	2d4vis F	
 18	A handful of gems have been fo	-1	A handful of gems have been found in a hot valley.	pop0ok 1|heat 2|luck 0	2d6vis F	
 19	A local wizard has been lynche	-1	A local wizard has been lynched after allegations of turning a peasant into a frog. His magical resources have been transported to the lab.	chaos -1|minpop 10|land 1	1d6vis F|1d6vis F	
 20	A local mage has been lynched 	-1	A local mage has been lynched after allegations of turning a peasant into an oyster. His magical resources have been transported to the lab.	chaos -1|minpop 10|land 0	1d6vis F|1d6vis F	
 21	Lightning struck a large bould	-1	Lightning struck a large boulder and afterwards a handful of gems could be found where the boulder had been cracked.	pop0ok 1	1d6vis A	
-22	Lightning struck a large bould	-1	Lightning struck a large boulder and afterwards a handful of gems could be found where the boulder had been cracked.	pop0ok 1|luck 1	1d6vis A	
+22	Lightning struck a large bould	-1	Lightning struck a large boulder and afterwards a handful of gems could be found where the boulder had been cracked.	pop0ok 1|luck 1	2d4vis A	
 23	Lightning struck a large bould	-1	Lightning struck a large boulder and afterwards a handful of gems could be found where the boulder had been cracked.	pop0ok 1|luck 2	2d6vis A	
 24	A handful of gems have been fo	-1	A handful of gems have been found in the shards of a broken mirror.	pop0ok 1	1d6vis G	
-25	A handful of gems have been fo	-1	A handful of gems have been found in the shards of a broken mirror.	pop0ok 1|luck 1	1d6vis G	
+25	A handful of gems have been fo	-1	A handful of gems have been found in the shards of a broken mirror.	pop0ok 1|luck 1	2d4vis G	
 26	A handful of gems have been fo	-1	A handful of gems have been found in the shards of a broken mirror.	pop0ok 1|luck 2	2d6vis G	
 27	A magical bird of wondrous col	-1	A magical bird of wondrous colors has been found. Small gems were hidden in its feathers.	land 1|unluck -1	1d3vis Elemental	
 28	A magical bird of wondrous col	-1	A magical bird of wondrous colors has been found. Small gems were hidden in its feathers.	land 1|luck 2	1d6vis Elemental	
@@ -33,17 +33,17 @@ id	name	rarity	description	requirements	effects	end
 31	A magical fish of wondrous col	-1	A magical fish of wondrous colors has been caught. Small gems were found in its belly.	land 0|luck 2	1d6vis Elemental	
 32	A magical fish of wondrous col	-1	A magical fish of wondrous colors has been caught. A handful of small gems were found in its belly.	freshwater 1|luck 0|magic -1	1d6vis Elemental	
 33	A handful of gems have been fo	-1	A handful of gems have been found in a small stream.	land 1|unluck -1	1d3vis W	
-34	A handful of gems have been fo	-1	A handful of gems have been found in a small stream.	land 1|luck 1	1d6vis W	
+34	A handful of gems have been fo	-1	A handful of gems have been found in a small stream.	land 1|luck 1	2d4vis W	
 35	A few magic gems have been fou	-1	A few magic gems have been found in an enormous icicle.	pop0ok 1|land 1|cold 2	2d6vis W	
 36	A handful of magic gems have b	-1	A handful of magic gems have been found in a deep ravine.	pop0ok 1	1d6vis E	
 37	A handful of magic gems were f	-1	A handful of magic gems were found under a huge rock.	pop0ok 1|unluck -1	1d6vis E	
-38	A handful of magic gems were f	-1	A handful of magic gems were found under a huge rock.	pop0ok 1|luck 2	1d6vis E	
+38	A handful of magic gems were f	-1	A handful of magic gems were found under a huge rock.	pop0ok 1|luck 2	2d4vis E	
 39	A handful of magic gems were f	-1	A handful of magic gems were found under a huge rock.	pop0ok 1|luck 3	2d6vis E	
 40	A handful of magic gems have b	-1	A handful of magic gems have been found on a starry night.	pop0ok 1|magic 1	2d6vis S	
 41	A handful of magic gems have b	-1	A handful of magic gems have been found in an abandoned graveyard.	pop0ok 1|death 1	2d6vis D	
 42	A few magic gems have been fou	-1	A few magic gems have been found in the moss growing in a torture chamber.	pop0ok 1|land 0	nation 5|1d6vis F	
 43	A few magic gems have been fou	-1	A few magic gems have been found in the black algae covering the floors of a torture chamber.	pop0ok 1|land 0	1d6vis D	
-44	A handful of magic gems have b	-1	A handful of magic gems have been found in the verdant greenery.	growth 1	1d6vis N	
+44	A handful of magic gems have b	-1	A handful of magic gems have been found in the verdant greenery.	growth 1	2d4vis N	
 45	A few gems have been found in 	-1	A few gems have been found in the split trunk of an oak.	land 1|unluck -1	1d6vis N	
 46	Magical gems have been found i	-1	Magical gems have been found in the split trunk of an oak.	land 1|luck 0	2d6vis N	
 47	A local slave-lord is seeking 	-1	A local slave-lord is seeking absolution for his sins. He has donated some virgins to your cause.	minpop 100|land 1|unluck -1	1d6vis B	
@@ -128,7 +128,7 @@ id	name	rarity	description	requirements	effects	end
 126	An annoying leprechaun was cap	-2	An annoying leprechaun was captured by a simple cobbler who sold him to you for a little gold. When persuaded with burning iron, the leprechaun revealed the location of his treasure trove. A magic item and a pile of gold coins were found underneath a dung heap.	luck 1|magic 1|fullowner 57|land 1	magicitem 3|gold 99	
 127	A great treasure has been foun	-2	A great treasure has been found! A fortune in gold, one magic item and a huge amount of magic gems have been found and transported to the arcane laboratory.	luck 3|maxunrest 50|turn 10	gold 3000|magicitem 3|4d6vis F|1d3vis All	
 128	A great treasure has been foun	-2	A great treasure has been found! A fortune in gold, magic items and a huge amount of magic gems have been found and transported to the arcane laboratory.	luck 4|maxunrest 50|turn 15	gold 3000|magicitem 2|magicitem 2|2d6vis S|1d6vis All	
-129	A great treasure has been foun	-2	A great treasure has been found! A fortune in gold, magic items and a huge amount of magic gems have been found and transported to the arcane laboratory.	luck 5|maxunrest 50|turn 15	gold 3000|magicitem 1|magicitem 1|magicitem 1|3d6vis F|1d6vis All	
+129	A great treasure has been foun	-2	A great treasure has been found! A fortune in gold, magic items and a huge amount of magic gems have been found and transported to the arcane laboratory.	luck 5|maxunrest 50|turn 15	gold 3000|magicitem 1|magicitem 1|magicitem 1|3d6vis F|2d4vis All	
 130	A great caravan from a distant	-2	A great caravan from a distant land arrived in the province. Merchants from far and wide gathered and there was much commerce.	turn 6|noseason 3|minpop 200|order 1	gold 1500	
 131	A great market was held in the	-2	A great market was held in the province. Merchants from far and wide gathered and there was much commerce.	turn 3|noseason 3|minpop 200|order 1	gold 600	
 132	Ravagus, the Master of Flames,	-2	Ravagus, the Master of Flames, has sent his man-born son to serve you. In return he expects you to set the world on fire.	pop0ok 1|waste 1|magic 2|heat 3|land 1|unique 1	nation -2|com 389|A100 527|A100 527	
@@ -1703,7 +1703,7 @@ id	name	rarity	description	requirements	effects	end
 1701	A King long since dead has com	-2	A King long since dead has come to fulfill his ancient obligation.	turn 25|land 1|luck 3|death 2	nation -2|com 299|A600 533	
 1702	In the ruins of a broken tower	-2	In the ruins of a broken tower, a wealth of magic gems were found!	luck 1|magic 0|land 1	1d3vis Elemental	
 1703	In the ruins of a broken tower	-2	In the ruins of a broken tower, a wealth of magic gems were found!	luck 2|magic 0|land 1	1d6vis Elemental	
-1704	In the ruins of a broken tower	-2	In the ruins of a broken tower, a wealth of magic gems were found!	luck 3|magic 0|land 1	1d6vis Elemental	
+1704	In the ruins of a broken tower	-2	In the ruins of a broken tower, a wealth of magic gems were found!	luck 3|magic 0|land 1	2d4vis Elemental	
 1705	The carcass of a True Dragon h	-2	The carcass of a True Dragon has been found, still bleeding from its wounds! Beneath the beast, the mangled body of its killer was found along with his equipment. Your mages have been able to distill a wealth of magic gems from its blood, and its hide has been fashioned into suits of armor. [Red Dragon Scale Mail]	9600 20|luck 2|magic 1	1d6vis F|1d6vis F|magicitem 9|magicitem 9	
 1706	The carcass of a True Dragon h	-2	The carcass of a True Dragon has been found, still bleeding from great wounds! How it was slain remains a mystery. Your mages have been able to distill a wealth of magic gems from its blood, and its hide has been fashioned into suits of armor. [Red Dragon Scale Mail]	9600 20|luck 2|magic 0	2d6vis F|2d6vis F|magicitem 9|magicitem 9	
 1707	The carcass of a True Dragon h	-2	The carcass of a True Dragon has been found, still bleeding from great wounds! How it was slain remains a mystery. Your mages have been able to distill a wealth of magic gems from its blood, and its hide has been fashioned into suits of armor. [Red Dragon Scale Mail]	9600 20|luck 3|magic 0	4d6vis F|4d6vis F|magicitem 9|magicitem 9|magicitem 9	
@@ -1745,10 +1745,10 @@ id	name	rarity	description	requirements	effects	end
 1743	Seafarers have found a new por	-1	Seafarers have found a new port of call with lucrative trade. They are bringing home valuable wares and tax gains have increased.	coast 1|luck 3|minpop 200	landgold 25	
 1744	A treasure has been found!	-1	A treasure has been found!	luck 1|turn 15	gold 500|1d3vis Elemental|magicitem 2	
 1745	A treasure has been found!	-1	A treasure has been found!	luck 2|turn 15	gold 1000|1d6vis Elemental|magicitem 3	
-1746	A treasure has been found!	-1	A treasure has been found!	luck 3|turn 15	gold 1500|1d6vis Elemental|magicitem 4	
+1746	A treasure has been found!	-1	A treasure has been found!	luck 3|turn 15	gold 1500|2d4vis Elemental|magicitem 4	
 1747	A hidden laboratory has been f	-1	A hidden laboratory has been found and claimed in your name.	luck 1|lab 0|unique 2	lab 1|1d3vis Sorcery|magicitem 2	
 1748	A hidden laboratory has been f	-1	A hidden laboratory has been found and claimed in your name.	luck 2|lab 0|unique 2	lab 1|1d6vis Sorcery|magicitem 3	
-1749	A hidden laboratory has been f	-1	A hidden laboratory has been found and claimed in your name.	luck 3|lab 0|unique 2	lab 1|1d6vis Sorcery|magicitem 4	
+1749	A hidden laboratory has been f	-1	A hidden laboratory has been found and claimed in your name.	luck 3|lab 0|unique 2	lab 1|2d4vis Sorcery|magicitem 4	
 1750	New trade routes have been ope	-1	New trade routes have been opened.	luck 1	landgold 10	
 1751	New trade routes have been ope	-1	New trade routes have been opened.	luck 2	landgold 20	
 1752	A series of unfortunate events	1	A series of unfortunate events have redirected important trade routes to other lands.	unluck 1|minpop 200|land 1	landgold -10	
@@ -1805,27 +1805,27 @@ id	name	rarity	description	requirements	effects	end
 1803	In the droppings of some fabul	-2	In the droppings of some fabulous beast, magical gems have been found!	magic 1|land 1	1d3vis S|1d3vis S	
 1804	In the droppings of some fabul	-2	In the droppings of some fabulous beast, magical gems have been found!	magic 2|land 1	1d3vis S|1d3vis S|1d3vis S	
 1805	In the droppings of some fabul	-2	In the droppings of some fabulous beast, magical gems have been found!	magic 3|land 1	1d3vis S|1d3vis S|1d3vis S|1d3vis S	
-1806	A fabulous beast has been slai	-2	A fabulous beast has been slain. In its belly were found a wealth of magical gems!	magic 3|land 1	1d6vis All	
+1806	A fabulous beast has been slai	-2	A fabulous beast has been slain. In its belly were found a wealth of magical gems!	magic 3|land 1	2d4vis All	
 1807	The Lair of a hideous troll ha	-1	The Lair of a hideous troll has been found. Within were the bones of unfortunate travelers. Among the dreadful remnants, gold and magical gems were found. The troll itself escaped.	magic 1|land 1	gold 50|1d3vis All	
 1808	The Lair of a hideous troll ha	-1	The Lair of a hideous troll has been found. Within were the bones of unfortunate travelers. Among the dreadful remnants, gold and magical gems were found. The troll itself escaped.	magic 2|land 1	gold 50|1d6vis All	
-1809	The Lair of a hideous troll ha	-1	The Lair of a hideous troll has been found. Within were the bones of unfortunate travelers. Among the dreadful remnants, gold and magical gems were found. The troll itself escaped.	magic 3|land 1	gold 50|1d6vis All|magicitem 2	
+1809	The Lair of a hideous troll ha	-1	The Lair of a hideous troll has been found. Within were the bones of unfortunate travelers. Among the dreadful remnants, gold and magical gems were found. The troll itself escaped.	magic 3|land 1	gold 50|2d4vis All|magicitem 2	
 1810	Strange plants have sprouted i	-2	Strange plants have sprouted in the rye fields this summer. Among their roots magical gems have been found!	magic 1|season 1|farm 1	1d6vis N	
 1811	Strange plants have sprouted i	-2	Strange plants have sprouted in the rye fields this summer. Among their roots magical gems have been found!	magic 2|season 1|farm 1	2d6vis N	
 1812	Strange plants have sprouted i	-2	Strange plants have sprouted in the rye fields this summer. Among their roots magical gems have been found!	magic 3|season 1|farm 1	3d6vis N	
 1813	The nest of an Amphisbaena has	-2	The nest of an Amphisbaena has been found, wherein lay some magical gems.	magic 1|noseason 3|land 1	1d6vis Elemental	
-1814	The nest of an Amphisbaena has	-2	The nest of an Amphisbaena has been found, wherein lay some magical gems.	magic 2|noseason 3|land 1	1d6vis Elemental	
+1814	The nest of an Amphisbaena has	-2	The nest of an Amphisbaena has been found, wherein lay some magical gems.	magic 2|noseason 3|land 1	2d4vis Elemental	
 1815	The nest of an Amphisbaena has	-2	The nest of an Amphisbaena has been found, wherein lay some magical gems.	magic 3|noseason 3|land 1	2d6vis Elemental	
 1816	The nest of a Griffon has been	-2	The nest of a Griffon has been found. Among the eggs lay some items of power!	magic 1|noseason 3|mountain 1	magicitem 1|magicitem 1	
 1817	The nest of a Griffon has been	-2	The nest of a Griffon has been found. Among the eggs lay some items of power!	magic 2|noseason 3|mountain 1	magicitem 2|magicitem 2	
 1818	The nest of a Griffon has been	-2	The nest of a Griffon has been found. Among the eggs lay some items of power!	magic 3|noseason 3|mountain 1	magicitem 3|magicitem 3	
 1819	Some basilisk eggs have been f	-2	Some basilisk eggs have been found and distilled into magical gems.	magic 1|noseason 3|land 1	1d6vis E	
-1820	Some basilisk eggs have been f	-2	Some basilisk eggs have been found and distilled into magical gems.	magic 2|noseason 3|land 1	1d6vis E	
+1820	Some basilisk eggs have been f	-2	Some basilisk eggs have been found and distilled into magical gems.	magic 2|noseason 3|land 1	2d4vis E	
 1821	Some basilisk eggs have been f	-2	Some basilisk eggs have been found and distilled into magical gems.	magic 3|noseason 3|land 1	2d6vis E	
 1822	The Lair of a Sea Serpent has 	-1	The Lair of a Sea Serpent has been found. Within were the bones of unfortunate travelers. Among the dreadful remnants, gold and magical gems were found. The beast itself escaped.	magic 1|land 0	gold 50|1d3vis Elemental|1d3vis Elemental|1d3vis Elemental|1d3vis Elemental	
 1823	The Lair of a Sea Serpent has 	-1	The Lair of a Sea Serpent has been found. Within were the bones of unfortunate travelers. Among the dreadful remnants, gold and magical gems were found. The beast itself escaped.	magic 2|land 0	gold 50|1d3vis Elemental|1d6vis S|1d6vis S|1d6vis S	
-1824	The Lair of a Sea Serpent has 	-1	The Lair of a Sea Serpent has been found. Within were the bones of unfortunate travelers. Among the dreadful remnants, gold and magical gems were found. The beast itself escaped.	magic 3|land 0	gold 50|1d3vis Elemental|1d6vis S|1d3vis Elemental|1d6vis D	
+1824	The Lair of a Sea Serpent has 	-1	The Lair of a Sea Serpent has been found. Within were the bones of unfortunate travelers. Among the dreadful remnants, gold and magical gems were found. The beast itself escaped.	magic 3|land 0	gold 50|1d3vis Elemental|2d4vis S|1d3vis Elemental|1d6vis D	
 1825	Strange corals have sprouted i	-2	Strange corals have sprouted in a previously unexplored part of the sea. Among them lay scattered magical gems of different colors.	magic 1|land 0	1d6vis Elemental	
-1826	Strange corals have sprouted i	-2	Strange corals have sprouted in a previously unexplored part of the sea. Among them lay scattered magical gems of different colors.	magic 2|land 0	1d6vis Elemental	
+1826	Strange corals have sprouted i	-2	Strange corals have sprouted in a previously unexplored part of the sea. Among them lay scattered magical gems of different colors.	magic 2|land 0	2d4vis Elemental	
 1827	Strange corals have sprouted i	-2	Strange corals have sprouted in a previously unexplored part of the sea. Among them lay scattered magical gems of different colors.	magic 3|land 0	2d6vis Elemental	
 1828	The withered and ancient skele	-2	The withered and ancient skeleton of a great sea monster has been found. Within its ribcage, covered by sediment, lay a heap of magical gems!	magic 1|land 0	1d3vis S|1d3vis S	
 1829	The withered and ancient skele	-2	The withered and ancient skeleton of a great sea monster has been found. Within its ribcage, covered by sediment, lay a heap of magical gems!	magic 2|land 0	1d3vis S|1d3vis S|1d3vis S	
@@ -1837,10 +1837,10 @@ id	name	rarity	description	requirements	effects	end
 1835	A Knight clad in black has com	-2	A Knight clad in black has come with his men to serve their dark master.	pathblood 2|land 1|death 2|turn 35|unique 1	nation -2|com 489|addequip 2|4d6units 489	
 1836	A small band of adventurers ha	-2	A small band of adventurers have come to seek fortune in your service.	luck 2|land 1|capital 1|growth 0|unique 1	nation -2|com 2323|com 2323|com 2323|addequip 2	
 1837	A tree in the orchard of one o	-2	A tree in the orchard of one of the farmers has borne magical fruit!	luck 1|magic 1|growth 1|farm 1|season 2	1d6vis Elemental|1d3vis S|1d3vis S	
-1838	A tree in the orchard of one o	-2	A tree in the orchard of one of the farmers has borne magical fruit!	luck 2|magic 1|growth 1|farm 1|season 2	1d6vis Elemental|1d3vis S|1d3vis S|1d3vis S	
+1838	A tree in the orchard of one o	-2	A tree in the orchard of one of the farmers has borne magical fruit!	luck 2|magic 1|growth 1|farm 1|season 2	2d4vis Elemental|1d3vis S|1d3vis S|1d3vis S	
 1839	A tree in the orchard of one o	-2	A tree in the orchard of one of the farmers has borne magical fruit!	luck 3|magic 1|growth 1|farm 1|season 2	2d6vis Elemental|1d3vis S|1d3vis S|1d3vis S|1d3vis S	
 1840	A fabulous peacock has been fo	-2	A fabulous peacock has been found. Within its eggs lie magical gems!	luck 1|magic 1|growth 1|land 1|noseason 3	1d6vis Elemental|1d3vis S|1d3vis S	
-1841	A fabulous peacock has been fo	-2	A fabulous peacock has been found. Within its eggs lie magical gems!	luck 2|magic 1|growth 1|land 1|noseason 3	1d6vis Elemental|1d3vis S|1d3vis S|1d3vis S	
+1841	A fabulous peacock has been fo	-2	A fabulous peacock has been found. Within its eggs lie magical gems!	luck 2|magic 1|growth 1|land 1|noseason 3	2d4vis Elemental|1d3vis S|1d3vis S|1d3vis S	
 1842	A fabulous peacock has been fo	-2	A fabulous peacock has been found. Within its eggs lie magical gems!	luck 3|magic 1|growth 1|land 1|noseason 3	2d6vis Elemental|1d3vis S|1d3vis S|1d3vis S|1d3vis S	
 1843	The forest has grown wild. Tho	2	The forest has grown wild. Thorns and bramble make the footpaths impassable, wild beast prey upon cattle and travelers alike. This has hampered trade and hindered access to the forest.	growth 2|unluck 0|forest 1|noseason 3	landgold -5|landprod -5	
 1844	The forest has grown wild. Tho	2	The forest has grown wild. Thorns and bramble make the footpaths impassable, wild beast prey upon cattle and travelers alike. This has hampered trade and hindered access to the forest.	growth 2|unluck 1|forest 1|noseason 3	landgold -10|landprod -10	
@@ -1851,7 +1851,7 @@ id	name	rarity	description	requirements	effects	end
 1849	A dead goat has been found flo	-2	A dead goat has been found floating near the shore. In its rotting belly a handful of death gems were found.	maxunrest 10|minpop 50|coast 1|9600 10	2d6vis D	
 1850	A fertility festival was held 	1	A fertility festival was held in the province. Cattle were sacrificed to a local bloodthirsty deity and faith is decreasing. Consequently the kelp harvest was very good and tax collection has increased.	maxdominion 3|mydominion 1|season 1|minpop 50|land 0	incdom -2|decscale2 Death|taxboost 100	
 1851	Recent turmoil has been subdue	-1	Recent turmoil has been subdued by the competent garrison commander.	minunrest 20|poptype 65|mindef 12|order -1	unrest -30|decscale Turmoil|nation -2|com 976	
-1852	Those are pearls that were his	-1	Those are pearls that were his eyes! In the eye sockets of some drowned sailors astral pearls were found.	land 0|9600 25	1d6vis S	
+1852	Those are pearls that were his	-1	Those are pearls that were his eyes! In the eye sockets of some drowned sailors astral pearls were found.	land 0|9600 25	2d4vis S	
 1853	A local gravedigger has heard 	-1	A local gravedigger has heard scratching and howling from beneath the stone slab covering an old grave. He refuses to open it unless a Black Priest is present. [Black Forest]	fornation 101|turn 20|unique 1|nearbysite 1|code 0	code -11	
 1854	The grave has been opened unde	0	The grave has been opened under the supervision of a Black Priest. Underneath the heavy stone slab a vampire was trapped! It has now joined your cause.	monster 740|code -11	code 0|nation -2|com 3274	
 1855	The Time of the Northmen is at	11	The Time of the Northmen is at hand! They worship a heathen Idol, paying him tribute in blood and plunder! If it is destroyed, their resolve may weaken.	capital 0|story 1|unique 1|turn 23|coast 1|season 1|code 0|noera 3|fort 0|maxtroops 20|8000 28	code -19|5E00 -14|com 2449|holyboost 1|holyboost 1|addequip 1|4com 2532|16d6units 2531|10d6units 2533|2d6units 544	
@@ -2085,7 +2085,7 @@ id	name	rarity	description	requirements	effects	end
 2083	A being of vines and moss has 	1	A being of vines and moss has attacked one of your commanders!	commander 1|forest 1|anycode -40	2700 2|assassin 362	
 2084	The forces that sleep deep in 	0	The forces that sleep deep in the earth have awakened to the call of Gaia. They come to rid the land from the influence of civilization!	9600 2|mountain 1|anycode -40	2com 561|9C00 3741	
 2085	The wild beasts have grown in 	0	The wild beasts have grown in number lately, coming near settlements and harassing travelers. Now a pack of wolves have attacked one of the villages, forcing the local defence to intervene. Some peasants have joined the soldiers.	9600 1|mindef 1|maxtroops 8|forest 1|anycode -40	4com 284|10d6units 284|nation -2|com 1565|4d6units 1565	
-2086	At sowing time, magical gems w	0	At sowing time, magical gems were found in the fertile soil.	9600 4|farm 1|season 0|growth -2|anycode -40	1d6vis N	
+2086	At sowing time, magical gems w	0	At sowing time, magical gems were found in the fertile soil.	9600 4|farm 1|season 0|growth -2|anycode -40	2d4vis N	
 2087	A Cult of Gaia has gained foot	0	A Cult of Gaia has gained foothold among the people.	forest 1|9600 4|freesites 1|code 0|anycode -40	code 172|incdom -3|decscale2 Death	
 2088	The forest has grown wild. Tho	0	The forest has grown wild. Thorns and bramble make the footpaths impassable, wild beast prey upon cattle and travelers alike. This has hampered trade and hindered access to the forest.	forest 1|9600 4|noseason 3|anycode -40	landgold -8|landprod -5	
 2089	The forest has expanded unnatu	0	The forest has expanded unnaturally, encroaching on arable land. People have been forced to move.	9600 2|noseason 3|forest 1|code 0|anycode -40	code -27|emigration 3|landgold -3	
@@ -2144,7 +2144,7 @@ id	name	rarity	description	requirements	effects	end
 2142	In the midst of winter, orchar	0	In the midst of winter, orchards have born magical fruit!	9600 2|magic 1|land 1|season 3|code -26	code 0|2d6vis N	
 2143	A Woodhenge Druid has traveled	0	A Woodhenge Druid has traveled deep into the forest to seek wisdom. Afterwards, his powers of magic seems to have grown.	9600 5|monster 105|forest 1|growth 1|code -26	code 0|natureboost 105	
 2144	Strange corals have sprouted i	0	Strange corals have sprouted in a previously unexplored part of the sea. Among them lay scattered magical gems of different colors.	9600 3|land 0|code -26	code 0|1d6vis Elemental	
-2145	A tree in the orchard of one o	0	A tree in the orchard of one of the farmers has borne magical fruit!	9600 3|season 2|farm 1|code -26	code 0|1d6vis Elemental|1d3vis S|1d3vis S|1d3vis S	
+2145	A tree in the orchard of one o	0	A tree in the orchard of one of the farmers has borne magical fruit!	9600 3|season 2|farm 1|code -26	code 0|2d4vis Elemental|1d3vis S|1d3vis S|1d3vis S	
 2146	A spirit of summer has awoken 	0	A spirit of summer has awoken early, bringing summer and prosperity to the land!	9600 3|season 0|code -26	decscale2 Cold|decscale2 Cold|taxboost 200|landgold 3	
 2147	Men have been lost in the wood	0	Men have been lost in the woods. Locals say a dryad has lured them. A nature mage may be able to cull some secrets from her.	9600 3|forest 1|growth -1|code -26	code 175|stealthcom 237|decscale Drain	
 2148	During the seasonal offerings 	0	During the seasonal offerings to the spirits of the earth, one of them has indeed appeared!	9600 1|luck -1|code -26	code 0|nation -2|com 561	
@@ -2166,7 +2166,7 @@ id	name	rarity	description	requirements	effects	end
 2164	Some adventurers are fleeing f	0	Some adventurers are fleeing from the forest, pursued by creatures of root and vine. The local defence has come to their aid and if they survive the foolish heroes will join your cause.	9600 20|mindef 1|code -28	code -30|com 330|2d6units -12|nation -2|com 330|4com -13|addequip 2	
 2165	The leader of the party of adv	0	The leader of the party of adventurers claim to have found a magical grove in the forest. It is guarded by sinister druids and their magical servants. One of the adventurers was caught and her friends now want to lead a rescue party into the forest.	monster 2327|code -30	code -31|6B00 1	
 2166	Traveling into the ancient woo	0	Traveling into the ancient woods, an enclave of bloodhenge druids have been encountered and a battle to the death ensued.	mintroops 10|monster 2327|code -31	code -32|4com 122|addequip 1|4com 122|AB00 -12	
-2167	The bloodhenge druids have bee	0	The bloodhenge druids have been defeated, their treasures stolen and the prisoner released!	nomonster 122|code -32	code 0|nation -2|com 2332|1d6vis N|magicitem 2	
+2167	The bloodhenge druids have bee	0	The bloodhenge druids have been defeated, their treasures stolen and the prisoner released!	nomonster 122|code -32	code 0|nation -2|com 2332|2d4vis N|magicitem 2	
 2168	One of your mages has traveled	-1	One of your mages has traveled deep into the forest to seek wisdom and returned with deeper knowledge of the arts.	pathnature 1|forest 1|growth 1|code -26	code 0|pathboost 6	
 2169	The hoburgers have proliferate	0	The hoburgers have proliferated.	9600 5|monster 273|code -26	nation -2|2d6units 273|A400 483|A100 271	
 2170	One of your priests has held s	0	One of your priests has held service at the Grove of Revelry. The ritual has given deepened knowledge of the mysteries. Faith has increased. [Grove of Revelry]	unique 3|9600 20|dominion 2|growth 0|anycode -25|foundsite 1	pathboost 9|incdom 3	
@@ -2176,7 +2176,7 @@ id	name	rarity	description	requirements	effects	end
 2174	After the night of the full mo	0	After the night of the full moon, magical gems were found in the fields.	9600 4|farm 1|noseason 3|code -26	code 0|2d6vis N	
 2175	When plowing, a farmer has fou	0	When plowing, a farmer has found magical gems in the fertile soil.	9600 4|farm 1|growth 0|season 0|code -26	code 0|2d6vis E	
 2176	A thunderstorm has raged acros	-1	A thunderstorm has raged across the mountains. Afterwards, a gorge was found where previously the earth was unbroken. Some say the cyclopean sons of Gaia had been fighting among the peaks. [Gorge]	mountain 1|freesites 1|code -26	newsite -1	
-2177	A runaway thief was slain in t	0	A runaway thief was slain in the fields. Where his blood soaked the earth, magical gems crystallized in the soil.	9600 2|land 1|unique 3|chaos 0|code -26	1d6vis E	
+2177	A runaway thief was slain in t	0	A runaway thief was slain in the fields. Where his blood soaked the earth, magical gems crystallized in the soil.	9600 2|land 1|unique 3|chaos 0|code -26	2d4vis E	
 2178	Some of your captive virgins a	1	Some of your captive virgins are with child!	gem 8|code -26	gemloss B	
 2179	A swallow was seen chasing an 	2	A swallow was seen chasing an eagle. This could be interpreted as an omen of war.	land 1|turn 12|code 0	code -33|incscale2 Misfortune|unrest 3	
 2180	The governor of the province i	2	The governor of the province is preparing for war.	land 1|turn 12|code 0	code -33|defence 8	
@@ -2823,7 +2823,7 @@ id	name	rarity	description	requirements	effects	end
 2821	Tracks on the shore reveal tha	0	Tracks on the shore reveal that groups of creatures emerge from the sea at night-time and roam the coast, probably returning at dawn. A patrolling force may be able to intercept them.	code 227	code 228|order 0	
 2822	Some tracks were found at the 	0	Some tracks were found at the shore, revealing that some kind of creatures emerge from the sea to roam the coast. Unfortunately, your men were set upon by a pack of these monsters! [Bottle of Living Water]	9600 20|targorder 3|code 227	code 0|com 1409|addequip 9|10d6units 1064	
 2823	A smugglers cave was found, it	0	A smugglers cave was found, its contents claimed by the treasury.	targorder 3|9600 20|unique 1|code 228	gold 400|magicitem 1|magicitem 1	
-2824	Some magic pearls were found a	0	Some magic pearls were found at the shore.	targorder 3|9600 20|unique 2|code 228	1d6vis S	
+2824	Some magic pearls were found a	0	Some magic pearls were found at the shore.	targorder 3|9600 20|unique 2|code 228	2d4vis S	
 2825	The sea-creatures have been in	0	The sea-creatures have been intercepted! The pack is lead on a frenzied hunt by a proud ichtycentaur. [Bottle of Living Water]	9600 70|code 228|targorder 3	code 0|com 1409|addequip 9|6d6units 1064	
 2826	Winter has come, putting an en	0	Winter has come, putting an end to the strange occurrences plaguing the coastal province.	season 3|code 228|code 228	code 0	
 2827	More of the strange howling ha	0	More of the strange howling has been heard along the coast. People have disappeared and locals are upset.	9600 15|noseason 3|unique 3|code 227|code 227	unrest 15	
@@ -2861,11 +2861,11 @@ id	name	rarity	description	requirements	effects	end
 2859	With barely a thought you util	0	With barely a thought you utilize the power of astral magic to unravel the elegant but insufficient wards that surround the Throne. [The Throne of Elements]	claimedthrone 1|targpath4 1|targpath3 4|9600 33|code 237	code 0	
 2860	The runes of the Throne have b	0	The runes of the Throne have been disturbed by the investigations, but there is no sign of any overt effects...	targorder 100|code 239	code 238	
 2861	It seems the wards can be disp	0	It seems the wards can be dispelled by someone well versed in the corresponding element. According to ancient texts it must be done in a certain order, 'like the passing of the seasons'. There are also hints in local lore that the guardians of the throne will only appear during springtime.	targorder 100|targpath1 53|unique 1|code 244|code 244	code 239|order 256	
-2862	A master of air magic has unra	0	A master of air magic has unraveled the first rune of warding on the throne! Some of the gems that were locked into the spell have been retrieved.	targorder 108|targpath2 1|code 239	code 240|1d6vis A	
+2862	A master of air magic has unra	0	A master of air magic has unraveled the first rune of warding on the throne! Some of the gems that were locked into the spell have been retrieved.	targorder 108|targpath2 1|code 239	code 240|2d4vis A	
 2863	Spring has come, and yet the m	0	Spring has come, and yet the magic wards on the throne have not been broken. This bodes ill!	season 0|unique 1|code 242|code 242|code 242|code 242	code 244|order 0	
-2864	A master of fire magic has unr	0	A master of fire magic has unraveled the second rune of warding on the throne! Some of the gems that were locked into the spell have been retrieved.	targorder 108|targpath2 0|code 240	code 241|1d6vis F	
-2865	A master of earth magic has un	0	A master of earth magic has unraveled the third rune of warding on the throne! Some of the gems that were locked into the spell have been retrieved.	targorder 108|targpath2 3|code 241	code 242|1d6vis E	
-2866	A master of water magic has un	0	A master of water magic has unraveled the last rune of warding on the throne! Some of the gems that were locked into the spell have been retrieved.	targorder 108|targpath2 2|code 242	code 243|1d6vis W	
+2864	A master of fire magic has unr	0	A master of fire magic has unraveled the second rune of warding on the throne! Some of the gems that were locked into the spell have been retrieved.	targorder 108|targpath2 0|code 240	code 241|2d4vis F	
+2865	A master of earth magic has un	0	A master of earth magic has unraveled the third rune of warding on the throne! Some of the gems that were locked into the spell have been retrieved.	targorder 108|targpath2 3|code 241	code 242|2d4vis E	
+2866	A master of water magic has un	0	A master of water magic has unraveled the last rune of warding on the throne! Some of the gems that were locked into the spell have been retrieved.	targorder 108|targpath2 2|code 242	code 243|2d4vis W	
 2867	Four robed men have appeared i	0	Four robed men have appeared in the province. They are masters of their respective orders, sworn to protect the Throne of Elements. You have proven worthy, and they will now serve your will.	code 243	code 0|nation -2|com 93|pathboost 1|com 93|pathboost 1|com 93|pathboost 1|pathboost 1|com 93|pathboost 1	
 2868	A violent thunderstorm has str	0	A violent thunderstorm has struck! From the roiling sky a host of magical beings sweep down towards the Throne. They are led by a robed man. [Winged Helmet]	9600 90|season 0|unique 1|code 244	kill 2|taxboost -100|com 93|pathboost 1|pathboost 1|addequip 1|addequip 1|4com 92|pathboost 1|addequip 1|2d6units 520|4d6units 513|9C00 3722|9C00 3722|9C00 3722|2d6units 520	
 2869	Fire ravages the countryside. 	0	Fire ravages the countryside. From the flames comes a host of magical beings, led by a man of power![Red Dragon Scale Mail]	season 1|unique 1|4700 1|code 244	kill 1|unrest 10|taxboost -50|decscale2 Cold|com 99|pathboost 0|pathboost 0|addequip 1|addequip 1|4com 98|pathboost 0|addequip 1|2d6units 515|9C00 814|9C00 814|9C00 814|9C00 814|9C00 814|1d6units 527	
@@ -2967,7 +2967,7 @@ id	name	rarity	description	requirements	effects	end
 2965	The cleared tunnels seem to co	0	The cleared tunnels seem to connect to caves used by those beings that dwell beneath the soil. Some of these monsters have now strayed into the newly cleared passages! [Spell Focus]	unique 1|targorder 100|9600 25|code 258	2com 2492|addequip 9|2d6units 2492	
 2966	Your men advance into the dept	0	Your men advance into the depths. Rough cut passages lead leagues down into the crust of the earth. They end by the shores of a massive lake of magma and by those shores stand an ancient altar, eroded by the workings of time. If once again consecrated, perhaps it could be put to use again. [Magma Cave]	unique 1|targorder 100|9600 25|code 258	code 259|newsite -1|order 19	
 2967	Your men advance into the dept	0	Your men advance into the depths. Rough cut passages lead leagues down into the crust of the earth. They end by the shores of a massive lake of magma. By those shores stand an ancient altar, eroded by the workings of time. If once again consecrated, perhaps it could be put to use again. [Magma Cave]	unique 1|targorder 101|code 258|code 258	code 259|newsite -1|order 19	
-2968	Sunken into the magma, a treas	0	Sunken into the magma, a treasure chest of enchanted stone has been found and skillfully retrieved! [Rod of the Phoenix]	unique 1|luck 1|targorder 100|9600 20|code 259	magicitem 9|1d6vis F|gold 150|magicitem 9	
+2968	Sunken into the magma, a treas	0	Sunken into the magma, a treasure chest of enchanted stone has been found and skillfully retrieved! [Rod of the Phoenix]	unique 1|luck 1|targorder 100|9600 20|code 259	magicitem 9|2d4vis F|gold 150|magicitem 9	
 2969	The cleared tunnels seem to co	0	The cleared tunnels seem to connect to caves used by those beings that dwell beneath the soil. Some of these monsters have now strayed into the newly cleared passages! [Horror Helmet]	unique 1|targorder 101|9600 25|code 257	2com 447|addequip 9|1d6units 447|code 258	
 2970	The Altar has been hallowed on	0	The Altar has been hallowed once more! [Altar of Catharsis]	unique 1|pathholy 1|targorder 101|code 259	code 260|temple 1|newsite -1|order 1	
 2971	Only a priest of ##godname## c	0	Only a priest of ##godname## can bless the altar.	unique 1|5200 1|targorder 101|code 259		
