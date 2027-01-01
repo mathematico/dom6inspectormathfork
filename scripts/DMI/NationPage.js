@@ -317,8 +317,8 @@ NationPage.gather = function(o) {
 	d.pretenders = [];
 	$.each(o.pretenders || [], function(_, ref) {
 		var u = ref && nationUnit(o, ref, 'Pretender');
-		//without a dominion strength it is only a further part of a trinity
-		if (!u || u.typechar != 'Pretender' || !num(u.startdom) || d.pretenders.some(function(p){ return p.unit == u; })) return;
+		//a further part of a trinity comes with the first one
+		if (!u || u.typechar != 'Pretender' || !num(u.startdom) || u.trinitylead && u.trinitylead !== u || d.pretenders.some(function(p){ return p.unit == u; })) return;
 		var discount = (u.cheapgod40 || []).indexOf(o) != -1 ? 40 : (u.cheapgod20 || []).indexOf(o) != -1 ? 20 : 0;
 		d.pretenders.push({ unit:u, discount:discount });
 	});
