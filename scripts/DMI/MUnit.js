@@ -957,6 +957,17 @@ MUnit.prepareData_PostSiteData = function(o) {
 		if (brings.length && !brings.some(function(x){ return x.cmdr; })) u.typechar = 'unit (Summon)';
 	}
 
+	//national summons that a spell of everybody brings too belong to both: generic
+	for (var si=0, s; s= modctx.spelldata[si]; si++) {
+		if (s.nations || !(parseInt(s.school) >= 0)) continue;
+		$.each(s.summonsunits || [], function(_, u) {
+			for (var seen=[]; u && seen.indexOf(u) == -1; u= modctx.unitlookup[u.secondshape || u.shapechange || u.forestshape]) {
+				seen.push(u);
+				if (u.nations && /\(Summon\)/.test(u.typechar || '')) u.generic = true;
+			}
+		});
+	}
+
 	for (var oi=0, o;  o= modctx.unitdata[oi];  oi++) {
 
 		if (!o.typechar || o.typechar == '') {
@@ -1668,11 +1679,13 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		if (args.national && !(o.nation || o.nations))
 			return false;
 		//generic (generic units only)
-		if (args.generic && (o.nation || o.nations))
+		if (args.generic && (o.nation || o.nations) && !o.generic)
 			return false;
 
-		//era
-		if (args.eracode && o.eracodes) {
+		//era. generic units are there for everybody
+		var everybody = o.generic && !args.national;
+		if (everybody) ;
+		else if (args.eracode && o.eracodes) {
 			if (!o.eracodes[args.eracode])
 				return false;
 		}
@@ -1682,7 +1695,8 @@ MUnit.CGrid = Utils.Class( DMI.CGrid, function() {
 		}
 
 		//nation
-		if (args.nation && o.nations) {
+		if (everybody) ;
+		else if (args.nation && o.nations) {
 			if (!o.nations[args.nation.id])
 				return false;
 		}
@@ -2680,7 +2694,7 @@ var ignorekeys = {
 
 	weapons:1, armor:1, helmet:1, shield:1, wpn1:1, wpn2:1, wpn3:1, wpn4:1, wpn5:1, wpn6:1,
 
-	eracodes:1, nations:1, nation:1, nationname:1,
+	eracodes:1, nations:1, nation:1, nationname:1, generic:1,
 	summonedby:1, createdby:1, riders:1,
 
 	triplegod:1,
@@ -2738,6 +2752,7 @@ MUnit.renderOverlay = function(o, isPopup) {
 
 	//nation/commander info
 	var nref = DMI.MNation.nationUnitRefs(o.nations);
+	if (nref && o.generic) nref = 'Generic, '+nref;
 	if (nref || o.typechar || o.holy == 1) {
 		h+='	<p style="float:right; clear:right;">&nbsp;'+(o.holy == 1 ? Format.AbilityIcon('holy', 'sacred') : '')+'</p> ';
 		h+='	<p style="float:right;">'+(o.typechar ? o.typechar : '')+'</p> ';
