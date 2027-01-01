@@ -12,6 +12,7 @@ var SCALES = [
 ];
 var PROVINCES = 300;   //made-up provinces the events are tried on
 var TOP = 8;
+var UNREST = 20;       //unrest in the rows for provinces that have it. rebellions need 10
 var setup = { luck:0, order:0, prod:0, growth:0, magic:0, heat:0, provinces:15, pd:10, turn:20, era:2, rare:0, undersea:0 };
 var events = null;
 
@@ -169,7 +170,7 @@ function fitsGame(e, s) {
 }
 function fitsProvince(e, p, s) {
 	for (var i=0, t; t = e.needs.province[i]; i++) {
-		var v = t[1] == 'pd' ? s.pd : p[t[1]];
+		var v = t[1] == 'pd' || t[1] == 'unrest' && s.unrest !== undefined ? s[t[1]] : p[t[1]];
 		if (t[0] == 'is' ? v != t[2] : t[0] == 'not' ? v == t[2] : t[0] == 'min' ? v < t[2] : v > t[2]) return false;
 	}
 	return true;
@@ -231,28 +232,37 @@ function stoppedBy(e) {
 function isHostile(e) { return e.gives.attacks || e.gives.rebellions; }
 function every(times) { return times >= 0.0005 ? fixed(1 / times, 0)+' turns' : 'hardly ever'; }
 
-//attacks and rebellions: how many with each amount of province defence that makes a difference, and by which events
-function attacks(r) {
-	var from = { 0:1 }, rows = [], places = setup.undersea ? underwater : onLand;
+//table rows: attacks and rebellions with each amount of province defence that makes a difference
+function defenceRows(s) {
+	var from = { 0:1 }, rows = [], places = s.undersea ? underwater : onLand;
 	//those that could come with the right province defence
 	var possible = events.filter(function(e) {
-		return isHostile(e) && !e.good && fitsGame(e, setup) && places.some(function(p){ return fitsProvince(e, p, { pd:stoppedBy(e) ? stoppedBy(e) - 1 : 125 }); });
+		var most = $.extend({}, s, { pd:stoppedBy(e) ? stoppedBy(e) - 1 : 125 });
+		return isHostile(e) && !e.good && fitsGame(e, s) && places.some(function(p){ return fitsProvince(e, p, most); });
 	});
 	$.each(possible, function(_, e) {
 		$.each(e.needs.province, function(_, t){ if (t[1] == 'pd') from[t[0] == 'max' ? t[2] + 1 : t[2]] = 1; });
 	});
 	$.each(Object.keys(from).map(Number).sort(function(a, b){ return a - b; }), function(_, pd) {
-		var o = EventRewards.average($.extend({}, setup, { pd:pd })), last = rows[rows.length-1];
+		var o = EventRewards.average($.extend({}, s, { pd:pd })), last = rows[rows.length-1];
 		var stopped = possible.filter(function(e){ return stoppedBy(e) && pd >= stoppedBy(e); }).length;
 		//steps that stop no event and change nothing worth showing become one row
 		if (last && last.stopped == stopped && fixed(last.attacks, 3) == fixed(o.attacks, 3) && fixed(last.rebellions, 3) == fixed(o.rebellions, 3)) return;
 		rows.push({ pd:pd, stopped:stopped, attacks:o.attacks, rebellions:o.rebellions });
 	});
-	var h = '<h4>Attacks with other province defence</h4><table class="er-table"><tr><th>Province defence</th><th>Events stopped</th><th>Attacks a turn</th><th>Once every</th><th>Rebellions a turn</th></tr>'+rows.map(function(row, i) {
-		var next = rows[i+1], now = setup.pd >= row.pd && (!next || setup.pd < next.pd);
+	return rows.map(function(row, i) {
+		var next = rows[i+1], now = s.pd >= row.pd && (!next || s.pd < next.pd);
 		return '<tr'+(now ? ' class="er-now"' : '')+'><td>'+(!next ? row.pd+' or more' : next.pd - 1 > row.pd ? row.pd+' to '+(next.pd - 1) : row.pd)+'</td><td>'+row.stopped+' of '+possible.length+'</td><td>'
 			+fixed(row.attacks, 3)+'</td><td>'+every(row.attacks)+'</td><td>'+fixed(row.rebellions, 3)+'</td></tr>';
-	}).join('')+'</table>';
+	}).join('');
+}
+
+//attacks and rebellions, by province defence and by event
+function attacks(r) {
+	var h = '<h4>Attacks with other province defence</h4><table class="er-table"><tr><th>Province defence</th><th>Events stopped</th><th>Attacks a turn</th><th>Once every</th><th>Rebellions a turn</th></tr>'
+		+defenceRows(setup)
+		+'<tr class="er-part"><td colspan="5">If all your provinces have '+UNREST+' unrest</td></tr>'
+		+defenceRows($.extend({}, setup, { unrest:UNREST }))+'</table>';
 
 	var top = r.list.filter(function(x){ return isHostile(x.e); }).sort(function(a, b){ return b.times - a.times; }).slice(0, TOP);
 	if (top.length) h += '<h4>Most likely attacks</h4><table class="er-table"><tr><th>Event</th><th>Stopped by defence of</th><th>Once every</th></tr>'+top.map(function(x) {

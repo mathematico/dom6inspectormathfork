@@ -389,4 +389,5 @@ h2 .pc-btn { margin-left: 6px; vertical-align: middle; }
 .event-rewards .er-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .event-rewards .er-table th, .event-rewards .er-table td { float: none; width: auto; padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--grid-line); }
 .event-rewards .er-table th:first-child, .event-rewards .er-table td:first-child { text-align: left; }
+.event-rewards .er-table .er-part td { padding-top: 10px; color: var(--muted); }
 .er-table .er-now td { background: var(--pick); color: var(--pick-text); font-weight: bold; }
