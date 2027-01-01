@@ -378,9 +378,9 @@ h2 .pc-btn { margin-left: 6px; vertical-align: middle; }
 .er-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 20px; margin: 6px 0 12px; }
 .er-inputs label { display: block; }
 .er-inputs input[type=range] { display: block; width: 100%; margin: 2px 0 0; accent-color: var(--accent); }
-.er-game { display: flex; flex-wrap: wrap; }
-.er-game input[type=number] { width: 56px; }
-.er-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; }
+.er-game { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.er-game input[type=number] { width: 44px; }
+.er-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(125px, 30%), 1fr)); gap: 8px; }
 .er-tile { padding: 8px 10px; background: var(--row); border: 1px solid var(--grid-line); border-radius: 6px; }
 .er-tile b { display: block; font-size: 15pt; font-variant-numeric: tabular-nums; }
 .er-tile span, .er-tile small { display: block; }
